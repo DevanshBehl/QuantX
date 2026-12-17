@@ -1,0 +1,42 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+/* Design tokens (plan.md §19.2). Mirrored in src/theme/tokens.ts for chart libraries. */
+@theme {
+  --color-bg: #0b0d0e;
+  --color-surface: #121517;
+  --color-surface-2: #181c1f;
+  --color-border: #23282c;
+  --color-text: #e6e8ea;
+  --color-text-muted: #9aa3ab;
+  --color-positive: #10b981;
+  --color-positive-hover: #34d399;
+  --color-negative: #ef4444;
+  --color-warning: #f59e0b;
+  --color-high: #f97316;
+  --color-neutral: #64748b;
+
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply h-full;
+  }
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-positive;
+  }
+}
+
+/* Numbers line up in tables and KPI cards. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

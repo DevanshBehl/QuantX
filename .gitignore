@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.hypothesis/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Local data & secrets
+.env
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# ML: snapshots and binary artifacts stay local; metadata is versioned
+ml/datasets/snapshots/
+ml/artifacts/**/*.joblib
+ml/artifacts/**/*.json
+!ml/artifacts/**/metadata.json
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,69 @@
+# QUANTX default configuration (plan.md, Appendix B).
+# Every tunable parameter lives here. Override the file path with QUANTX_CONFIG.
+
+universe: [SPY, QQQ, IWM, DIA, AAPL, MSFT, AMZN, GOOGL, NVDA, JPM, XOM, JNJ, PG, KO, WMT, BAC, CVX, PFE, INTC, DIS, TSLA, GME, AMC, BTC-USD, ETH-USD, DOGE-USD]
+benchmark: SPY
+
+data:
+  provider: yfinance
+  start: 2010-01-01
+  end: null            # null = up to the latest available bar
+  interval: 1d
+  auto_adjust: true    # recorded in every snapshot manifest (adjusted prices change on re-download)
+  max_gap_days: 5
+
+labels:
+  horizon: 5
+  threshold_mode: vol_scaled   # fixed | vol_scaled
+  k: 0.5
+  fixed_threshold: 0.01
+
+splits:
+  train_end: 2018-12-31
+  val_end: 2020-12-31
+  calib_end: 2022-06-30
+  embargo_days: 5
+
+models:
+  seed: 42
+  xgb_trials: 50
+  calibration: [sigmoid, isotonic]
+
+abstention:
+  min_max_prob: 0.45
+  min_margin: 0.10
+  max_entropy: 0.95
+  min_history: 252
+
+detector:
+  lookback: 60
+  weights: {z: 0.35, rules: 0.35, iforest: 0.30}
+  iforest_window_years: 3
+  categories: [40, 65, 85]
+
+decision:
+  theta_buy: 0.50
+  theta_sell: 0.50
+  delta: 0.15
+  rho_min: 0.003
+  sas_veto: 65
+  sas_caution: 40
+  min_rr: 1.5
+
+costs:
+  commission_bps: 10
+  slippage_bps: 5
+
+risk:
+  k_sl: 2.0
+  k_tp: 3.0
+  risk_per_trade: 0.01
+  max_position_pct: 0.20
+  max_gross_exposure: 1.0
+  max_positions: 5
+
+backtest:
+  initial_capital: 100000
+  allow_short: false
+  retrain_months: 12
+  adv_participation: 0.01
