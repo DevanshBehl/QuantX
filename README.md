@@ -14,6 +14,8 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 |---|---|
 | [Architecture](docs/architecture.md) | How the system fits together |
 | [Data pipeline](docs/data_pipeline.md) | Where the data comes from and every rule applied to it |
+| [What the data shows](docs/data_analysis.md) | Key findings from the exploratory analysis |
+| [Indicators](docs/indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR |
 | [Database](docs/database.md) | The tables and what they hold |
 | [Configuration](docs/configuration.md) | Every setting explained |
 | [Design decisions](docs/decisions.md) | What was chosen, what else was considered, and why |
@@ -26,8 +28,9 @@ The full specification is [`plan.md`](plan.md).
 | Module | State |
 |---|---|
 | A · Market data ingestion | **Done**: 26 assets, ~108k daily bars (2010 → today), hashed snapshots |
+| Features | Indicators done and verified; exploratory analysis done ([notebook](ml/notebooks/01_eda.ipynb)); market features, labels, splits next |
 | H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
-| B–G · Detection, prediction, calibration, decisions, risk, backtesting | Planned (Weeks 3–12) |
+| B–G · Detection, prediction, calibration, decisions, risk, backtesting | Planned (Weeks 4–12) |
 
 ## Requirements
 
@@ -41,7 +44,7 @@ The full specification is [`plan.md`](plan.md).
 # Backend
 cd backend
 uv venv --python 3.12 .venv
-uv pip install --python .venv -e '.[dev]'      # or: pip install -r requirements.txt -e .
+uv pip install --python .venv -e '.[dev]'      # notebooks too: '.[dev,research]'
 cd ..
 backend/.venv/bin/python scripts/init_db.py      # creates data/quantx.db
 backend/.venv/bin/python scripts/ingest.py       # downloads the asset universe (~2–5 min)

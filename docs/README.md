@@ -7,6 +7,8 @@ step with the code: when a module changes, its document changes in the same pull
 |---|---|
 | [architecture.md](architecture.md) | The big picture: layers, modules, how a request flows, what is built so far |
 | [data_pipeline.md](data_pipeline.md) | Module A: where market data comes from, every cleaning rule and its reason, snapshots |
+| [data_analysis.md](data_analysis.md) | What the data shows (fat tails, volatility, correlations) and what that means for the models |
+| [indicators.md](indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR: formulas, meaning, how they are verified |
 | [database.md](database.md) | Every table, what a row means, and the constraints that protect it |
 | [configuration.md](configuration.md) | Every setting in `config/default.yaml` and environment variables |
 | [decisions.md](decisions.md) | Design decisions with the alternatives considered and the reasons for the choice |
@@ -21,6 +23,7 @@ documents and the plan disagree, these documents describe what the code actually
 | Module | Name | State |
 |---|---|---|
 | A | Market data ingestion | **Built** (providers, cleaning, snapshots, storage, CLI) |
+| — | Features | **In progress**: indicators built and verified; market features, labels and splits in Week 4 |
 | B | Manipulation & anomaly detection | Planned (Weeks 5–7) |
 | C | Price direction prediction | Planned (Weeks 5–6) |
 | D | Probability calibration | Planned (Week 7) |

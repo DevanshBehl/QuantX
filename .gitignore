@@ -16,7 +16,8 @@ frontend/dist/
 
 # Local data & secrets
 .env
-data/
+# Root data/ only: a bare `data/` would also hide the backend/app/data package
+/data/
 *.db
 *.db-wal
 *.db-shm

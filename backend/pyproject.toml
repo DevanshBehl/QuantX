@@ -30,6 +30,12 @@ dev = [
     "mypy>=1.11",
     "types-PyYAML",
 ]
+research = [            # notebooks in ml/notebooks
+    "jupyterlab>=4.2",
+    "ipykernel>=6.29",
+    "nbconvert>=7.16",
+    "matplotlib>=3.9",
+]
 
 [tool.ruff]
 line-length = 100

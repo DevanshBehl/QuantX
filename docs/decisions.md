@@ -89,3 +89,28 @@ CSS variables, hence the TypeScript copy.
 **Why:** the plan's columns record totals (rejected, gaps). The per-rule breakdown (which rule
 rejected how many rows, the exact gap date ranges) is what someone checking data quality
 actually needs. JSON avoids a column per rule.
+
+### D12. EMA and RSI seeded with an n-period average (original definitions)
+
+**Choice:** recursive averages start from the simple average of the first *n* values.
+**Alternatives:** start from the first value, as `ta` and pandas' default EWM do.
+**Why:** it is how Appel (EMA/MACD) and Wilder (RSI, ATR) defined them, and the plan asks for the
+original formulas. The two versions converge geometrically (below 10⁻⁹ after a few hundred days),
+so tests check exact agreement with a textbook loop and 10⁻⁶ agreement with `ta` after a burn-in.
+
+### D13. Research reads snapshots, never the live database
+
+**Choice:** notebooks and (later) training load data through `app.data.loader.load_snapshot`,
+which verifies every file's hash first.
+**Why:** a chart or metric must be reproducible from the exact data it came from. The database
+changes with every ingestion; a snapshot does not.
+
+### D14. Notebook dependencies are an optional extra
+
+**Choice:** `pip install -e '.[research]'` adds JupyterLab and matplotlib; the core install does not.
+**Why:** the API server and tests do not need them, and they are the heaviest dependencies.
+
+### Open: market context for crypto on non-trading days
+
+The EDA found 31% of crypto bars fall on days without a SPY bar. Recommended: an as-of join
+(use the latest SPY values known on that date). To be decided with the feature pipeline in Week 4.

@@ -88,3 +88,31 @@ def test_latest_snapshot(tmp_path: Path) -> None:
         (tmp_path / d / "manifest.json").write_text("{}")
     (tmp_path / "2026-06-01").mkdir()  # no manifest: incomplete, ignored
     assert latest_snapshot(tmp_path) == tmp_path / "2026-03-01"
+
+
+def test_loader_reads_verified_snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.core import config
+    from app.data.loader import load_snapshot
+
+    bars = _cleaned()
+    folder, manifest = _write(tmp_path, {"AAA": bars, "BBB": _cleaned(1)})
+    data = load_snapshot(folder, ["AAA"])
+    assert data.sha256 == manifest["snapshot_sha256"]
+    assert list(data.bars) == ["AAA"] and data.asset_type("AAA") == "equity"
+    pd.testing.assert_frame_equal(data.bars["AAA"], bars.reset_index(drop=True))
+
+    monkeypatch.setenv("QUANTX_SNAPSHOT_DIR", str(tmp_path))
+    config.get_settings.cache_clear()
+    try:
+        assert set(load_snapshot().bars) == {"AAA", "BBB"}  # newest snapshot by default
+        with pytest.raises(SnapshotInvalid, match="not in snapshot"):
+            load_snapshot(folder, ["ZZZ"])
+        (folder / "BBB.csv").write_text("tampered\n")
+        with pytest.raises(SnapshotInvalid):
+            load_snapshot(folder)
+        monkeypatch.setenv("QUANTX_SNAPSHOT_DIR", str(tmp_path / "empty"))
+        config.get_settings.cache_clear()
+        with pytest.raises(SnapshotInvalid, match="No snapshot"):
+            load_snapshot()
+    finally:
+        config.get_settings.cache_clear()

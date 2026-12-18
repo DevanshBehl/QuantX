@@ -9,7 +9,7 @@ On macOS also `brew install libomp` (the OpenMP runtime XGBoost needs).
 # Backend
 cd backend
 uv venv --python 3.12 .venv
-uv pip install --python .venv -e '.[dev]'
+uv pip install --python .venv -e '.[dev]'            # add ,research for notebooks: '.[dev,research]'
 cd ..
 
 # Database and data
@@ -37,6 +37,8 @@ with.
 | Frontend tests / build | `cd frontend && npm test` · `npm run build` |
 | Regenerate API types | `npm run gen:api` (backend must be running) |
 | Refresh market data | `backend/.venv/bin/python scripts/ingest.py` |
+| Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
+| Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
 
 ## Tests
 
@@ -48,8 +50,9 @@ with.
 | `test_data_providers.py` | Normalization and time zones; yfinance request, retries, errors (mocked); CSV provider |
 | `test_data_sessions.py` | When a daily bar counts as final, per exchange |
 | `test_data_cleaning.py` | One test per cleaning rule, plus property-based invariants |
-| `test_data_snapshot.py` | Exact round trip, hash stability, tamper detection, same-day merge |
+| `test_data_snapshot.py` | Exact round trip, hash stability, tamper detection, same-day merge, snapshot loader |
 | `test_ingest_service.py` | Full pipeline on a temporary database: idempotency, window replacement, failure isolation, unfinished sessions, CLI |
+| `test_indicators.py` | Each indicator vs. a textbook loop and the `ta` library; warm-up; edge cases; no look-ahead; scale invariance |
 
 Principles:
 
@@ -62,6 +65,15 @@ Principles:
 - **Each rule in the docs has a test**, and each test name says which rule it checks.
 
 Coverage target: ≥ 80% on the computation modules (currently well above that).
+
+## Notebooks
+
+Notebooks in `ml/notebooks/` are for analysis and explanation only. Anything that computes data
+used elsewhere (cleaning, indicators, features, models) lives in `backend/app` and is imported,
+so there is one implementation, and it is tested. Notebooks load data with
+`load_snapshot()`, which verifies hashes, and print the snapshot ID at the top. They are
+committed *with* their outputs so they can be read on GitHub without running them. Re-run one
+after a new snapshot with the `nbconvert` command above.
 
 ## Workflow
 

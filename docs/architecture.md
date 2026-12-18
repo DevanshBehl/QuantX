@@ -96,14 +96,15 @@ single origin.
 ```text
 backend/app/
   core/          settings + typed config, exceptions, logging, constants
-  data/          Module A: providers, normalization, cleaning, snapshots
+  data/          Module A: providers, normalization, cleaning, snapshots, snapshot loader
+  features/      indicators.py (RSI, MACD, SMA/EMA, Bollinger, ATR); features and labels next
   database/      ORM models, engine/session, repositories (SQL)
   services/      use cases: ingest_service.py
   api/           routers and response schemas
-  features/ manipulation/ prediction/ decision/ risk/ backtesting/   (later modules)
+  manipulation/ prediction/ decision/ risk/ backtesting/   (later modules)
 frontend/src/    components, pages, hooks, services, theme
 config/          default.yaml: every tunable parameter
 scripts/         init_db.py, ingest.py, dev.sh, check.sh
-ml/              notebooks, training, evaluation, datasets/snapshots, artifacts
+ml/              notebooks (01_eda.ipynb), training, evaluation, datasets/snapshots, artifacts
 docs/            this folder
 ```
