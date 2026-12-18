@@ -49,3 +49,7 @@ class ProviderError(QuantXError):
 
 class ModelUnavailable(QuantXError):
     status_code, code = 503, "MODEL_UNAVAILABLE"
+
+
+class SnapshotInvalid(QuantXError):
+    status_code, code = 500, "SNAPSHOT_INVALID"

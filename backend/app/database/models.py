@@ -105,6 +105,8 @@ class DataQualityReport(Base):
     first_date: Mapped[dt.date | None] = mapped_column(Date)
     last_date: Mapped[dt.date | None] = mapped_column(Date)
     snapshot_sha256: Mapped[str | None] = mapped_column(String(64))
+    # Per-rule breakdown (missing_close, invalid_ohlc, zero_volume, gap_ranges, ...)
+    details: Mapped[dict[str, Any] | None] = mapped_column(JSON)
 
 
 # ---------------------------------------------------------------- models & predictions

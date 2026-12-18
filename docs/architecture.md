@@ -1,0 +1,109 @@
+# Architecture
+
+## What the system does
+
+QUANTX takes daily market prices and answers three questions about each asset:
+
+1. **Is something unusual happening?** An anomaly detector scores recent price and volume
+   behaviour from 0 to 100 (Module B).
+2. **Which way is the price likely to move over the next few days, and how sure are we?** A model
+   gives probabilities for UP, DOWN and SIDEWAYS (Module C). Calibration then checks and adjusts
+   those numbers so that, for example, "60% UP" really comes true about 60% of the time (Module D).
+3. **What would a disciplined trader do?** A rule-based engine turns the probabilities, the
+   anomaly score and trading costs into BUY / SELL / HOLD / NO TRADE (Module E). The risk module
+   sizes the position (Module F). Every rule is then replayed over past years to measure how it
+   would have done (Module G).
+
+Everything is shown in a web dashboard (Module H). Nothing trades real money.
+
+## Components
+
+```mermaid
+flowchart LR
+    Y[(Yahoo Finance)] --> A
+    C[(CSV files /<br/>snapshots)] --> A
+    subgraph Backend [Backend: Python, FastAPI]
+        A[A · Data ingestion] --> DB[(SQLite)]
+        A --> S[(Snapshots<br/>CSV + SHA-256)]
+        DB --> F[Features]
+        F --> B[B · Anomaly detection]
+        F --> P[C · Prediction] --> K[D · Calibration]
+        B --> E[E · Decision engine]
+        K --> E
+        E --> R[F · Risk]
+        R --> G[G · Backtesting]
+        API[REST API /api/v1]
+    end
+    S -. training & backtests read only snapshots .-> P
+    API --> UI[H · Dashboard<br/>React]
+```
+
+Three design rules shape the whole system:
+
+- **No look-ahead.** A value computed for day *t* may only use data from day *t* or earlier. This
+  is the most common way trading research fools itself, so it is enforced by automated tests,
+  not by convention.
+- **Reproducibility.** Training and backtests read frozen, hashed data snapshots rather than
+  live downloads. Every model and backtest records which snapshot it used.
+- **Honesty in the interface.** Data is labelled historical, model estimate or simulated. The
+  date of the data is always shown. Anomaly alerts are called "suspicious patterns", never
+  "manipulation".
+
+## Layers
+
+The backend is split into layers. Each layer calls only the layers below it.
+
+| Layer | Folder | Responsibility | May use |
+|---|---|---|---|
+| API | `backend/app/api` | Parse and validate HTTP requests, shape responses. No business logic | services |
+| Services | `backend/app/services` | One function per use case (ingest, analyse, backtest). The only layer that uses both the database and the computation modules | modules, repositories |
+| Modules | `data`, `features`, `manipulation`, `prediction`, `decision`, `risk`, `backtesting` | Pure computation on DataFrames. No HTTP, and as little database access as possible | core |
+| Repositories | `backend/app/database/repositories` | All SQL lives here | models |
+| Core | `backend/app/core` | Configuration, errors, logging, constants | none |
+
+Keeping computation free of HTTP and SQL means the same code runs from the API, from command-line
+scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
+
+## Request and error conventions
+
+- All endpoints live under `/api/v1`. Interactive documentation is at `/docs`.
+- Errors always use one envelope, so the frontend handles them in one place:
+
+  ```json
+  { "error": { "code": "ASSET_NOT_FOUND", "message": "Symbol 'XYZ' is not in the asset universe.", "details": {} } }
+  ```
+
+  Each error class in `app/core/exceptions.py` carries its HTTP status and code. For example,
+  `ProviderError` maps to 502 and `InsufficientData` to 424.
+- Every response carries an `X-Request-ID` header, and logs are JSON lines tagged with the same
+  ID. One failing request can be traced through the logs.
+
+## Frontend
+
+React + TypeScript (strict) built with Vite, styled with Tailwind CSS. TanStack Query handles
+fetching, caching and loading/error states. The theme colours are defined once in
+`frontend/src/index.css` and copied to `frontend/src/theme/tokens.ts` for chart libraries.
+
+`services/apiClient.ts` converts the backend error envelope into an `ApiError`, so components
+never parse error JSON themselves. The 8 pages are declared in one list (`pages/registry.ts`), and
+the sidebar and router are both built from it.
+
+In development, Vite forwards `/api` requests to the backend on port 8000, so the browser sees a
+single origin.
+
+## Where things live
+
+```text
+backend/app/
+  core/          settings + typed config, exceptions, logging, constants
+  data/          Module A: providers, normalization, cleaning, snapshots
+  database/      ORM models, engine/session, repositories (SQL)
+  services/      use cases: ingest_service.py
+  api/           routers and response schemas
+  features/ manipulation/ prediction/ decision/ risk/ backtesting/   (later modules)
+frontend/src/    components, pages, hooks, services, theme
+config/          default.yaml: every tunable parameter
+scripts/         init_db.py, ingest.py, dev.sh, check.sh
+ml/              notebooks, training, evaluation, datasets/snapshots, artifacts
+docs/            this folder
+```

@@ -1,0 +1,74 @@
+# Development guide
+
+## Setup
+
+Requirements: Python 3.11+ (developed on 3.12), [uv](https://docs.astral.sh/uv/), Node 20+.
+On macOS also `brew install libomp` (the OpenMP runtime XGBoost needs).
+
+```bash
+# Backend
+cd backend
+uv venv --python 3.12 .venv
+uv pip install --python .venv -e '.[dev]'
+cd ..
+
+# Database and data
+backend/.venv/bin/python scripts/init_db.py      # creates data/quantx.db
+backend/.venv/bin/python scripts/ingest.py       # downloads the universe (~2–5 min)
+
+# Frontend
+cd frontend && npm install && cd ..
+```
+
+`backend/requirements.txt` pins exact versions of every dependency (generated with
+`uv pip compile`). Install from it when you need the exact environment the results were produced
+with.
+
+## Everyday commands
+
+| Task | Command |
+|---|---|
+| Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173 (API on :8000, docs at :8000/docs) |
+| Every check before a PR | `scripts/check.sh` |
+| Backend tests | `cd backend && .venv/bin/python -m pytest` |
+| One test file, verbose | `.venv/bin/python -m pytest tests/test_data_cleaning.py -v` |
+| Tests that call Yahoo | `.venv/bin/python -m pytest -m network` |
+| Lint / format / types | `.venv/bin/ruff check .` · `.venv/bin/ruff format .` · `.venv/bin/mypy app` |
+| Frontend tests / build | `cd frontend && npm test` · `npm run build` |
+| Regenerate API types | `npm run gen:api` (backend must be running) |
+| Refresh market data | `backend/.venv/bin/python scripts/ingest.py` |
+
+## Tests
+
+| File | Covers |
+|---|---|
+| `test_config.py` | The config file loads; invalid configs are rejected |
+| `test_database.py` | All tables exist; WAL and foreign keys on; constraints reject bad rows |
+| `test_api_health.py` | Health endpoint, error envelope, request IDs, OpenAPI |
+| `test_data_providers.py` | Normalization and time zones; yfinance request, retries, errors (mocked); CSV provider |
+| `test_data_sessions.py` | When a daily bar counts as final, per exchange |
+| `test_data_cleaning.py` | One test per cleaning rule, plus property-based invariants |
+| `test_data_snapshot.py` | Exact round trip, hash stability, tamper detection, same-day merge |
+| `test_ingest_service.py` | Full pipeline on a temporary database: idempotency, window replacement, failure isolation, unfinished sessions, CLI |
+
+Principles:
+
+- **Offline by default.** Yahoo is replaced by a fake in tests; the one real call is marked
+  `network` and skipped unless asked for. Tests must pass on a train with no Wi-Fi.
+- **Each test builds its own data** (`tests/helpers.py: make_bars`) and its own temporary
+  database, so tests never depend on each other or on the real `data/quantx.db`.
+- **Property-based tests** (Hypothesis) generate hundreds of random inputs to check rules that
+  must *always* hold, for example "cleaning never outputs a bar with high < low".
+- **Each rule in the docs has a test**, and each test name says which rule it checks.
+
+Coverage target: ≥ 80% on the computation modules (currently well above that).
+
+## Workflow
+
+- `main` is always green. Branch as `feat/<module>-<topic>`, `fix/<topic>` or `docs/<topic>`.
+- Small, single-purpose pull requests with at least one reviewer. `scripts/check.sh` passes
+  before review. The description names the plan section it implements.
+- Commit messages in the imperative: `Add OHLC validation rules`.
+- A code change that alters behaviour updates the matching document in `docs/` in the same PR.
+- Design choices that differ from `plan.md` get an entry in [decisions.md](decisions.md).
+- Never tune anything on the test period. Results that look too good get a leakage review first.

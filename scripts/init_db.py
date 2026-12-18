@@ -1,6 +1,6 @@
 """Create the SQLite database and all tables. Run with the backend venv:
 
-    backend/.venv/bin/python scripts/init_db.py
+backend/.venv/bin/python scripts/init_db.py
 """
 
 import sys

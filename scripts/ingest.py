@@ -1,0 +1,90 @@
+"""Download, clean, snapshot and store daily bars.
+
+Examples (run from the repository root):
+
+    backend/.venv/bin/python scripts/ingest.py      # whole universe, dates from config
+    backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
+    backend/.venv/bin/python scripts/ingest.py --provider csv \
+        --csv-dir ml/datasets/snapshots/2026-12-18
+
+Exit code: 0 if every symbol succeeded, 2 if some failed, 1 on a fatal error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+
+from app.core.config import get_config, get_settings  # noqa: E402
+from app.core.exceptions import QuantXError  # noqa: E402
+from app.core.logging import configure_logging  # noqa: E402
+from app.data.provider import get_provider  # noqa: E402
+from app.database.init_db import init_db  # noqa: E402
+from app.database.session import get_sessionmaker  # noqa: E402
+from app.services.ingest_service import ingest  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    cfg = get_config()
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("--symbols", nargs="+", default=cfg.universe, help="default: config universe")
+    p.add_argument("--start", type=date.fromisoformat, default=cfg.data.start)
+    p.add_argument("--end", type=date.fromisoformat, default=cfg.data.end, help="inclusive")
+    p.add_argument("--provider", choices=["yfinance", "csv"], default=cfg.data.provider)
+    p.add_argument("--csv-dir", help="folder of <SYMBOL>.csv files (csv provider)")
+    snap = p.add_mutually_exclusive_group()
+    snap.add_argument("--snapshot", dest="snapshot", action="store_true", default=None)
+    snap.add_argument("--no-snapshot", dest="snapshot", action="store_false")
+    args = p.parse_args(argv)
+
+    configure_logging("WARNING")
+    # Snapshot by default only for network sources; CSV data is already on disk.
+    take_snapshot = args.snapshot if args.snapshot is not None else args.provider != "csv"
+    settings = get_settings()
+
+    try:
+        provider = get_provider(args.provider, args.csv_dir)
+        init_db()
+        result = ingest(
+            get_sessionmaker(),
+            provider,
+            args.symbols,
+            args.start,
+            args.end,
+            max_gap_days=cfg.data.max_gap_days,
+            snapshot_root=settings.quantx_snapshot_dir if take_snapshot else None,
+            on_progress=lambda i, n, s: print(f"[{i:>2}/{n}] {s:<10}", end="\r", flush=True),
+        )
+    except QuantXError as exc:
+        print(f"error: {exc.message}", file=sys.stderr)
+        return 1
+
+    print(
+        f"{'symbol':<10} {'status':<7} {'stored':>7} {'rej':>5} {'dup':>4} {'gaps':>4} "
+        f"{'0vol':>5} {'xret':>4}  range / error"
+    )
+    for r in result.results:
+        s = r.stats
+        if r.status == "ok" and s:
+            print(
+                f"{r.symbol:<10} {'ok':<7} {r.rows_stored:>7} {s.rejected:>5} {s.duplicates:>4} "
+                f"{s.gaps:>4} {s.zero_volume:>5} {s.extreme_returns:>4}  "
+                f"{s.first_date} → {s.last_date}"
+            )
+        else:
+            print(
+                f"{r.symbol:<10} {'FAILED':<7} {'':>7} {'':>5} {'':>4} {'':>4} {'':>5} {'':>4}  "
+                f"{r.error}"
+            )
+    print(f"\n{len(result.ok)} ok, {len(result.failed)} failed")
+    if result.snapshot_dir:
+        print(f"snapshot: {result.snapshot_dir}\nsha256:   {result.snapshot_sha256}")
+    return 0 if not result.failed else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -14,6 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 REPO_ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "default.yaml"
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "quantx.db"
+DEFAULT_SNAPSHOT_DIR = REPO_ROOT / "ml" / "datasets" / "snapshots"
 
 
 class Settings(BaseSettings):
@@ -23,6 +24,7 @@ class Settings(BaseSettings):
 
     quantx_db_path: Path = DEFAULT_DB_PATH
     quantx_config: Path = DEFAULT_CONFIG_PATH
+    quantx_snapshot_dir: Path = DEFAULT_SNAPSHOT_DIR
     quantx_log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173"
 

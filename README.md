@@ -8,8 +8,26 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 > broker. Anomaly alerts are statistical signals, **not proof of market manipulation**. Model
 > probabilities are estimates whose reliability is measured empirically, not guarantees.
 
-The full design is in [`plan.md`](plan.md). Status: **Week 1 (P1 setup) done.** Next: data
-ingestion (Weeks 2–3).
+## Documentation
+
+| | |
+|---|---|
+| [Architecture](docs/architecture.md) | How the system fits together |
+| [Data pipeline](docs/data_pipeline.md) | Where the data comes from and every rule applied to it |
+| [Database](docs/database.md) | The tables and what they hold |
+| [Configuration](docs/configuration.md) | Every setting explained |
+| [Design decisions](docs/decisions.md) | What was chosen, what else was considered, and why |
+| [Development guide](docs/development.md) | Setup, commands, tests, workflow |
+
+The full specification is [`plan.md`](plan.md).
+
+## Status
+
+| Module | State |
+|---|---|
+| A · Market data ingestion | **Done**: 26 assets, ~108k daily bars (2010 → today), hashed snapshots |
+| H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
+| B–G · Detection, prediction, calibration, decisions, risk, backtesting | Planned (Weeks 3–12) |
 
 ## Requirements
 
@@ -26,6 +44,7 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv -e '.[dev]'      # or: pip install -r requirements.txt -e .
 cd ..
 backend/.venv/bin/python scripts/init_db.py      # creates data/quantx.db
+backend/.venv/bin/python scripts/ingest.py       # downloads the asset universe (~2–5 min)
 
 # Frontend
 cd frontend && npm install && cd ..
@@ -39,6 +58,10 @@ scripts/dev.sh        # backend on http://localhost:8000, dashboard on http://lo
 
 - API docs: http://localhost:8000/docs
 - Health: http://localhost:8000/api/v1/health
+
+Refresh market data at any time with `scripts/ingest.py`. Only finished trading sessions are
+stored, so running it during US market hours stores data up to the previous close. See
+`--help` for single symbols, date ranges and offline CSV sources.
 
 ## Check
 
@@ -57,9 +80,9 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `frontend/` | React + TypeScript + Tailwind dashboard (Module H) |
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
-| `scripts/` | `init_db.py`, `dev.sh`, `check.sh` |
+| `scripts/` | `init_db.py`, `ingest.py`, `dev.sh`, `check.sh` |
 | `tests/e2e/` | Cross-module end-to-end tests |
-| `docs/` | Model card, detector card, case studies, final report |
+| `docs/` | Project documentation (see above) |
 
 Configuration can be overridden with environment variables. See [`.env.example`](.env.example).
 
@@ -69,6 +92,8 @@ Configuration can be overridden with environment variables. See [`.env.example`]
   `docs/<topic>` (e.g. `feat/data-yfinance-provider`).
 - **Pull requests:** small and single-purpose, at least one reviewer, and `scripts/check.sh` passes
   before review. Name the plan section the PR implements (e.g. "plan §8 Module A cleaning rules").
+- **Docs:** a change in behaviour updates its document in `docs/` in the same PR; a departure
+  from `plan.md` gets an entry in `docs/decisions.md`.
 - **Commits:** imperative mood, e.g. `Add OHLC validation rules`.
 - **Results:** never tune on the test split. Every model and backtest records the data snapshot hash.
   Suspiciously good results get a leakage review before anyone celebrates.
