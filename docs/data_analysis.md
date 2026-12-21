@@ -79,5 +79,5 @@ The in-house RSI, MACD, Bollinger Bands and ATR agree with the `ta` library to w
 **Meaning:** feature engineering needs a rule for market context on those days. The
 recommended rule is to use the latest SPY values already known on that date (an "as-of" join
 looking backwards). It never uses future data and keeps every crypto row. A 5-bar horizon also
-means 5 calendar days for crypto but about 7 for stocks. Both points are settled in Week 4 and
-recorded in [decisions.md](decisions.md).
+means 5 calendar days for crypto but about 7 for stocks. Both were settled in Week 4: the as-of
+join was adopted (D15) and the horizon counts bars (D16); see [decisions.md](decisions.md).

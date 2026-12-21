@@ -8,7 +8,7 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 > broker. Anomaly alerts are statistical signals, **not proof of market manipulation**. Model
 > probabilities are estimates whose reliability is measured empirically, not guarantees.
 
-## Documentation
+## Documentation. 
 
 | | |
 |---|---|
@@ -16,6 +16,7 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 | [Data pipeline](docs/data_pipeline.md) | Where the data comes from and every rule applied to it |
 | [What the data shows](docs/data_analysis.md) | Key findings from the exploratory analysis |
 | [Indicators](docs/indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR |
+| [Features, labels, splits](docs/features.md) | The modelling dataset: 32 features, UP/DOWN/SIDEWAYS labels, leak-free splits |
 | [Database](docs/database.md) | The tables and what they hold |
 | [Configuration](docs/configuration.md) | Every setting explained |
 | [Design decisions](docs/decisions.md) | What was chosen, what else was considered, and why |
@@ -28,7 +29,7 @@ The full specification is [`plan.md`](plan.md).
 | Module | State |
 |---|---|
 | A · Market data ingestion | **Done**: 26 assets, ~108k daily bars (2010 → today), hashed snapshots |
-| Features | Indicators done and verified; exploratory analysis done ([notebook](ml/notebooks/01_eda.ipynb)); market features, labels, splits next |
+| Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
 | H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
 | B–G · Detection, prediction, calibration, decisions, risk, backtesting | Planned (Weeks 4–12) |
 

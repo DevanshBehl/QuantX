@@ -34,7 +34,7 @@ class SnapshotData:
 def load_snapshot(
     folder: Path | str | None = None, symbols: Iterable[str] | None = None
 ) -> SnapshotData:
-    """Verify the snapshot's hashes, then load each symbol's bars (date-sorted, `date` as Timestamp).
+    """Verify the snapshot's hashes, then load each symbol's bars (sorted, `date` as Timestamp).
 
     `folder` defaults to the newest snapshot under QUANTX_SNAPSHOT_DIR.
     """

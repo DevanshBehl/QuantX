@@ -110,7 +110,45 @@ changes with every ingestion; a snapshot does not.
 **Choice:** `pip install -e '.[research]'` adds JupyterLab and matplotlib; the core install does not.
 **Why:** the API server and tests do not need them, and they are the heaviest dependencies.
 
-### Open: market context for crypto on non-trading days
+### D15. Market context for crypto on non-trading days: as-of join
 
-The EDA found 31% of crypto bars fall on days without a SPY bar. Recommended: an as-of join
-(use the latest SPY values known on that date). To be decided with the feature pipeline in Week 4.
+**Choice:** on days without a SPY bar (31% of crypto rows: weekends and US holidays), crypto rows
+take the latest SPY values already known, e.g. Friday's on a Saturday.
+**Alternatives:** drop those crypto rows; leave the SPY features missing on those days; fill
+them with zero.
+**Why:** it keeps every crypto row and never uses future data. SPY's close is final at 16:00
+New York, before the crypto day ends at midnight UTC. Dropping rows would remove a third of the
+crypto data, and zero would claim a flat market that was never observed.
+
+### D16. The label horizon counts bars, not calendar days
+
+**Choice:** h = 5 means 5 bars: a trading week for stocks, 5 calendar days for crypto.
+**Alternatives:** a calendar horizon (7 days for everyone).
+**Why:** every feature is also defined in bars (a 20-day average is 20 bars), so features and
+labels stay consistent within each asset. A calendar horizon would give crypto 7 bars and stocks
+5, with an uneven number of bars across holidays. The difference is documented in
+[features.md](features.md).
+
+### D17. Labels: h = 5, volatility-scaled threshold, k = 0.5
+
+**Choice:** the defaults in `config/default.yaml`.
+**Alternatives:** h = 1 or 10; k = 0.25, 0.75 or 1; a fixed threshold.
+**Why:** k = 0.5 keeps every class above a quarter of the training rows (26 / 40 / 35%). A
+fixed 1% threshold gives SIDEWAYS shares from 12% (AMC) to 45% (DIA), so the label would mostly
+encode volatility. The full comparison is in [features.md](features.md#chosen-settings-h--5-vol_scaled-k--05).
+
+### D18. No day-of-week feature (for now)
+
+**Choice:** the optional `dow` feature from plan §10.2 is not built.
+**Why:** the plan marks it optional, its meaning differs between crypto (7-day week) and stocks
+(5-day week), and there is no evidence yet that it helps. It can be added in Week 6 if feature
+importance or validation results suggest it.
+
+### D19. Volume change uses ε only next to a zero volume
+
+**Choice:** `vol_chg_1 = ln(Vₜ / Vₜ₋₁)` exactly when both volumes are positive. Only when one of
+them is 0 does it become ln((Vₜ + 1) / (Vₜ₋₁ + 1)).
+**Alternatives:** always add ε = 1 share, as a literal reading of "with ε" in the plan suggests.
+**Why:** always adding ε makes the feature depend slightly on the size of the volume, which
+breaks the scale-free rule that the pooled model relies on. With this rule the feature is exactly
+scale-free on real data, which has no zero-volume days.

@@ -97,7 +97,7 @@ single origin.
 backend/app/
   core/          settings + typed config, exceptions, logging, constants
   data/          Module A: providers, normalization, cleaning, snapshots, snapshot loader
-  features/      indicators.py (RSI, MACD, SMA/EMA, Bollinger, ATR); features and labels next
+  features/      indicators, market_features (32 features), labels, splits, feature_pipeline
   database/      ORM models, engine/session, repositories (SQL)
   services/      use cases: ingest_service.py
   api/           routers and response schemas

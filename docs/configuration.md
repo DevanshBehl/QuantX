@@ -32,20 +32,21 @@ The mix is deliberate: liquid large caps and broad ETFs for prediction, high-vol
 | `auto_adjust` | `true` | Use split/dividend-adjusted prices |
 | `max_gap_days` | 5 | Missing trading days before a bar gets the `AFTER_GAP` flag |
 
-### `labels` *(later, Weeks 3–4)*
+### `labels`
 
 What the model predicts. `horizon` (5 days): look 5 trading days ahead. With
 `threshold_mode: vol_scaled`, a move counts as UP or DOWN only if it exceeds
 `k × recent volatility × √horizon`; otherwise it is SIDEWAYS. A calm stock moving 2% is
 meaningful, while a volatile one moving 2% is noise, and this rule adapts to that.
-`fixed_threshold` is the alternative: one fixed percentage for every asset.
+`fixed_threshold` is the alternative: one fixed percentage for every asset. Why the
+defaults were chosen: [features.md](features.md#chosen-settings-h--5-vol_scaled-k--05).
 
-### `splits` *(later)*
+### `splits`
 
 Data is split **by time**, never shuffled: train until `train_end`, tune until `val_end`,
 calibrate until `calib_end`, and everything after is the untouched test period. `embargo_days`
 leaves a gap between periods, because a 5-day label at the end of one period overlaps the
-start of the next.
+start of the next. The test period is locked in code: see [features.md](features.md#splits-plan-113).
 
 ### `models`, `abstention` *(later)*
 

@@ -28,7 +28,7 @@ class MarketDataProvider(Protocol):
 
     @property
     def adj_mode(self) -> str:
-        """"auto_adjust" (split/dividend adjusted), "raw", or what a CSV snapshot recorded."""
+        """Price adjustment: "auto_adjust" (split/dividend adjusted), "raw", or a CSV's record."""
         ...
 
     def fetch_ohlcv(

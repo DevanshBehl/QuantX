@@ -2,9 +2,10 @@
 
 One function, `clean_bars`, used for every provider. Two kinds of outcome per row:
 
-* **Rejected** (never stored): bar not final yet (session still open, or future), missing close, missing open/high/low, impossible
-  OHLC (non-positive price, high below open/close, low above open/close), negative or missing
-  volume. Rejected rows are counted, not repaired: prices are never synthesized.
+* **Rejected** (never stored): bar not final yet (session still open, or future), missing
+  close, missing open/high/low, impossible OHLC (non-positive price, high below open/close, low
+  above open/close), negative or missing volume. Rejected rows are counted, not repaired:
+  prices are never synthesized.
 * **Kept but flagged** (QualityFlag bitmask): zero volume, extreme one-day return, first bar
   after a long calendar gap. Extreme moves are deliberately *kept*: they are exactly what the
   anomaly detector (Module B) exists to examine, so cleaning must not delete them.
