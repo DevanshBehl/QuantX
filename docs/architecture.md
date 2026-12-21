@@ -101,7 +101,9 @@ backend/app/
   database/      ORM models, engine/session, repositories (SQL)
   services/      use cases: ingest_service.py
   api/           routers and response schemas
-  manipulation/ prediction/ decision/ risk/ backtesting/   (later modules)
+  manipulation/  zscores.py (detector Layer 1)
+  prediction/    models, training, artifacts; calibration/metrics.py (log loss, Brier, ECE)
+  decision/ risk/ backtesting/   (later modules)
 frontend/src/    components, pages, hooks, services, theme
 config/          default.yaml: every tunable parameter
 scripts/         init_db.py, ingest.py, dev.sh, check.sh

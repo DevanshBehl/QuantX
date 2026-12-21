@@ -1,0 +1,181 @@
+{
+  "version": "climatology-20261221-41e1ead",
+  "model": "climatology",
+  "created_at": "2026-12-21T09:21:33+00:00",
+  "git_commit": "41e1eadae094ec310d06622a4175bc9cbba6d642+dirty",
+  "libraries": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "model_type": "climatology",
+  "params": {
+    "alpha": 1.0
+  },
+  "seed": 42,
+  "feature_list": [
+    "sma_ratio_10",
+    "sma_ratio_20",
+    "sma_ratio_50",
+    "ema_ratio_12",
+    "ema_ratio_26",
+    "sma_20_50_cross",
+    "rsi_14",
+    "macd_hist_norm",
+    "mom_5",
+    "mom_10",
+    "mom_20",
+    "bb_pctb",
+    "bb_width",
+    "atr_pct_14",
+    "hv_10",
+    "hv_20",
+    "hv_60",
+    "vol_ratio_10_60",
+    "logret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
+    "hl_range",
+    "gap",
+    "vol_chg_1",
+    "vol_ratio_20",
+    "vol_ratio_60",
+    "vol_z_20",
+    "pv_corr_20",
+    "obv_slope_20",
+    "spy_ret_5",
+    "spy_hv_20"
+  ],
+  "classes": [
+    "DOWN",
+    "SIDEWAYS",
+    "UP"
+  ],
+  "data_snapshot_sha256": "db51056fb6bc87e1fc865e21b948603c7eeaab0aca42413b826cb84380104e49",
+  "labels": {
+    "horizon": 5,
+    "threshold_mode": "vol_scaled",
+    "k": 0.5,
+    "fixed_threshold": 0.01
+  },
+  "splits": {
+    "train_end": "2018-12-31",
+    "val_end": "2020-12-31",
+    "calib_end": "2022-06-30",
+    "embargo_days": 5
+  },
+  "benchmark": "SPY",
+  "split_ranges": {
+    "train": {
+      "start": "2010-03-31",
+      "end": "2018-12-26",
+      "rows": 51666
+    },
+    "val": {
+      "start": "2019-01-08",
+      "end": "2020-12-26",
+      "rows": 13565
+    },
+    "calib": {
+      "start": "2021-01-08",
+      "end": "2022-06-25",
+      "rows": 10043
+    },
+    "test": {
+      "start": "2022-07-08",
+      "end": "2026-12-12",
+      "rows": 30433
+    }
+  },
+  "trained_on": "train",
+  "calibration": null,
+  "metrics": {
+    "train": {
+      "n": 51666,
+      "log_loss": 1.0843161824725331,
+      "brier": 0.65737005425836,
+      "ece": 3.556805297144432e-06,
+      "classwise_ece": 2.8431965528095203e-06,
+      "accuracy": 0.3945921882863005,
+      "balanced_accuracy": 0.3333333333333333,
+      "macro_f1": 0.18862966612539844,
+      "roc_auc_ovr": 0.5,
+      "class_freq": [
+        0.25988077265513104,
+        0.3945921882863005,
+        0.3455270390585685
+      ],
+      "mean_prob": [
+        0.2598850374501359,
+        0.3945886314810033,
+        0.3455263310692121
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          13427,
+          0
+        ],
+        [
+          0,
+          20387,
+          0
+        ],
+        [
+          0,
+          17852,
+          0
+        ]
+      ],
+      "log_loss_skill": 0.0,
+      "brier_skill": 0.0
+    },
+    "val": {
+      "n": 13565,
+      "log_loss": 1.071170061101274,
+      "brier": 0.6488523244115909,
+      "ece": 0.033498357092238445,
+      "classwise_ece": 0.022332238061506655,
+      "accuracy": 0.42808698857353483,
+      "balanced_accuracy": 0.3333333333333333,
+      "macro_f1": 0.19984169591850784,
+      "roc_auc_ovr": 0.5,
+      "class_freq": [
+        0.22934021378547734,
+        0.42808698857353483,
+        0.34257279764098786
+      ],
+      "mean_prob": [
+        0.2598850374498726,
+        0.39458863148129636,
+        0.34552633106887404
+      ],
+      "confusion_matrix": [
+        [
+          0,
+          3111,
+          0
+        ],
+        [
+          0,
+          5807,
+          0
+        ],
+        [
+          0,
+          4647,
+          0
+        ]
+      ],
+      "log_loss_skill": 0.0,
+      "brier_skill": 0.0
+    }
+  },
+  "feature_importance": {},
+  "training_info": {}
+}

@@ -37,6 +37,7 @@ with.
 | Frontend tests / build | `cd frontend && npm test` · `npm run build` |
 | Regenerate API types | `npm run gen:api` (backend must be running) |
 | Refresh market data | `backend/.venv/bin/python scripts/ingest.py` |
+| Train and compare the direction models | `backend/.venv/bin/python ml/training/train_baselines.py` (`--no-save` to only print) |
 | Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
 | Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
 
@@ -53,6 +54,13 @@ with.
 | `test_data_snapshot.py` | Exact round trip, hash stability, tamper detection, same-day merge, snapshot loader |
 | `test_ingest_service.py` | Full pipeline on a temporary database: idempotency, window replacement, failure isolation, unfinished sessions, CLI |
 | `test_indicators.py` | Each indicator vs. a textbook loop and the `ta` library; warm-up; edge cases; no look-ahead; scale invariance |
+| `test_market_features.py` | Feature definitions; no look-ahead; price and volume scale invariance; warm-up; gaps; zero volume; SPY as-of join |
+| `test_labels.py` | Labels by hand (fixed and vol-scaled); τ uses only the past; gaps; last h rows unlabelled |
+| `test_splits.py` | Split boundaries, purge, embargo (incl. weekends), the locked test split, walk-forward folds |
+| `test_feature_pipeline.py` | The pooled dataset: flags, usable rows, latest rows, crypto weekends, end-to-end no look-ahead |
+| `test_metrics.py` | Log loss, Brier, ECE by hand; calibrated vs. overconfident forecasts; input validation |
+| `test_models.py` | Climatology, logistic regression and XGBoost; training on train only; early stopping off validation; artifact round trip reproduces predictions exactly |
+| `test_zscores.py` | Robust z by hand; current bar excluded; robustness to outliers; no look-ahead; scale invariance; gaps; z*, S_z and the empirical reference |
 
 Principles:
 

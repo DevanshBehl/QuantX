@@ -85,6 +85,7 @@ file. Set them in the shell or in `backend/.env` (template: `.env.example`).
 | `QUANTX_DB_PATH` | `data/quantx.db` | SQLite database file |
 | `QUANTX_CONFIG` | `config/default.yaml` | Configuration file |
 | `QUANTX_SNAPSHOT_DIR` | `ml/datasets/snapshots` | Where snapshots are written |
+| `QUANTX_ARTIFACT_DIR` | `ml/artifacts` | Where trained models, their metadata and `runs.csv` are written |
 | `QUANTX_LOG_LEVEL` | `INFO` | Logging verbosity |
 | `CORS_ORIGINS` | `http://localhost:5173` | Browser origins allowed to call the API |
 

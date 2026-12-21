@@ -113,3 +113,28 @@ def walk_forward_folds(
         val = in_val & (d.astype("datetime64[D]") > embargo_last)
         folds.append((np.flatnonzero(train), np.flatnonzero(val)))
     return folds
+
+
+def holdout_tail(
+    dates: pd.Series,
+    label_end: pd.Series,
+    fraction: float = 0.2,
+    embargo_days: int = 5,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Split rows (e.g. the training split) into an earlier part and its last `fraction` of the
+    date range, with the same purge and embargo as everywhere else. Returns positions.
+
+    Used for early stopping: the tail decides when to stop adding trees, so the validation
+    split stays untouched by any fitting decision.
+    """
+    if not 0 < fraction < 1:
+        raise ValueError("fraction must be between 0 and 1")
+    d = pd.to_datetime(dates).to_numpy()
+    ends = pd.to_datetime(label_end).to_numpy()
+    lo, hi = d.min(), d.max()
+    start = (lo + (hi - lo) * (1 - fraction)).astype("datetime64[D]")
+    boundary = start - np.timedelta64(1, "D")
+    embargo_last = np.busday_offset(boundary, embargo_days, roll="backward")
+    head = (d < start) & (ends < start)
+    tail = d.astype("datetime64[D]") > embargo_last
+    return np.flatnonzero(head), np.flatnonzero(tail)

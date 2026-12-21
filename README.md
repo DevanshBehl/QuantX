@@ -10,6 +10,7 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 
 ## Documentation. 
 
+
 | | |
 |---|---|
 | [Architecture](docs/architecture.md) | How the system fits together |
@@ -17,6 +18,8 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 | [What the data shows](docs/data_analysis.md) | Key findings from the exploratory analysis |
 | [Indicators](docs/indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR |
 | [Features, labels, splits](docs/features.md) | The modelling dataset: 32 features, UP/DOWN/SIDEWAYS labels, leak-free splits |
+| [Direction models](docs/models.md) | Climatology, logistic regression and XGBoost: training, scoring, saved models, first results |
+| [Anomaly detector](docs/detector.md) | Layer 1 robust z-scores and what the detector can and cannot show |
 | [Database](docs/database.md) | The tables and what they hold |
 | [Configuration](docs/configuration.md) | Every setting explained |
 | [Design decisions](docs/decisions.md) | What was chosen, what else was considered, and why |
@@ -30,8 +33,10 @@ The full specification is [`plan.md`](plan.md).
 |---|---|
 | A · Market data ingestion | **Done**: 26 assets, ~108k daily bars (2010 → today), hashed snapshots |
 | Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
+| C · Direction prediction | **In progress**: climatology, logistic regression and a first XGBoost trained, compared on validation and saved with metadata ([results](docs/models.md#first-results-week-5)); tuning in Week 6 |
+| B · Anomaly detection | **In progress**: Layer 1 robust z-scores built ([detector](docs/detector.md)); pattern rules and Isolation Forest in Week 6 |
 | H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
-| B–G · Detection, prediction, calibration, decisions, risk, backtesting | Planned (Weeks 4–12) |
+| D–G · Calibration, decisions, risk, backtesting | Planned (Weeks 7–12) |
 
 ## Requirements
 
@@ -85,6 +90,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
 | `scripts/` | `init_db.py`, `ingest.py`, `dev.sh`, `check.sh` |
+| `ml/training/` | `train_baselines.py`: trains and compares the direction models |
 | `tests/e2e/` | Cross-module end-to-end tests |
 | `docs/` | Project documentation (see above) |
 

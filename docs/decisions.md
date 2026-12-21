@@ -152,3 +152,41 @@ them is 0 does it become ln((Vₜ + 1) / (Vₜ₋₁ + 1)).
 **Why:** always adding ε makes the feature depend slightly on the size of the volume, which
 breaks the scale-free rule that the pooled model relies on. With this rule the feature is exactly
 scale-free on real data, which has no zero-volume days.
+
+### D20. Detector range signal scored in logs
+
+**Choice:** `z_range` is the robust z-score of ln((H − L)/C), not of (H − L)/C as in plan §12.2.
+**Why:** the raw range cannot be negative and has a long upper tail, so a symmetric median/MAD
+baseline flags it far too often: 5.6% of days at z ≥ 3, against 1.3% for the log range. Volume
+is already scored in logs for the same reason. Days with high = low have no log range and are
+left out.
+
+### D21. S_z from the empirical distribution of z*, not a normal curve
+
+**Choice:** Layer 1's score S_z is the percentile of z* among all assets' training-period days
+(`ZReference`). The plan's 2·Φ(z*) − 1 remains available for comparison.
+**Alternatives:** the plan's normal mapping; the normal mapping with a stricter threshold.
+**Why:** z-scores on real data have fat tails, so the normal mapping gives S_z ≥ 0.95 on about a
+quarter of all days and cannot separate unusual days from ordinary ones. The EDA already
+concluded that thresholds should come from observed quantiles (data_analysis.md §2). Layer 3
+converts the Isolation Forest score to a percentile in the same way. The detector weights
+(0.35 / 0.35 / 0.30) were set with the normal mapping in mind, so the Week 6–7 synthetic study
+must check them with this one.
+
+### D22. XGBoost early stopping on the end of the training period, not on validation
+
+**Choice:** the number of trees is chosen on the last 20% of the training period (purged and
+embargoed), and the model is then refitted on the whole training split.
+**Alternatives:** early stopping on the validation split, as plan §11.1 literally says.
+**Why:** if validation decides when to stop, the validation score is no longer an
+out-of-sample measurement, and the comparison with logistic regression (which uses nothing
+from validation) would favour XGBoost. Week 6's walk-forward tuning uses the same principle
+inside each fold.
+
+### D23. XGBoost runs single-threaded
+
+**Choice:** `n_jobs=1`.
+**Why:** multi-threaded tree building can change results in the last bits of floating point
+between runs. Single-threaded, a saved model reproduces its predictions exactly, which the
+training script checks after every save. Training takes about a second on this dataset, so
+speed is not a concern.
