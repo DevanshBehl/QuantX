@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.exceptions import JobAlreadyRunning, QuantXError
 from app.data.provider import MarketDataProvider
 from app.database.models import Job
-from app.services.anomaly_service import clear_cache
+from app.services import anomaly_service, live_service
 from app.services.ingest_service import ingest
 
 log = logging.getLogger(__name__)
@@ -68,7 +68,8 @@ def run_ingest(
         log.exception("ingest job %s crashed", job_id)
         _update(factory, job_id, status="failed", error=f"Unexpected error: {exc}")
         return
-    clear_cache()
+    anomaly_service.clear_cache()
+    live_service.clear_cache()
     failed = {r.symbol: r.error for r in result.failed}
     _update(
         factory,

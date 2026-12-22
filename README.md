@@ -20,6 +20,7 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 | [Features, labels, splits](docs/features.md) | The modelling dataset: 32 features, UP/DOWN/SIDEWAYS labels, leak-free splits |
 | [Direction models](docs/models.md) | Climatology, logistic regression and XGBoost: training, scoring, saved models, first results |
 | [Anomaly detector](docs/detector.md) | The three layers, the 0–100 score, its evaluation, and what OHLCV-only detection cannot show |
+| [Risk and backtesting](docs/backtesting.md) | Stops, sizing, portfolio limits, the backtest engine and its execution rules |
 | [Decision engine](docs/decision_engine.md) | BUY / SELL / HOLD / NO TRADE, expected return, stops and sizing, chosen thresholds |
 | [Database](docs/database.md) | The tables and what they hold |
 | [Configuration](docs/configuration.md) | Every setting explained |
@@ -36,11 +37,12 @@ The full specification is [`plan.md`](plan.md).
 | Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
 | C · Direction prediction | **Built**: climatology, logistic regression and XGBoost, tuned by walk-forward CV, calibrated (sigmoid), saved and registered ([results](docs/models.md#calibration-and-abstention-week-7)); not yet reliable (ECE 0.064 > 0.05), so forecasts abstain |
 | B · Anomaly detection | **Built**: Layers 1–3, the 0–100 Suspicious Activity Score, alerts with explanations, evaluated on injected events: recall 0.94 at 0.47 alerts per asset-year ([evaluation](docs/detector.md#evaluation-week-7)) |
-| H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
+| H · Dashboard | Shell done (layout, theme, 8 placeholder pages); typed API client and hooks generated from the backend's OpenAPI |
 | D · Calibration and abstention | **Built**: calibration on 2021–22, reliability rule, seven abstention reasons, coverage curve |
 | E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
-| API | Health, assets (list, add), ingest jobs, data quality, OHLCV, indicators, anomalies (per asset, scan), models (see `/docs`) |
-| F–G · Risk, backtesting | Stops and sizing built; portfolio risk and backtester planned (Weeks 9–10) |
+| API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models (see `/docs`) |
+| F · Risk | **Built**: ATR stops and targets, fixed-fractional sizing, portfolio exposure, open risk, volatility, limits ([risk](docs/backtesting.md)) |
+| G · Backtesting | **Engine core built**: next-open fills, costs and slippage, gap-aware stops, liquidity and exposure limits, buy-and-hold benchmark, metrics; walk-forward runs in Week 10 |
 
 ## Requirements
 
@@ -93,7 +95,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `frontend/` | React + TypeScript + Tailwind dashboard (Module H) |
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
-| `scripts/` | `init_db.py`, `ingest.py`, `dev.sh`, `check.sh` |
+| `scripts/` | `init_db.py`, `ingest.py`, `export_openapi.py`, `dev.sh`, `check.sh` |
 | `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation), `select_thresholds.py` (decision thresholds on validation) |
 | `tests/e2e/` | Cross-module end-to-end tests |
 | `docs/` | Project documentation (see above) |

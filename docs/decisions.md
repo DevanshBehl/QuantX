@@ -324,3 +324,47 @@ snapshots of a scan), later.
 
 **Choice:** `costs.crypto_slippage_bps` (10) next to `slippage_bps` (5).
 **Why:** plan §14.2 gives crypto a higher slippage, and the config had a single value.
+
+### D38. The backtester is long-only for now
+
+**Choice:** BUY opens a long and SELL closes it. Shorting is not simulated yet.
+**Why:** shorts are off by default in the plan (§16.2), the validation thresholds found SELL
+signals rare and unprofitable as shorts (D35), and a short adds borrow and margin rules that the
+plan itself leaves unmodelled. It can be added symmetrically later.
+
+### D39. The time exit fills at the open after h bars
+
+**Choice:** a position entered at the open of bar e is closed at the open of bar e + 5.
+**Why:** that holds it for 5 bars, the prediction horizon, and every exit still goes through
+the next-open rule. Closing at the close of bar e + 4 would need an order decided before that
+close is known.
+
+### D40. Entry size from the signal day, levels from the fill
+
+**Choice:** the number of shares is fixed after close t, from equity and ATR(14) at t and the
+close as the entry reference. The stop and target are then set around the actual fill (next
+open ± slippage) with the same ATR.
+**Why:** nothing about bar t+1 is known when the order is sized. Setting the levels from the
+fill keeps the risk/reward at 1.5 even when the price gaps at the open.
+
+### D41. Annualizing a backtest by its own calendar
+
+**Choice:** Sharpe and Sortino use √(observations per year of the equity curve). CAGR uses
+calendar days.
+**Why:** a run with crypto has an equity point every calendar day, a stock-only run about 252
+a year. A fixed √252 would overstate a crypto run's Sharpe by √(365/252) ≈ 1.2.
+
+### D42. Portfolio drawdown replays the current holdings
+
+**Choice:** `/risk/portfolio` reports the drawdown of today's positions (and cash) held
+unchanged over the last 252 days.
+**Why:** the API receives positions, not an account history. The figure answers "how deep could
+this book have fallen recently". It is hypothetical, and docs/backtesting.md says so.
+
+### D43. Predictions for any past date carry an in-sample flag
+
+**Choice:** `/predictions/{symbol}?as_of=` serves any date with complete features, and
+`in_sample` is true for dates up to the end of the calibration split.
+**Why:** the active model was fitted on train + val and calibrated on the calibration split. Its
+probabilities for those dates are in-sample and must not be read as forecasts. Honest
+historical forecasts are the walk-forward predictions (Week 10).

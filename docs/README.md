@@ -13,6 +13,7 @@ step with the code: when a module changes, its document changes in the same pull
 | [models.md](models.md) | Module C: the three direction models, how they are scored and tuned, saved models and the registry, results |
 | [decision_engine.md](decision_engine.md) | Module E: BUY / SELL / HOLD / NO TRADE rules, expected return, stops and sizing, thresholds chosen on validation |
 | [detector.md](detector.md) | Module B: z-scores, pattern rules, Isolation Forest, synthetic events, and what OHLCV-only detection cannot show |
+| [backtesting.md](backtesting.md) | Modules F and G: stops, sizing, portfolio limits, the event-driven backtester and its metrics |
 | [database.md](database.md) | Every table, what a row means, and the constraints that protect it |
 | [configuration.md](configuration.md) | Every setting in `config/default.yaml` and environment variables |
 | [decisions.md](decisions.md) | Design decisions with the alternatives considered and the reasons for the choice |
@@ -32,6 +33,6 @@ documents and the plan disagree, these documents describe what the code actually
 | C | Price direction prediction | **Built** (three models, walk-forward tuning, registry) |
 | D | Probability calibration | **Built**: sigmoid calibration, reliability rule (models not yet reliable), abstention |
 | E | Trading decision engine | **Built**: rules, reason codes, explanations, expected return, thresholds chosen on validation |
-| F | Risk management | Stops, targets and sizing built; portfolio checks in Week 9 |
-| G | Backtesting | Planned (Weeks 9–10) |
-| H | Dashboard | Shell built (layout, theme, 8 placeholder pages); pages from Week 9 |
+| F | Risk management | **Built**: volatility, ATR stops and targets, sizing, portfolio exposure / risk / limits |
+| G | Backtesting | Engine core built (next-open fills, costs, gap-aware stops, limits, benchmark, metrics); walk-forward runs in Week 10 |
+| H | Dashboard | Shell built (layout, theme, 8 placeholder pages), typed API client generated from OpenAPI; pages from Week 10 |

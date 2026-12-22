@@ -42,6 +42,7 @@ with.
 | Calibrate, judge reliability, register and activate | `backend/.venv/bin/python ml/training/calibrate_models.py` (~1 min; `--no-save` to only print) |
 | Evaluate the anomaly detector | `backend/.venv/bin/python ml/evaluation/detector_eval.py` (~1 min) |
 | Choose the decision thresholds on validation | `backend/.venv/bin/python ml/training/select_thresholds.py` (~15 s) |
+| Regenerate the frontend's API types after a backend change | `backend/.venv/bin/python scripts/export_openapi.py && (cd frontend && npm run gen:api)` |
 | Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
 | Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
 
@@ -72,6 +73,8 @@ with.
 | `test_scoring.py` | Tail mapping; SAS combination and missing-layer weights; category boundaries; episodes; injected pump ≥ 65 with its pattern; quiet series low; forests use only earlier years; alert payload names every fired rule |
 | `test_decision.py` | Decision truth table: every NO TRADE gate and its order, BUY / SELL, each HOLD reason, RSI guards, exact thresholds, moderate-risk sizing, crypto costs; expected return by hand; stops and sizing; random inputs never break the rules |
 | `test_api_market.py` | OHLCV ranges and limits; indicators with correct warm-up; data quality; adding an asset and ingest jobs with a fake provider (success, failure, 409); anomaly scores and alerts per asset; universe scan; 424 without enough history |
+| `test_backtest_engine.py` | Next-open fills (never same day); sizing; time exit; stop-first when both hit; gap-through stop at the open; targets; SELL exits; HOLD keeps stops; exact costs; equity = cash + positions; liquidity, position and exposure limits; crypto fractions; future prices never change the past; buy-and-hold vs. analytic return; Sharpe, Sortino, profit factor, drawdown, volatility by hand |
+| `test_api_trading.py` | Predictions (sum to 1, abstention, in-sample flag, horizon mismatch, no active model → 503); signals (unreliable model → NO TRADE, scanner counts, threshold overrides); risk levels and sizing bounds; portfolio exposure, cash, breaches, validation |
 | `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; unknown version → 404 envelope |
 
 Principles:
