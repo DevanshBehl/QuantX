@@ -1,0 +1,298 @@
+{
+  "version": "climatology-20261222-6ebd8b7",
+  "model": "climatology",
+  "created_at": "2026-12-22T05:48:03+00:00",
+  "git_commit": "6ebd8b76df65a7293bddfe690ab39789502f9955+dirty",
+  "libraries": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "model_type": "climatology",
+  "params": {
+    "alpha": 1.0
+  },
+  "seed": 42,
+  "feature_list": [
+    "sma_ratio_10",
+    "sma_ratio_20",
+    "sma_ratio_50",
+    "ema_ratio_12",
+    "ema_ratio_26",
+    "sma_20_50_cross",
+    "rsi_14",
+    "macd_hist_norm",
+    "mom_5",
+    "mom_10",
+    "mom_20",
+    "bb_pctb",
+    "bb_width",
+    "atr_pct_14",
+    "hv_10",
+    "hv_20",
+    "hv_60",
+    "vol_ratio_10_60",
+    "logret_1",
+    "ret_5",
+    "ret_10",
+    "ret_20",
+    "hl_range",
+    "gap",
+    "vol_chg_1",
+    "vol_ratio_20",
+    "vol_ratio_60",
+    "vol_z_20",
+    "pv_corr_20",
+    "obv_slope_20",
+    "spy_ret_5",
+    "spy_hv_20"
+  ],
+  "classes": [
+    "DOWN",
+    "SIDEWAYS",
+    "UP"
+  ],
+  "data_snapshot_sha256": "db51056fb6bc87e1fc865e21b948603c7eeaab0aca42413b826cb84380104e49",
+  "labels": {
+    "horizon": 5,
+    "threshold_mode": "vol_scaled",
+    "k": 0.5,
+    "fixed_threshold": 0.01
+  },
+  "splits": {
+    "train_end": "2018-12-31",
+    "val_end": "2020-12-31",
+    "calib_end": "2022-06-30",
+    "embargo_days": 5
+  },
+  "benchmark": "SPY",
+  "trained_on": "train+val",
+  "training_rows": {
+    "start": "2010-03-31",
+    "end": "2020-12-26",
+    "rows": 65231
+  },
+  "calibration": null,
+  "metrics": {
+    "cv": {
+      "mean": {
+        "log_loss": 1.0801842762523186,
+        "brier": 0.654712505745967,
+        "ece": 0.016461216129549042,
+        "classwise_ece": 0.019789994772426534,
+        "accuracy": 0.405574715968866,
+        "balanced_accuracy": 0.3333333333333333,
+        "macro_f1": 0.19232407038889301,
+        "roc_auc_ovr": 0.5,
+        "log_loss_skill": 0.0,
+        "brier_skill": 0.0
+      },
+      "folds": [
+        {
+          "n": 11854,
+          "log_loss": 1.080131729783522,
+          "brier": 0.6548416334452205,
+          "ece": 0.008893049849084657,
+          "classwise_ece": 0.028457837420974033,
+          "accuracy": 0.38991057870760926,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.18701950311564297,
+          "roc_auc_ovr": 0.5,
+          "class_freq": [
+            0.23409819470221022,
+            0.38991057870760926,
+            0.3759912265901805
+          ],
+          "mean_prob": [
+            0.27678495083365234,
+            0.3810175288585246,
+            0.34219752030778516
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              2775,
+              0
+            ],
+            [
+              0,
+              4622,
+              0
+            ],
+            [
+              0,
+              4457,
+              0
+            ]
+          ],
+          "log_loss_skill": 0.0,
+          "brier_skill": 0.0
+        },
+        {
+          "n": 12990,
+          "log_loss": 1.0852643781666476,
+          "brier": 0.657822753279334,
+          "ece": 0.026433938559056864,
+          "classwise_ece": 0.023347617014899343,
+          "accuracy": 0.41154734411085453,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.19437172774869108,
+          "roc_auc_ovr": 0.5,
+          "class_freq": [
+            0.26535796766743647,
+            0.41154734411085453,
+            0.323094688221709
+          ],
+          "mean_prob": [
+            0.25677048070417713,
+            0.3851134055517976,
+            0.3581161137440908
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              3447,
+              0
+            ],
+            [
+              0,
+              5346,
+              0
+            ],
+            [
+              0,
+              4197,
+              0
+            ]
+          ],
+          "log_loss_skill": 0.0,
+          "brier_skill": 0.0
+        },
+        {
+          "n": 13748,
+          "log_loss": 1.0800386792685468,
+          "brier": 0.6547530765478735,
+          "ece": 0.0021252633431307066,
+          "classwise_ece": 0.008426116142558305,
+          "accuracy": 0.3971486761710794,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.18950437317784255,
+          "roc_auc_ovr": 0.5,
+          "class_freq": [
+            0.2462903695082921,
+            0.3971486761710794,
+            0.35656095432062845
+          ],
+          "mean_prob": [
+            0.2589295437220393,
+            0.39502341282794873,
+            0.34604704344983145
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              3386,
+              0
+            ],
+            [
+              0,
+              5460,
+              0
+            ],
+            [
+              0,
+              4902,
+              0
+            ]
+          ],
+          "log_loss_skill": 0.0,
+          "brier_skill": 0.0
+        },
+        {
+          "n": 14376,
+          "log_loss": 1.0753023177905583,
+          "brier": 0.65143255971144,
+          "ece": 0.02839261276692394,
+          "classwise_ece": 0.018928408511274454,
+          "accuracy": 0.423692264885921,
+          "balanced_accuracy": 0.3333333333333333,
+          "macro_f1": 0.19840067751339555,
+          "roc_auc_ovr": 0.5,
+          "class_freq": [
+            0.24234835837506957,
+            0.423692264885921,
+            0.33395937673900944
+          ],
+          "mean_prob": [
+            0.2567401960783506,
+            0.39529965211899704,
+            0.34796015180262785
+          ],
+          "confusion_matrix": [
+            [
+              0,
+              3484,
+              0
+            ],
+            [
+              0,
+              6091,
+              0
+            ],
+            [
+              0,
+              4801,
+              0
+            ]
+          ],
+          "log_loss_skill": 0.0,
+          "brier_skill": 0.0
+        }
+      ]
+    }
+  },
+  "tuning": {
+    "method": "random search, walk-forward CV",
+    "folds": [
+      {
+        "fold": 1,
+        "train_end": "2012-05-15",
+        "val_start": "2012-05-30",
+        "val_end": "2014-07-16",
+        "train_rows": 11692,
+        "val_rows": 11854
+      },
+      {
+        "fold": 2,
+        "train_end": "2014-07-09",
+        "val_start": "2014-07-24",
+        "val_end": "2016-09-07",
+        "train_rows": 23629,
+        "val_rows": 12990
+      },
+      {
+        "fold": 3,
+        "train_end": "2016-09-02",
+        "val_start": "2016-09-15",
+        "val_end": "2018-11-01",
+        "train_rows": 36729,
+        "val_rows": 13748
+      },
+      {
+        "fold": 4,
+        "train_end": "2018-10-27",
+        "val_start": "2018-11-09",
+        "val_end": "2020-12-26",
+        "train_rows": 50589,
+        "val_rows": 14376
+      }
+    ],
+    "trials": 0
+  },
+  "feature_importance": {},
+  "training_info": {}
+}

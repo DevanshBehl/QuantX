@@ -6,16 +6,22 @@ three layers that are combined into a Suspicious Activity Score from 0 to 100 (p
 | Layer | What it looks at | Status |
 |---|---|---|
 | 1 · z-scores | How far today's return, volume, range and 5-day return are from the asset's own recent normal | **Built (Week 5)** |
-| 2 · Pattern rules | Pump-and-dump shapes: sudden rise, volume spike, volatility expansion, reversal | Week 6 |
-| 3 · Isolation Forest | Unusual *combinations* of signals, learned across all assets | Week 6 |
-| Score | Weighted combination of the three, categories, explanations | Week 7 |
+| 2 · Pattern rules | Pump-and-dump shapes: sudden rise, volume spike, volatility expansion, reversal | **Built (Week 6)** |
+| 3 · Isolation Forest | Unusual *combinations* of signals, learned across all assets | **Built (Week 6)** |
+| Synthetic injector | Writes known pump-and-dump events into real series, to measure the detector | **Built (Week 6)** |
+| Score | Weighted combination of the three, categories, explanations, evaluation on synthetic events | Week 7 |
 
 > **What this cannot do.** The detector sees only daily open, high, low, close and volume.
 > Genuine news (earnings, mergers, index changes, market crashes, retail enthusiasm) produces
 > the same patterns as manipulation. An alert is a statistical signal, **not evidence of
 > manipulation**. Spoofing, layering and wash trading cannot be detected from this data.
 
-Code: `backend/app/manipulation/zscores.py`. Tests: `backend/tests/test_zscores.py`.
+| Part | Code | Tests |
+|---|---|---|
+| Layer 1 | `backend/app/manipulation/zscores.py` | `test_zscores.py` |
+| Layer 2 | `backend/app/manipulation/rules.py` | `test_rules.py` |
+| Layer 3 | `backend/app/manipulation/isolation_forest.py` | `test_isolation_synthetic.py` |
+| Synthetic events | `backend/app/manipulation/synthetic.py` | `test_isolation_synthetic.py` |
 
 ## Layer 1: robust z-scores
 
@@ -99,12 +105,119 @@ symmetric median/MAD baseline then calls high ranges "extreme" about 4× as ofte
 signals (5.6% of days at z ≥ 3, against 1.3% for the log range). Volume is already scored in
 logs for the same reason.
 
+## Layer 2: pattern rules
+
+Six rules look for the shapes of a pump-and-dump in daily bars (plan §12.2, after Kamps &
+Kleinberg 2018 and Xu & Livshits 2019). σ60 is the standard deviation of the previous 60 daily
+log returns; "previous" always excludes today.
+
+| Rule | Fires on day *t* when | Weight in S_r |
+|---|---|---|
+| R1 sudden rise | the close rose ≥ 15% **and** ≥ 3·σ60·√k over the last k = 1…5 days (log returns) | 0.20 |
+| R2 volume spike | volume ≥ 3 × the median volume of the previous 60 days | 0.20 |
+| R3 volatility expansion | 10-day volatility ≥ 2 × 60-day volatility | 0.15 |
+| R4 rapid reversal | a run-up that fired R1 within the last 10 days has given back ≥ 50% of its gain | 0.25 |
+| R5 price-volume divergence | heavy volume (≥ 3×) with almost no price move (< 0.5·σ60), or a large move (robust z ≥ 3) on below-normal volume | 0.10 |
+| R6 persistence | robust volume z ≥ 2 on at least 3 of the last 5 days | 0.10 |
+
+**R4 in detail.** For a run-up that fired R1 on day *s*, the *base* is the lowest close of the
+5 days before *s*, and the *peak* is the highest close from *s* up to today. R4 fires on day *t*
+(at most 10 days after *s*) when (peak − close) ≥ 50% of (peak − base). It only uses closes up
+to *t*, so it is known on the day it fires.
+
+**Pattern labels**
+
+| Label | Condition | Put on |
+|---|---|---|
+| `PUMP_PHASE_SUSPECTED` | R1, R2 and R3 on the same day | that day |
+| `PUMP_AND_DUMP_PATTERN` | R4, for a run-up that also had a volume spike (R2) on its R1 day or the 4 days before | the day the reversal is seen |
+
+The full pattern can only be known once the dump has happened, so it is reported on that day:
+**no future data is used**. A test confirms that the label never appears before the peak.
+
+**S_r** = sum of the weights of the rules that fired (0 to 1).
+
+## Layer 3: Isolation Forest
+
+An Isolation Forest (Liu, Ting & Zhou 2008) splits the data at random. Rows that can be
+separated from the rest in a few splits are unusual. Unlike Layers 1 and 2, it judges
+*combinations*: a large range and heavy volume on a day the price hardly moved can be rare even
+if no single number is extreme.
+
+- **Inputs** (9 per day): z_ret, z_vol, z_range, z_ret5, vol_ratio_20, vol_ratio_10_60,
+  hl_range, pv_corr_20, gap.
+- **Fitted on the past only.** One forest is fitted on all assets pooled, using the 3 years
+  before each calendar year, and then scores that year (`score_by_year`). 300 trees, 256 rows
+  per tree, seeded.
+- **S_if** = the percentile of the day's anomaly score among the forest's own training rows.
+
+The data starts in 2010, so the forests for 2011–2012 learn from less than 3 years. 2010 itself
+has nothing before it and is not scored (decision D28).
+
+## Synthetic pump-and-dump events
+
+There is no labelled dataset of daily-bar stock manipulation, so the detector is measured on
+**injected** events (plan §12.4). `synthetic.inject` writes a pump-and-dump with known
+parameters into a real series:
+
+1. **Pump**: over 1–5 days the close rises by 20–300% in equal daily steps, with volume
+   multiplied by 3–20.
+2. **Dump**: over the next 1–10 days it gives back 50–100% of the gain, with volume still raised
+   (√ of the multiplier).
+3. **After**: the rest of the series continues from the new level, without a jump.
+
+Earlier bars are untouched, and every bar stays valid (high ≥ open, close ≥ low).
+`make_events` creates several copies of every asset, each with one event at a random date and
+random parameters from those ranges (seeded).
+
+Synthetic series are named `SYN_<symbol>_<n>` and every event is recorded with
+`label_source = "synthetic"`. They exist only inside tests and evaluation scripts, and are
+never stored with real data or presented as real manipulation.
+
+## On real data (Layers 2 and 3)
+
+Snapshot `2026-12-18`, all 26 assets:
+
+| | Share of days |
+|---|---|
+| R1 sudden rise | 0.44% |
+| R2 volume spike | 1.9% |
+| R3 volatility expansion | 0.95% |
+| R4 rapid reversal | 0.36% |
+| R5 price-volume divergence | 0.37% |
+| R6 persistent volume | 3.8% |
+| S_if ≥ 0.99 (2013 onwards) | 1.2% |
+
+**GME, January 2021.** R1, R2 and R6 fire from 22 January. On 28–29 January R3 joins them, and
+the day is labelled `PUMP_PHASE_SUSPECTED`. On 2 February, after the price fell about 90% of
+the way back from a run-up of about +400%, R4 fires and the day is labelled
+`PUMP_AND_DUMP_PATTERN`. The Isolation Forest puts 22–29 January at the 99.9th–100th percentile.
+The most unusual days of all for the forest are GME and AMC on 13–14 May 2024, the second
+meme-stock rally.
+
+**The rules also fire on genuine events.** `PUMP_AND_DUMP_PATTERN` days per asset-year: DOGE
+9.3, AMC 4.0, BTC 2.9, GME 2.0, TSLA 1.3, BAC and NVDA 0.9. For BAC this is mostly the 2020
+crash and rebound. These are *days*, and one episode usually spans several of them. Week 7
+counts alerts per episode and measures the false-alert rate properly.
+
+**Injected events.** Across 52 injected events (2 per asset), R1 fired during 98% of them, R2
+during all of them, `PUMP_AND_DUMP_PATTERN` on 92% and `PUMP_PHASE_SUSPECTED` on 69%. These are
+first checks; the full evaluation (precision, recall, detection delay, false alerts per
+asset-year, and z-only / rules-only / forest-only ablations) comes with the combined score in
+Week 7.
+
 ## Using it
 
 ```python
+from app.manipulation.isolation_forest import score_by_year
+from app.manipulation.rules import rules
 from app.manipulation.zscores import fit_reference, layer1
 
 ref = fit_reference(snapshot.bars, until=cfg.splits.train_end)
-table = layer1(bars, lookback=cfg.detector.lookback, reference=ref)
-# → z_ret z_vol z_range z_ret5 z_star s_z   (one row per bar)
+z = layer1(bars, lookback=cfg.detector.lookback, reference=ref)
+# → z_ret z_vol z_range z_ret5 z_star s_z
+r = rules(bars, lookback=cfg.detector.lookback)
+# → R1 … R6, s_r, pattern, vol_ratio, sigma60, run_up_pct, reversal_pct
+s_if = score_by_year(pooled_frame, window_years=cfg.detector.iforest_window_years)
+# pooled_frame: all assets' features + z-scores with a date column → if_score, s_if, if_fit_end
 ```

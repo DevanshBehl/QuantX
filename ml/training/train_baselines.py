@@ -37,6 +37,7 @@ from app.features.feature_pipeline import Dataset, build_dataset  # noqa: E402
 from app.features.splits import SPLITS, select  # noqa: E402
 from app.prediction.artifacts import append_run, load_artifact, save_artifact  # noqa: E402
 from app.prediction.training import FittedModel, breakdown, train_baselines  # noqa: E402
+from reporting import fmt  # noqa: E402
 
 log = logging.getLogger("train_baselines")
 REPORT = REPO_ROOT / "ml" / "evaluation" / "baselines.md"
@@ -87,21 +88,6 @@ def metadata(m: FittedModel, ds: Dataset, cfg: Any) -> dict[str, Any]:
         "feature_importance": m.importance,
         "training_info": m.info,
     }
-
-
-def fmt(table: pd.DataFrame, digits: int = 4) -> str:
-    """A pandas table as a Markdown table (numbers to `digits` decimals)."""
-
-    def cell(v: Any) -> str:
-        if isinstance(v, float | np.floating):
-            return "–" if np.isnan(v) else f"{v:.{digits}f}"
-        return f"{v:,}" if isinstance(v, int | np.integer) else str(v)
-
-    head = ["", *map(str, table.columns)]
-    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
-    for idx, row in zip(table.index, table.itertuples(index=False), strict=True):
-        lines.append("| " + " | ".join([str(idx), *map(cell, row)]) + " |")
-    return "\n".join(lines)
 
 
 def write_report(

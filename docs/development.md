@@ -37,7 +37,8 @@ with.
 | Frontend tests / build | `cd frontend && npm test` · `npm run build` |
 | Regenerate API types | `npm run gen:api` (backend must be running) |
 | Refresh market data | `backend/.venv/bin/python scripts/ingest.py` |
-| Train and compare the direction models | `backend/.venv/bin/python ml/training/train_baselines.py` (`--no-save` to only print) |
+| Train and compare the direction models (untuned) | `backend/.venv/bin/python ml/training/train_baselines.py` (`--no-save` to only print) |
+| Tune, fit and register the direction models | `backend/.venv/bin/python ml/training/tune_models.py` (~5 min; `--trials 5` for a quick run) |
 | Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
 | Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
 
@@ -61,6 +62,9 @@ with.
 | `test_metrics.py` | Log loss, Brier, ECE by hand; calibrated vs. overconfident forecasts; input validation |
 | `test_models.py` | Climatology, logistic regression and XGBoost; training on train only; early stopping off validation; artifact round trip reproduces predictions exactly |
 | `test_zscores.py` | Robust z by hand; current bar excluded; robustness to outliers; no look-ahead; scale invariance; gaps; z*, S_z and the empirical reference |
+| `test_rules.py` | Each rule R1–R6 on a constructed case; pattern labels only after the reversal; no look-ahead; scale invariance |
+| `test_isolation_synthetic.py` | Isolation Forest fitted on its window only, percentiles, seeding, year-by-year refit; the pump-and-dump injector's shape and validity |
+| `test_tuning_registry.py` | Search ranges; every trial recorded; walk-forward folds stay in train + val; reproducible tuning; registry register / activate / load |
 
 Principles:
 

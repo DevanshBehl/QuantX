@@ -10,8 +10,8 @@ step with the code: when a module changes, its document changes in the same pull
 | [data_analysis.md](data_analysis.md) | What the data shows (fat tails, volatility, correlations) and what that means for the models |
 | [indicators.md](indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR: formulas, meaning, how they are verified |
 | [features.md](features.md) | The modelling dataset: every feature, how labels are defined and chosen, splits with purge and embargo |
-| [models.md](models.md) | Module C: the three direction models, how they are scored, saved models, first results |
-| [detector.md](detector.md) | Module B: robust z-scores (Layer 1), limitations of OHLCV-only detection |
+| [models.md](models.md) | Module C: the three direction models, how they are scored and tuned, saved models and the registry, results |
+| [detector.md](detector.md) | Module B: z-scores, pattern rules, Isolation Forest, synthetic events, and what OHLCV-only detection cannot show |
 | [database.md](database.md) | Every table, what a row means, and the constraints that protect it |
 | [configuration.md](configuration.md) | Every setting in `config/default.yaml` and environment variables |
 | [decisions.md](decisions.md) | Design decisions with the alternatives considered and the reasons for the choice |
@@ -27,8 +27,8 @@ documents and the plan disagree, these documents describe what the code actually
 |---|---|---|
 | A | Market data ingestion | **Built** (providers, cleaning, snapshots, storage, CLI) |
 | — | Features | **Built** (indicators, 32 features, labels, purged splits, pooled dataset) |
-| B | Manipulation & anomaly detection | **In progress**: Layer 1 (robust z-scores) built |
-| C | Price direction prediction | **In progress**: climatology, logistic regression, first XGBoost; tuning next |
+| B | Manipulation & anomaly detection | **In progress**: Layers 1–3 and the synthetic injector built; combined score in Week 7 |
+| C | Price direction prediction | **Built** (three models, walk-forward tuning, registry); calibration (D) next |
 | D | Probability calibration | Planned (Week 7) |
 | E | Trading decision engine | Planned (Week 8) |
 | F | Risk management | Planned (Week 9) |

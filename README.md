@@ -33,8 +33,8 @@ The full specification is [`plan.md`](plan.md).
 |---|---|
 | A · Market data ingestion | **Done**: 26 assets, ~108k daily bars (2010 → today), hashed snapshots |
 | Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
-| C · Direction prediction | **In progress**: climatology, logistic regression and a first XGBoost trained, compared on validation and saved with metadata ([results](docs/models.md#first-results-week-5)); tuning in Week 6 |
-| B · Anomaly detection | **In progress**: Layer 1 robust z-scores built ([detector](docs/detector.md)); pattern rules and Isolation Forest in Week 6 |
+| C · Direction prediction | **Built**: climatology, logistic regression and XGBoost, tuned by walk-forward CV, saved with metadata and registered ([results](docs/models.md#tuning-week-6)); calibration in Week 7 |
+| B · Anomaly detection | **In progress**: Layers 1–3 (robust z-scores, pattern rules R1–R6, Isolation Forest) and the synthetic event injector built ([detector](docs/detector.md)); combined score and evaluation in Week 7 |
 | H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
 | D–G · Calibration, decisions, risk, backtesting | Planned (Weeks 7–12) |
 
@@ -90,7 +90,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
 | `scripts/` | `init_db.py`, `ingest.py`, `dev.sh`, `check.sh` |
-| `ml/training/` | `train_baselines.py`: trains and compares the direction models |
+| `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry) |
 | `tests/e2e/` | Cross-module end-to-end tests |
 | `docs/` | Project documentation (see above) |
 

@@ -190,3 +190,51 @@ inside each fold.
 between runs. Single-threaded, a saved model reproduces its predictions exactly, which the
 training script checks after every save. Training takes about a second on this dataset, so
 speed is not a concern.
+
+### D24. Seeded random search instead of Optuna
+
+**Choice:** hyperparameters are tuned with a seeded random search over the plan's ranges
+(`app.prediction.tuning`). Trial 0 is the untuned default.
+**Alternatives:** Optuna's TPE sampler (the plan's first option).
+**Why:** the plan allows this when dependencies must stay minimal, and Optuna was not
+installed. With 50 trials over 7 parameters, random search is a standard, well-understood
+baseline. On this data the top 10 settings score within about 0.001 log loss of each other, so a
+smarter sampler would change little. Every trial is logged, which the deflated Sharpe ratio
+needs later.
+
+### D25. Logistic regression's C searched down to 10⁻⁵
+
+**Choice:** 13 values from 10⁻⁵ to 10, half a decade apart.
+**Alternatives:** the plan's range, 10⁻³ to 10.
+**Why:** with the plan's range the best C was the lowest value tried, so the real optimum lay
+outside it. Extending the grid shows a clear minimum around C = 3·10⁻⁴ (strong regularization),
+with worse scores on both sides.
+
+### D26. Tuned models are refitted on train + val; CV is their comparison
+
+**Choice:** after tuning, the chosen logistic regression and XGBoost (and climatology) are
+refitted on all of 2010–2020. They are compared by their mean walk-forward CV metrics, not by a
+validation-split score.
+**Alternatives:** refit on train only and keep the validation split as a final check.
+**Why:** tuning already used the validation period (it is inside the CV folds), so a later
+"validation score" would no longer be out of sample. Refitting on all of it gives the model the
+most recent data before the calibration period. Honest held-out checks still exist: the
+calibration split (Week 7) and the locked test split.
+
+### D27. How R4 and the pump-and-dump label are pinned down
+
+**Choice:** the run-up's *base* is the lowest close of the 5 days before its R1 day, and its
+*peak* the highest close since then. The volume spike may fall on the R1 day or the 4 days
+before it.
+**Why:** plan §12.2 defines the rules in words. Measuring against the lowest recent close uses
+the whole run-up (a 5-day pump fires R1 several times), and a pump's heaviest trading often
+comes on its first days rather than at its top.
+
+### D28. Isolation Forest windows shorter than 3 years at the start of the data
+
+**Choice:** a year is scored whenever the window before it has at least 1,000 complete rows,
+even if it covers less than 3 years. In practice: 2011 (trained on 2010) and 2012 (2010–2011).
+2010 is not scored.
+**Why:** the alternative, leaving 2011–2012 unscored, would remove two years from the detector
+evaluation. The forest still uses only past data, and later years use the full 3-year window.
+

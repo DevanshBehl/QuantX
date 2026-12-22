@@ -86,9 +86,13 @@ def make_xgb(
     seed: int = 42,
     n_estimators: int = XGB_MAX_TREES,
     early_stopping_rounds: int | None = None,
+    n_jobs: int = 1,
     **params: Any,
 ) -> XGBClassifier:
-    """XGBoost for 3 classes. Unspecified parameters take XGB_DEFAULTS."""
+    """XGBoost for 3 classes. Unspecified parameters take XGB_DEFAULTS.
+
+    `n_jobs=1` (default) is bit-for-bit reproducible everywhere (decision D23). Tuning may use
+    more threads for speed; final models are always fitted single-threaded."""
     settings = {**XGB_DEFAULTS, **params}
     return XGBClassifier(
         objective="multi:softprob",
@@ -98,6 +102,6 @@ def make_xgb(
         eval_metric="mlogloss",
         tree_method="hist",
         random_state=seed,
-        n_jobs=1,  # single thread: bit-for-bit reproducible across machines and runs
+        n_jobs=n_jobs,
         **settings,
     )

@@ -63,15 +63,16 @@ def fit_xgb(
     seed: int,
     embargo_days: int,
     params: dict[str, Any] | None = None,
+    n_jobs: int = 1,
 ) -> tuple[Any, dict[str, Any]]:
     """Early stopping on the tail of the training period, then a refit on all of it."""
     params = {**XGB_DEFAULTS, **(params or {})}
     x, y = xy(train, features)
     head, tail = holdout_tail(train["date"], train["label_end"], EARLY_STOP_FRACTION, embargo_days)
-    probe = make_xgb(seed, early_stopping_rounds=XGB_EARLY_STOPPING, **params)
+    probe = make_xgb(seed, early_stopping_rounds=XGB_EARLY_STOPPING, n_jobs=n_jobs, **params)
     probe.fit(x[head], y[head], eval_set=[(x[tail], y[tail])], verbose=False)
     n_trees = int(probe.best_iteration) + 1
-    model = make_xgb(seed, n_estimators=n_trees, **params).fit(x, y)
+    model = make_xgb(seed, n_estimators=n_trees, n_jobs=n_jobs, **params).fit(x, y)
     info = {
         "n_estimators": n_trees,
         "early_stopping_logloss": float(probe.best_score),
