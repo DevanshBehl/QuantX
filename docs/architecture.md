@@ -70,7 +70,8 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
   `/health`, `/assets` (GET, POST), `/data/ingest`, `/jobs/{id}`, `/data/quality/{symbol}`,
   `/market/{symbol}/ohlcv`, `/analysis/{symbol}/indicators`, `/anomalies/{symbol}`,
   `/anomalies/scan`, `/predictions/{symbol}`, `/signals`, `/signals/{symbol}`,
-  `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`, `/backtests` (GET, POST),
+  `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`,
+  `/models/{version}/evaluation`, `/backtests` (GET, POST),
   `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`. The frontend's types are
   generated from this API's OpenAPI schema (`scripts/export_openapi.py`, `npm run gen:api`). Background work (ingestion, backtests) runs as a job:
   a `jobs` row plus a FastAPI background task, polled at `/jobs/{id}`.
@@ -88,12 +89,33 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
 ## Frontend
 
 React + TypeScript (strict) built with Vite, styled with Tailwind CSS. TanStack Query handles
-fetching, caching and loading/error states. The theme colours are defined once in
-`frontend/src/index.css` and copied to `frontend/src/theme/tokens.ts` for chart libraries.
+fetching, caching and loading/error states. The visual design follows [`design.md`](../design.md):
+the colour, type and spacing tokens are defined once in `frontend/src/index.css` and copied to
+`frontend/src/theme/tokens.ts` for the chart libraries (Lightweight Charts for prices,
+Recharts for statistics).
 
 `services/apiClient.ts` converts the backend error envelope into an `ApiError`, so components
-never parse error JSON themselves. The 8 pages are declared in one list (`pages/registry.ts`), and
-the sidebar and router are both built from it.
+never parse error JSON themselves. The 8 workspaces are declared in one list
+(`pages/registry.ts`, with design.md's names and order), and the sidebar, breadcrumb and router
+are all built from it. They live under `/app`; `/` is reserved for the public landing page.
+
+| Workspace | Route | State |
+|---|---|---|
+| Overview | `/app` | Week 12 |
+| Market Scanner | `/app/scanner` | built |
+| Asset Research | `/app/assets/:symbol` | built |
+| Market Surveillance | `/app/surveillance/:symbol?` | built |
+| Predictive Research | `/app/predictions/:symbol?` | built |
+| Decision Intelligence | `/app/decisions/:symbol?` | built |
+| Risk & Exposure | `/app/risk` | Week 12 |
+| Backtesting | `/app/backtesting/:id?` | Week 12 |
+
+Shared pieces: `components/layout` (sidebar, top bar, page header), `components/ui` (panel,
+status / decision / category / SAS badges, probability bar, metrics, loading / empty / error
+states, icons), `charts/` (price, SAS timeline, reliability diagram, probability history,
+coverage), `lib/format.ts` (one place for number and date formatting) and `lib/glossary.ts`
+(plain-language meanings of the backend's reason, rule and pattern codes). Every panel carries a
+HISTORICAL / MODEL ESTIMATE / SIMULATED badge; missing values read "Not available", never 0.
 
 In development, Vite forwards `/api` requests to the backend on port 8000, so the browser sees a
 single origin.
@@ -116,7 +138,8 @@ backend/app/
   decision/      engine (rules, reasons, explanations), expected_return, batch
   risk/          levels (stops, targets), measures (volatility, drawdown, shares), portfolio (limits)
   backtesting/   engine (event loop, buy-and-hold benchmark), metrics, stats (bootstrap CI, deflated Sharpe, random baseline)
-frontend/src/    components, pages (Scanner, AssetAnalysis), charts, hooks, services, lib, theme
+frontend/src/    components (layout, ui), pages (one per workspace + registry), charts, hooks,
+                 services (API client), lib (format, glossary, status), theme
 config/          default.yaml: every tunable parameter
 scripts/         init_db.py, ingest.py, dev.sh, check.sh
 ml/              notebooks (01_eda.ipynb), training, evaluation, datasets/snapshots, artifacts

@@ -31,6 +31,8 @@ export type BacktestSummary = S['BacktestSummary']
 export type BacktestResult = S['BacktestResult']
 export type Trades = S['TradesOut']
 export type PredictionHistory = S['PredictionHistoryOut']
+export type ModelEvaluation = S['ModelEvaluationOut']
+export type LayerScores = S['LayerScores']
 
 type Query = Record<string, string | number | boolean | null | undefined>
 
@@ -69,7 +71,7 @@ export const api = {
   portfolio: (body: PortfolioIn) =>
     apiFetch<Portfolio>('/risk/portfolio', { method: 'POST', body: JSON.stringify(body) }),
   predictionHistory: (symbol: string, start?: string, end?: string) =>
-    apiFetch<PredictionHistory>(`/predictions/${encodeURIComponent(symbol)}/history${qs({ start, end })}`),
+    apiFetch<PredictionHistory>(`/predictions/${sym(symbol)}/history${qs({ start, end })}`),
   createBacktest: (body: BacktestRequest) =>
     apiFetch<{ run_id: number; job_id: number }>('/backtests', { method: 'POST', body: JSON.stringify(body) }),
   backtests: (limit = 50) => apiFetch<BacktestSummary[]>(`/backtests${qs({ limit })}`),
@@ -78,4 +80,6 @@ export const api = {
     apiFetch<Trades>(`/backtests/${id}/trades${qs({ page, page_size: pageSize })}`),
   models: () => apiFetch<ModelVersion[]>('/models'),
   model: (version: string) => apiFetch<ModelDetail>(`/models/${encodeURIComponent(version)}`),
+  modelEvaluation: (version: string) =>
+    apiFetch<ModelEvaluation>(`/models/${encodeURIComponent(version)}/evaluation`),
 }

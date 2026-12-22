@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -22,15 +22,34 @@ function renderAt(path: string) {
 }
 
 describe('App shell', () => {
-  it('links to all 8 pages', () => {
+  it('links to all 8 workspaces in the design order', () => {
     renderAt('/')
     expect(PAGES).toHaveLength(8)
-    for (const p of PAGES) expect(screen.getByRole('link', { name: p.title })).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    const names = PAGES.map((p) => p.title)
+    expect(names).toEqual(['Overview', 'Market Scanner', 'Asset Research', 'Market Surveillance',
+      'Predictive Research', 'Decision Intelligence', 'Risk & Exposure', 'Backtesting'])
+    for (const p of PAGES) expect(within(nav).getByRole('link', { name: p.title })).toHaveAttribute('href', p.path)
   })
 
   it('always shows the disclaimer', () => {
-    renderAt('/risk')
+    renderAt('/app/risk')
     expect(screen.getByRole('note')).toHaveTextContent('not investment advice')
+  })
+
+  it('collapses the navigation to an icon rail and keeps link names', () => {
+    renderAt('/app/risk')
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse navigation' }))
+    expect(screen.getByRole('link', { name: 'Risk & Exposure' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Expand navigation' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Expand navigation' }))
+  })
+
+  it('shows the workspace in the breadcrumb and a not-found page', () => {
+    renderAt('/app/risk')
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Risk & Exposure')).toBeInTheDocument()
+    renderAt('/nope')
+    expect(screen.getByText(/Page not found/)).toBeInTheDocument()
   })
 
   it('shows offline status when the backend is unreachable', async () => {

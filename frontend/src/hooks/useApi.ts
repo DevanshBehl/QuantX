@@ -46,3 +46,19 @@ export const useModels = () => useQuery({ queryKey: ['models'], queryFn: () => a
 
 export const useDataQuality = (symbol: string) =>
   useQuery({ queryKey: ['dataQuality', symbol], queryFn: () => api.dataQuality(symbol), enabled: !!symbol })
+
+export const usePredictionHistory = (symbol: string, start?: string, end?: string) =>
+  useQuery({
+    queryKey: ['predictionHistory', symbol, start, end],
+    queryFn: () => api.predictionHistory(symbol, start, end),
+    enabled: !!symbol,
+    staleTime: 10 * MINUTE,
+  })
+
+export const useModelEvaluation = (version: string | undefined) =>
+  useQuery({
+    queryKey: ['modelEvaluation', version],
+    queryFn: () => api.modelEvaluation(version!),
+    enabled: !!version,
+    staleTime: 10 * MINUTE,
+  })

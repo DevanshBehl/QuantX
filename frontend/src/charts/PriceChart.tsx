@@ -1,6 +1,7 @@
 import {
   CandlestickSeries,
   createChart,
+  createSeriesMarkers,
   HistogramSeries,
   type IChartApi,
   LineSeries,
@@ -13,6 +14,7 @@ import { colors, fonts } from '../theme/tokens'
 export interface Bar { date: string; open: number; high: number; low: number; close: number; volume: number }
 export type Series = Record<string, (number | null)[]>
 export type Overlay = 'sma' | 'ema' | 'bb'
+export interface Marker { date: string; label: string; severe: boolean }
 
 const OVERLAYS: Record<Overlay, { key: string; color: string; dashed?: boolean }[]> = {
   sma: [{ key: 'sma_20', color: '#60A5FA' }, { key: 'sma_50', color: '#A78BFA' }],
@@ -36,12 +38,13 @@ function line(dates: string[], values: (number | null)[] | undefined) {
  * Candlesticks + volume, with optional SMA / EMA / Bollinger overlays and RSI and MACD panes
  * (TradingView Lightweight Charts v5; its attribution logo stays on, as its licence requires).
  */
-export function PriceChart({ bars, dates, series, overlays, panes }: {
+export function PriceChart({ bars, dates, series, overlays, panes, markers = [] }: {
   bars: Bar[]
   dates: string[]
   series: Series
   overlays: Overlay[]
   panes: { rsi: boolean; macd: boolean }
+  markers?: Marker[]
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -68,6 +71,12 @@ export function PriceChart({ bars, dates, series, overlays, panes }: {
       wickUpColor: colors.positive, wickDownColor: colors.negative,
     })
     candles.setData(bars.map((b) => ({ time: b.date as Time, open: b.open, high: b.high, low: b.low, close: b.close })))
+    if (markers.length) {
+      createSeriesMarkers(candles, markers.map((m) => ({
+        time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const,
+        color: m.severe ? colors.negative : colors.warning, text: m.label,
+      })))
+    }
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' } })
     chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } })
     volume.setData(bars.map((b) => ({
@@ -107,7 +116,7 @@ export function PriceChart({ bars, dates, series, overlays, panes }: {
     all[0]?.setStretchFactor(3)
     chart.timeScale().fitContent()
     return () => chart.remove()
-  }, [bars, dates, series, overlays, panes])
+  }, [bars, dates, series, overlays, panes, markers])
 
   const height = 420 + (panes.rsi ? 120 : 0) + (panes.macd ? 120 : 0)
   return <div ref={ref} style={{ height }} className="w-full" data-testid="price-chart" />

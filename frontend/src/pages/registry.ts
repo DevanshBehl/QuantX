@@ -1,30 +1,47 @@
+import type { IconName } from '../components/ui/Icon'
 import type { DataNature } from '../theme/tokens'
 
-/** The 8 dashboard pages (plan.md §19.3). Routes are fixed here; content lands in later phases. */
+/**
+ * The 8 research workspaces (design.md §4): labels, order and routes are fixed here, so the
+ * navigation, breadcrumbs and page titles never disagree.
+ */
 export interface PageDef {
-  path: string
-  route: string
+  path: string // where the navigation link goes
+  route: string // the router pattern
   title: string
+  subtitle: string
+  icon: IconName
   nature: DataNature
-  phase: string
-  summary: string
+  phase: string // 'built' or the week it lands
 }
 
+export const APP = '/app'
+
 export const PAGES: PageDef[] = [
-  { path: '/', route: '/', title: 'Overview', nature: 'historical', phase: 'Week 12',
-    summary: 'KPIs, top anomaly alerts, active model and the latest backtest.' },
-  { path: '/scanner', route: '/scanner', title: 'Market Scanner', nature: 'model_estimate', phase: 'built',
-    summary: 'Universe table with direction probabilities, decisions and anomaly scores.' },
-  { path: '/asset/SPY', route: '/asset/:symbol', title: 'Asset Analysis', nature: 'historical', phase: 'built',
-    summary: 'Candlesticks, volume, indicators and data quality for one asset.' },
-  { path: '/anomalies', route: '/anomalies', title: 'Manipulation Detection', nature: 'model_estimate', phase: 'Week 11',
-    summary: 'Suspicious Activity Score, alerts and evidence. Alerts are not proof of manipulation.' },
-  { path: '/predictions', route: '/predictions/:symbol?', title: 'AI Predictions', nature: 'model_estimate', phase: 'Week 11',
-    summary: 'Calibrated UP / DOWN / SIDEWAYS probabilities and model evaluation.' },
-  { path: '/signals', route: '/signals/:symbol?', title: 'Trading Signals', nature: 'model_estimate', phase: 'Week 11',
-    summary: 'BUY / SELL / HOLD / NO TRADE decisions with full rationale.' },
-  { path: '/risk', route: '/risk', title: 'Risk Analysis', nature: 'simulated', phase: 'Week 12',
-    summary: 'Stops, targets, position sizing, volatility and drawdown.' },
-  { path: '/backtests', route: '/backtests/:id?', title: 'Backtesting', nature: 'simulated', phase: 'Week 12',
-    summary: 'Simulated equity vs benchmark, drawdown, metrics and trade history.' },
+  { path: APP, route: APP, title: 'Overview', icon: 'overview', nature: 'historical', phase: 'Week 12',
+    subtitle: 'Data coverage, model state, alert counts and the latest backtest.' },
+  { path: `${APP}/scanner`, route: `${APP}/scanner`, title: 'Market Scanner', icon: 'scanner', nature: 'model_estimate', phase: 'built',
+    subtitle: 'Compare the asset universe and find assets worth investigating.' },
+  { path: `${APP}/assets/SPY`, route: `${APP}/assets/:symbol`, title: 'Asset Research', icon: 'asset', nature: 'historical', phase: 'built',
+    subtitle: "One asset's daily price action, indicators and data coverage." },
+  { path: `${APP}/surveillance`, route: `${APP}/surveillance/:symbol?`, title: 'Market Surveillance', icon: 'surveillance', nature: 'model_estimate', phase: 'built',
+    subtitle: 'Statistical price-volume anomalies and the evidence behind each alert.' },
+  { path: `${APP}/predictions`, route: `${APP}/predictions/:symbol?`, title: 'Predictive Research', icon: 'predictions', nature: 'model_estimate', phase: 'built',
+    subtitle: 'Direction probabilities and whether they can be trusted.' },
+  { path: `${APP}/decisions`, route: `${APP}/decisions/:symbol?`, title: 'Decision Intelligence', icon: 'decisions', nature: 'model_estimate', phase: 'built',
+    subtitle: 'What the decision engine concluded for each asset, and why.' },
+  { path: `${APP}/risk`, route: `${APP}/risk`, title: 'Risk & Exposure', icon: 'risk', nature: 'simulated', phase: 'Week 12',
+    subtitle: 'Volatility, stops and targets, position sizing and simulated exposure.' },
+  { path: `${APP}/backtesting`, route: `${APP}/backtesting/:id?`, title: 'Backtesting', icon: 'backtesting', nature: 'simulated', phase: 'Week 12',
+    subtitle: 'Out-of-sample strategy runs against buy-and-hold, with costs.' },
 ]
+
+/** The page a URL belongs to (longest matching prefix), for breadcrumbs. */
+export function pageFor(pathname: string): PageDef | undefined {
+  const base = (p: PageDef) => p.route.split('/:')[0]!
+  return [...PAGES]
+    .filter((p) => pathname === base(p) || pathname.startsWith(`${base(p)}/`))
+    .sort((a, b) => base(b).length - base(a).length)[0]
+}
+
+export const assetPath = (symbol: string) => `${APP}/assets/${encodeURIComponent(symbol)}`

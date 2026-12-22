@@ -118,6 +118,14 @@ class Episode(BaseModel):
     days: int
 
 
+class LayerScores(BaseModel):
+    """Each detector layer's score on [0, 1] before weighting; None if unavailable that day."""
+
+    statistical: float | None
+    rules: float | None
+    isolation_forest: float | None
+
+
 class AlertOut(BaseModel):
     symbol: str
     detection_date: date
@@ -125,6 +133,7 @@ class AlertOut(BaseModel):
     category: Category
     pattern_label: Pattern
     indicators: Indicators
+    layers: LayerScores | None = None
     explanation: str
     label_source: Literal["synthetic", "documented_case", "unlabeled"]
     detector_version: str
@@ -140,6 +149,8 @@ class ScorePoint(BaseModel):
 
 class AnomaliesOut(BaseModel):
     meta: Meta
+    layer_weights: LayerScores  # how the layers combine into the SAS
+    category_cuts: list[float]  # MODERATE, HIGH, CRITICAL lower bounds
     symbol: str
     scores: list[ScorePoint]
     alerts: list[AlertOut]
@@ -147,6 +158,8 @@ class AnomaliesOut(BaseModel):
 
 class ScanOut(BaseModel):
     meta: Meta
+    layer_weights: LayerScores
+    category_cuts: list[float]
     min_category: Category
     lookback_days: int
     alerts: list[AlertOut]

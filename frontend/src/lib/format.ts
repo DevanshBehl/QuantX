@@ -20,3 +20,19 @@ export function yearsBefore(from: string, years: number): string {
 
 export const signClass = (v: number | null | undefined) =>
   !ok(v) || v === 0 ? 'text-text-muted' : v > 0 ? 'text-positive' : 'text-negative'
+
+/** ISO date `days` after `from` (negative for before). */
+export function addDays(from: string, days: number): string {
+  const d = new Date(`${from}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + days)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Probability as a percentage with one decimal (0.4567 → 45.7%). */
+export const prob = (v: number | null | undefined) => pct(v, 1)
+
+/** A z-score or ratio with sign. */
+export const signed = (v: number | null | undefined, digits = 1) =>
+  ok(v) ? `${v > 0 ? '+' : ''}${v.toFixed(digits)}` : DASH
+
+export const humanize = (code: string) => code.replaceAll('_', ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase())

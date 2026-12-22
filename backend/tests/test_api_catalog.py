@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from datetime import date
+from pathlib import Path
 
 from fastapi.testclient import TestClient
 
@@ -81,3 +83,90 @@ def test_unknown_model_uses_error_envelope(client: TestClient) -> None:
     r = client.get("/api/v1/models/xgb-19990101-nope")
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "MODEL_NOT_FOUND"
+
+
+def _artifact(tmp: Path, name: str, meta: dict[str, object]) -> str:
+    folder = tmp / name
+    folder.mkdir()
+    (folder / "metadata.json").write_text(json.dumps(meta))
+    return str(folder)
+
+
+def test_model_evaluation(client: TestClient, tmp_path: Path) -> None:
+    holdout = {
+        "n": 100,
+        "log_loss": 1.09,
+        "brier": 0.66,
+        "ece": 0.07,
+        "accuracy": 0.38,
+        "log_loss_skill": 0.01,
+        "confusion_matrix": [[1, 2, 3], [4, 5, 6], [7, 8, 9]],
+    }
+    meta = {
+        "classes": ["DOWN", "SIDEWAYS", "UP"],
+        "trained_on": "train+val",
+        "training_rows": {"start": "2010-03-31", "end": "2020-12-26", "rows": 650},
+        "calibration_rows": {
+            "fit": {"rows": 70, "start": "2021-01-08", "end": "2022-02-05"},
+            "holdout": {"rows": 30, "start": "2022-02-18", "end": "2022-06-25"},
+        },
+        "calibration_holdout_metrics": {"none": holdout, "sigmoid": {**holdout, "ece": 0.06}},
+        "reliability": {
+            "reliable": False,
+            "ece_ok": False,
+            "beats_climatology": True,
+            "curves_in_bands": False,
+            "provisional": True,
+            "checked_on": "calibration holdout",
+            "bands": {
+                "ok": False,
+                "bins_checked": 7,
+                "misses": [{"class": "UP", "bin": 3, "predicted": 0.35, "lo": 0.24, "hi": 0.29}],
+            },
+        },
+        "reliability_curves": {"after": {"up": {"prob_pred": [0.3], "prob_true": [0.25]}}},
+        "abstention": {
+            "abstain_share": 1.0,
+            "reason_share": {"MODEL_UNRELIABLE": 1.0},
+            "coverage_curve": [{"threshold": 0.33, "coverage": 1.0, "rows": 30, "accuracy": 0.4}],
+        },
+        "metrics": {"cv": {"mean": {"log_loss": 1.07}}},
+    }
+    with get_sessionmaker()() as s:
+        for version, path, method in (
+            ("logreg-x-sigmoid", _artifact(tmp_path, "calibrated", meta), "sigmoid"),
+            ("logreg-x", _artifact(tmp_path, "raw", {}), None),
+        ):
+            s.add(
+                ModelVersion(
+                    version=version,
+                    model_type="logreg",
+                    calibration_method=method,
+                    horizon=5,
+                    threshold_mode="vol_scaled",
+                    threshold_k=0.5,
+                    feature_list=["hv_20"],
+                    config={},
+                    data_snapshot_sha256="d" * 64,
+                    split_ranges={},
+                    artifact_path=path,
+                    is_active=False,
+                    is_reliable=False,
+                )
+            )
+        s.commit()
+
+    body = client.get("/api/v1/models/logreg-x-sigmoid/evaluation").json()
+    rel = body["reliability"]
+    assert rel["max_ece"] == 0.05 and rel["ece"] == 0.06  # the chosen method's ECE
+    assert not rel["reliable"] and rel["beats_climatology"] and rel["bins_checked"] == 7
+    assert rel["misses"] == [{"class": "UP", "bin": 3, "predicted": 0.35, "lo": 0.24, "hi": 0.29}]
+    assert body["calibration_holdout"] == {"rows": 30, "start": "2022-02-18", "end": "2022-06-25"}
+    assert body["holdout_metrics"]["sigmoid"]["confusion_matrix"][2] == [7, 8, 9]
+    assert body["curves"]["after"]["up"]["prob_true"] == [0.25]
+    assert body["coverage_curve"][0]["coverage"] == 1.0 and body["cv_mean"]["log_loss"] == 1.07
+
+    raw = client.get("/api/v1/models/logreg-x/evaluation").json()  # never calibrated
+    assert raw["reliability"] is None and raw["holdout_metrics"] == {} and raw["curves"] == {}
+    missing = client.get("/api/v1/models/nope/evaluation")
+    assert missing.status_code == 404 and missing.json()["error"]["code"] == "MODEL_NOT_FOUND"

@@ -1,12 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import { PriceChart, type Overlay } from '../charts/PriceChart'
+import { Link } from 'react-router-dom'
+
+import { PriceChart, type Marker, type Overlay } from '../charts/PriceChart'
 import { PageHeader } from '../components/layout/PageHeader'
+import { CategoryBadge, ReliabilityBadge, StatusBadge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
+import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { useAssets, useDataQuality, useIndicators, useOhlcv, useRisk } from '../hooks/useApi'
+import { useAnomalies, useAssets, useDataQuality, useIndicators, useOhlcv, usePrediction, useRisk } from '../hooks/useApi'
 import { num, pct, price, signClass, yearsBefore } from '../lib/format'
+import { APP, assetPath } from './registry'
 
 const RANGES = [
   { label: '6M', years: 0.5 },
@@ -22,7 +27,7 @@ function Toggle({ on, onClick, children }: { on: boolean; onClick: () => void; c
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`rounded border px-2 py-1 text-xs ${on ? 'border-positive text-positive' : 'border-border text-text-muted hover:text-text'}`}
+      className={`rounded-[5px] border px-2 py-0.5 text-xs ${on ? 'border-accent text-accent' : 'border-border text-text-muted hover:text-text'}`}
     >
       {children}
     </button>
@@ -56,6 +61,14 @@ export function AssetAnalysis() {
   const ind = useIndicators(sym, start)
   const quality = useDataQuality(sym)
   const risk = useRisk(sym)
+  const prediction = usePrediction(sym)
+  const anomalies = useAnomalies(sym, start)
+  const [showAlerts, setShowAlerts] = useState(true)
+  const alerts = useMemo(() => anomalies.data?.alerts ?? [], [anomalies.data])
+  const markers = useMemo<Marker[]>(
+    () => (showAlerts ? alerts.map((a) => ({ date: a.detection_date, label: `SAS ${a.score.toFixed(0)}`, severe: a.category === 'CRITICAL' || a.category === 'HIGH' })) : []),
+    [alerts, showAlerts],
+  )
 
   const bars = ohlcv.data?.bars
   const dates = useMemo(() => (ind.data?.series.date ?? []) as string[], [ind.data])
@@ -68,7 +81,7 @@ export function AssetAnalysis() {
   const flip = (o: Overlay) => setOverlays((cur) => (cur.includes(o) ? cur.filter((x) => x !== o) : [...cur, o]))
 
   return (
-    <section className="space-y-4 p-6">
+    <section className="space-y-4 p-5">
       <PageHeader
         title={`${sym}${asset?.name ? ` · ${asset.name}` : ''}`}
         nature="historical"
@@ -78,8 +91,7 @@ export function AssetAnalysis() {
         <select
           id="asset-select"
           value={sym}
-          onChange={(e) => navigate(`/asset/${e.target.value}`)}
-          className="rounded border border-border bg-surface-2 px-2 py-1 text-sm"
+          onChange={(e) => navigate(assetPath(e.target.value))}
         >
           {(assets.data ?? [{ symbol: sym }]).map((a) => (
             <option key={a.symbol} value={a.symbol}>{a.symbol}</option>
@@ -92,10 +104,11 @@ export function AssetAnalysis() {
         </div>
       </PageHeader>
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_280px]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <Card
           title="Price, volume and indicators"
           nature="historical"
+          description={last ? <>Daily bars · last bar <span className="num">{last.date}</span> · gaps are shown as gaps, not filled{showAlerts && alerts.length > 0 && ' · arrows mark anomaly alerts'}</> : 'Daily bars'}
           actions={
             <div role="group" aria-label="Indicators" className="flex flex-wrap gap-1">
               <Toggle on={overlays.includes('sma')} onClick={() => flip('sma')}>SMA 20/50</Toggle>
@@ -103,6 +116,7 @@ export function AssetAnalysis() {
               <Toggle on={overlays.includes('bb')} onClick={() => flip('bb')}>Bollinger</Toggle>
               <Toggle on={rsiOn} onClick={() => setRsi(!rsiOn)}>RSI</Toggle>
               <Toggle on={macdOn} onClick={() => setMacd(!macdOn)}>MACD</Toggle>
+              <Toggle on={showAlerts} onClick={() => setShowAlerts(!showAlerts)}>Alerts</Toggle>
             </div>
           }
         >
@@ -110,10 +124,48 @@ export function AssetAnalysis() {
             : ind.isError ? <ErrorState error={ind.error} />
             : !bars || !ind.data ? <Skeleton className="h-[420px]" />
             : bars.length === 0 ? <Empty>No bars in this range.</Empty>
-            : <PriceChart bars={bars} dates={dates} series={series} overlays={overlays} panes={panes} />}
+            : <PriceChart bars={bars} dates={dates} series={series} overlays={overlays} panes={panes} markers={markers} />}
         </Card>
 
         <div className="space-y-4">
+          <Card
+            title="Model estimate"
+            nature="model_estimate"
+            actions={<Link to={`${APP}/predictions/${sym}`} className="text-xs text-accent hover:underline">Details</Link>}
+          >
+            {prediction.isError ? <ErrorState error={prediction.error} />
+              : !prediction.data ? <Skeleton className="h-16" />
+              : (
+                <div className="space-y-2">
+                  <ProbabilityBar p={prediction.data.probabilities} />
+                  <div className="flex flex-wrap gap-1.5">
+                    {prediction.data.status === 'ABSTAIN' && <StatusBadge status="ABSTAINED" title={prediction.data.abstain_reasons.join(', ')} />}
+                    <ReliabilityBadge reliable={prediction.data.is_model_reliable} />
+                  </div>
+                  <p className="text-[11px] text-text-faint">Next {prediction.data.horizon} trading days, as of <span className="num">{prediction.data.as_of}</span></p>
+                </div>
+              )}
+          </Card>
+          <Card
+            title="Anomaly alerts"
+            description="MODERATE or higher, in the chart's range"
+            nature="model_estimate"
+            actions={<Link to={`${APP}/surveillance/${sym}`} className="text-xs text-accent hover:underline">Investigate</Link>}
+          >
+            {anomalies.isError ? <ErrorState error={anomalies.error} />
+              : !anomalies.data ? <Skeleton className="h-16" />
+              : alerts.length === 0 ? <p className="text-xs text-text-faint">No MODERATE-or-higher alerts in this range.</p>
+              : (
+                <ul className="space-y-1.5">
+                  {[...alerts].sort((a, b) => b.detection_date.localeCompare(a.detection_date)).slice(0, 5).map((a) => (
+                    <li key={a.detection_date} className="flex items-center justify-between text-xs">
+                      <span className="num text-text-muted">{a.detection_date}</span>
+                      <span className="flex items-center gap-2"><span className="num">{a.score.toFixed(0)}</span><CategoryBadge category={a.category} /></span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </Card>
           <Card title="Latest" nature="historical">
             <dl className="grid grid-cols-2 gap-3">
               <Stat label="Close" value={price(last?.close)} />

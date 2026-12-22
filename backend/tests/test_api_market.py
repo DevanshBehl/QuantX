@@ -202,6 +202,14 @@ def test_anomalies_for_symbol(market: TestClient) -> None:
     assert top["category"] in ("HIGH", "CRITICAL") and top["score"] >= 65
     assert top["label_source"] == "unlabeled" and "not evidence" in top["limitations"]
     assert top["episode"]["days"] >= 1
+    # the layer scores and weights reproduce the SAS (missing layers drop out of the weights)
+    w, layers = body["layer_weights"], top["layers"]
+    present = {k: v for k, v in layers.items() if v is not None}
+    assert set(layers) == {"statistical", "rules", "isolation_forest"}
+    assert all(0 <= v <= 1 for v in present.values())
+    sas = 100 * sum(w[k] * v for k, v in present.items()) / sum(w[k] for k in present)
+    assert abs(sas - top["score"]) < 0.01
+    assert body["category_cuts"] == [40.0, 65.0, 85.0]
     filtered = market.get("/api/v1/anomalies/A0?min_score=65").json()
     assert all(p["score"] >= 65 for p in filtered["scores"])
     assert market.get("/api/v1/anomalies/ZZZ").status_code == 404

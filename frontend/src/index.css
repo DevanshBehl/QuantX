@@ -2,20 +2,33 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/jetbrains-mono';
 
-/* Design tokens (plan.md §19.2). Mirrored in src/theme/tokens.ts for chart libraries. */
+/*
+ * Design tokens (design.md §3). Mirrored in src/theme/tokens.ts for chart libraries.
+ * Tailwind names → design names:
+ *   bg = --bg-app, surface = --bg-panel, surface-2 = --bg-elevated, input = --bg-input,
+ *   border = --border-subtle, border-strong, text = --text-primary,
+ *   text-muted = --text-secondary, text-faint = --text-muted.
+ * `high` is the one addition: the anomaly HIGH category needs a step between warning and
+ * negative (LOW neutral · MODERATE warning · HIGH high · CRITICAL negative).
+ */
 @theme {
-  --color-bg: #0b0d0e;
-  --color-surface: #121517;
-  --color-surface-2: #181c1f;
-  --color-border: #23282c;
-  --color-text: #e6e8ea;
-  --color-text-muted: #9aa3ab;
-  --color-positive: #10b981;
-  --color-positive-hover: #34d399;
-  --color-negative: #ef4444;
+  --color-bg: #090b0d;
+  --color-surface: #101417;
+  --color-surface-2: #171d21;
+  --color-input: #0d1114;
+  --color-border: #283137;
+  --color-border-strong: #39454b;
+  --color-text: #e7ecef;
+  --color-text-muted: #a0abb2;
+  --color-text-faint: #718087;
+  --color-accent: #10b981;
+  --color-accent-soft: #12372b;
+  --color-positive: #34d399;
+  --color-negative: #f87171;
   --color-warning: #f59e0b;
-  --color-high: #f97316;
-  --color-neutral: #64748b;
+  --color-high: #fb923c;
+  --color-info: #60a5fa;
+  --color-neutral: #94a3a8;
 
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
@@ -28,15 +41,40 @@
     @apply h-full;
   }
   body {
-    @apply bg-bg font-sans text-text antialiased;
+    @apply bg-bg font-sans text-sm text-text antialiased;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-positive;
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+  input,
+  select {
+    @apply rounded-[5px] border border-border bg-input px-2 py-1 text-sm text-text;
+  }
+  input::placeholder {
+    @apply text-text-faint;
   }
 }
 
-/* Numbers line up in tables and KPI cards. */
+/* Prices, percentages, scores, dates and IDs: monospaced, tabular. */
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+}
+
+/* Compact uppercase metadata labels. */
+@utility eyebrow {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -101,6 +101,12 @@ def make_alert(symbol: str, row: pd.Series, label_source: str = "unlabeled") -> 
             "run_up_pct": _num(row, "run_up_pct"),
             "reversal_pct": _num(row, "reversal_pct"),
         },
+        # each layer's 0–1 contribution before weighting (S_z and S_if after the tail mapping)
+        "layers": {
+            "statistical": _num(row, "t_z"),
+            "rules": _num(row, "s_r"),
+            "isolation_forest": _num(row, "t_if"),
+        },
         "explanation": explain(symbol, row),
         "label_source": label_source,
         "detector_version": DETECTOR_VERSION,

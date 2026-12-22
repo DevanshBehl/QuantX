@@ -28,7 +28,7 @@ with.
 
 | Task | Command |
 |---|---|
-| Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173 (API on :8000, docs at :8000/docs) |
+| Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173/app (API on :8000, docs at :8000/docs) |
 | Every check before a PR | `scripts/check.sh` |
 | Backend tests | `cd backend && .venv/bin/python -m pytest` |
 | One test file, verbose | `.venv/bin/python -m pytest tests/test_data_cleaning.py -v` |
@@ -78,7 +78,8 @@ with.
 | `test_backtest_engine.py` | Next-open fills (never same day); sizing; time exit; stop-first when both hit; gap-through stop at the open; targets; SELL exits; HOLD keeps stops; exact costs; equity = cash + positions; liquidity, position and exposure limits; crypto fractions; future prices never change the past; buy-and-hold vs. analytic return; Sharpe, Sortino, profit factor, drawdown, volatility by hand |
 | `test_api_trading.py` | Predictions (sum to 1, abstention, in-sample flag, horizon mismatch, no active model → 503); signals (unreliable model → NO TRADE, scanner counts, threshold overrides); risk levels and sizing bounds; portfolio exposure, cash, breaches, validation |
 | `test_walk_forward_backtests.py` | Walk-forward folds use only earlier data and sum to 1; unreliable folds abstain; run files round trip; Sharpe CI contains the estimate, Lo SE by hand, deflated Sharpe falls with more trials; random signals keep BUY counts; the reliability gate stops trading; backtest API (202 → job done, results, paged trades, 404, validation, failure message); prediction history |
-| `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; unknown version → 404 envelope |
+| `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; evaluation from the artifact (reliability verdict and misses, holdout periods, confusion matrix, curves; uncalibrated version → empty sections); unknown version → 404 envelope |
+| Frontend `src/test/` | App shell (8 workspaces in design order, collapsible navigation, breadcrumb, not-found, disclaimer, offline state); Scanner (filters and chips, sorting with missing values last, errors); Asset Research; Surveillance (evidence, rules fired, no “manipulation” claims, empty state); Predictive Research (abstention reasons, reliability rule checks); Decision Intelligence (NO TRADE rationale, BUY conditions, no execution controls); formatters; API client |
 
 Principles:
 

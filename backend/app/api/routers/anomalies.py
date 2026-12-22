@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import config
 from app.api.schemas.common import Meta
-from app.api.schemas.market import AlertOut, AnomaliesOut, ScanOut, ScorePoint
+from app.api.schemas.market import AlertOut, AnomaliesOut, LayerScores, ScanOut, ScorePoint
 from app.core.config import AppConfig
 from app.data.provider import normalize_symbol
 from app.database.repositories.market import get_asset
@@ -25,6 +25,14 @@ router = APIRouter(tags=["anomalies"])
 
 def _meta(as_of: date | None) -> Meta:
     return Meta(data_as_of=as_of, detector_version=DETECTOR_VERSION, data_nature="model_estimate")
+
+
+def _detector(cfg: AppConfig) -> dict[str, object]:
+    w = cfg.detector.weights
+    return {
+        "layer_weights": LayerScores(statistical=w.z, rules=w.rules, isolation_forest=w.iforest),
+        "category_cuts": list(cfg.detector.categories),
+    }
 
 
 def _threshold(cfg: AppConfig, category: str) -> float:
@@ -51,6 +59,7 @@ def scan(
         table = table.loc[table["date"] > since]
     found = alerts(table.dropna(subset=["sas"]), max(_threshold(cfg, cat), 1e-9))
     return ScanOut(
+        **_detector(cfg),
         meta=_meta(s.data_as_of),
         min_category=cat,
         lookback_days=lookback_days,
@@ -77,6 +86,7 @@ def anomalies(
     floor = max(min_score, _threshold(cfg, "MODERATE"))
     as_of = rows["date"].max().date() if len(rows) else s.data_as_of
     return AnomaliesOut(
+        **_detector(cfg),
         meta=_meta(as_of),
         symbol=asset.symbol,
         scores=[

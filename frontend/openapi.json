@@ -48,6 +48,16 @@
             "title": "Label Source",
             "type": "string"
           },
+          "layers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LayerScores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "limitations": {
             "title": "Limitations",
             "type": "string"
@@ -98,6 +108,16 @@
             "title": "Alerts",
             "type": "array"
           },
+          "category_cuts": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Category Cuts",
+            "type": "array"
+          },
+          "layer_weights": {
+            "$ref": "#/components/schemas/LayerScores"
+          },
           "meta": {
             "$ref": "#/components/schemas/Meta"
           },
@@ -115,6 +135,8 @@
         },
         "required": [
           "meta",
+          "layer_weights",
+          "category_cuts",
           "symbol",
           "scores",
           "alerts"
@@ -601,6 +623,39 @@
         "title": "BacktestSummary",
         "type": "object"
       },
+      "BandMiss": {
+        "properties": {
+          "bin": {
+            "title": "Bin",
+            "type": "integer"
+          },
+          "class": {
+            "title": "Class",
+            "type": "string"
+          },
+          "hi": {
+            "title": "Hi",
+            "type": "number"
+          },
+          "lo": {
+            "title": "Lo",
+            "type": "number"
+          },
+          "predicted": {
+            "title": "Predicted",
+            "type": "number"
+          }
+        },
+        "required": [
+          "class",
+          "bin",
+          "predicted",
+          "lo",
+          "hi"
+        ],
+        "title": "BandMiss",
+        "type": "object"
+      },
       "Bar": {
         "properties": {
           "close": {
@@ -638,6 +693,75 @@
           "volume"
         ],
         "title": "Bar",
+        "type": "object"
+      },
+      "CoveragePoint": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "coverage": {
+            "title": "Coverage",
+            "type": "number"
+          },
+          "log_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Loss"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          }
+        },
+        "required": [
+          "threshold",
+          "coverage",
+          "rows"
+        ],
+        "title": "CoveragePoint",
+        "type": "object"
+      },
+      "Curve": {
+        "properties": {
+          "prob_pred": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Prob Pred",
+            "type": "array"
+          },
+          "prob_true": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Prob True",
+            "type": "array"
+          }
+        },
+        "required": [
+          "prob_pred",
+          "prob_true"
+        ],
+        "title": "Curve",
         "type": "object"
       },
       "DataQualityOut": {
@@ -794,6 +918,31 @@
         "title": "EquityPoint",
         "type": "object"
       },
+      "EvaluationPeriod": {
+        "properties": {
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rows",
+          "start",
+          "end"
+        ],
+        "title": "EvaluationPeriod",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -940,6 +1089,150 @@
           "realized"
         ],
         "title": "HistoryPoint",
+        "type": "object"
+      },
+      "HoldoutMetrics": {
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "number"
+          },
+          "balanced_accuracy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balanced Accuracy"
+          },
+          "brier": {
+            "title": "Brier",
+            "type": "number"
+          },
+          "brier_skill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier Skill"
+          },
+          "class_freq": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Freq"
+          },
+          "classwise_ece": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classwise Ece"
+          },
+          "confusion_matrix": {
+            "anyOf": [
+              {
+                "items": {
+                  "items": {
+                    "type": "integer"
+                  },
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confusion Matrix"
+          },
+          "ece": {
+            "title": "Ece",
+            "type": "number"
+          },
+          "log_loss": {
+            "title": "Log Loss",
+            "type": "number"
+          },
+          "log_loss_skill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Loss Skill"
+          },
+          "macro_f1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Macro F1"
+          },
+          "mean_prob": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Prob"
+          },
+          "n": {
+            "title": "N",
+            "type": "integer"
+          },
+          "roc_auc_ovr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roc Auc Ovr"
+          }
+        },
+        "required": [
+          "n",
+          "log_loss",
+          "brier",
+          "ece",
+          "accuracy"
+        ],
+        "title": "HoldoutMetrics",
         "type": "object"
       },
       "Indicators": {
@@ -1219,6 +1512,51 @@
         "title": "JobOut",
         "type": "object"
       },
+      "LayerScores": {
+        "description": "Each detector layer's score on [0, 1] before weighting; None if unavailable that day.",
+        "properties": {
+          "isolation_forest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Isolation Forest"
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules"
+          },
+          "statistical": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statistical"
+          }
+        },
+        "required": [
+          "statistical",
+          "rules",
+          "isolation_forest"
+        ],
+        "title": "LayerScores",
+        "type": "object"
+      },
       "ManipulationRisk": {
         "properties": {
           "category": {
@@ -1431,6 +1769,178 @@
           "split_ranges"
         ],
         "title": "ModelDetailOut",
+        "type": "object"
+      },
+      "ModelEvaluationOut": {
+        "description": "What the model's own artifact records about its evaluation; nothing is recomputed.",
+        "properties": {
+          "abstention_reasons": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Abstention Reasons",
+            "type": "object"
+          },
+          "abstention_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Abstention Share"
+          },
+          "calibration_fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calibration_holdout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "calibration_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Method"
+          },
+          "classes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "coverage_curve": {
+            "items": {
+              "$ref": "#/components/schemas/CoveragePoint"
+            },
+            "title": "Coverage Curve",
+            "type": "array"
+          },
+          "curves": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/Curve"
+              },
+              "type": "object"
+            },
+            "title": "Curves",
+            "type": "object"
+          },
+          "cv_mean": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cv Mean"
+          },
+          "data_snapshot_sha256": {
+            "title": "Data Snapshot Sha256",
+            "type": "string"
+          },
+          "holdout_metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/HoldoutMetrics"
+            },
+            "title": "Holdout Metrics",
+            "type": "object"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "is_reliable": {
+            "title": "Is Reliable",
+            "type": "boolean"
+          },
+          "model_type": {
+            "title": "Model Type",
+            "type": "string"
+          },
+          "reliability": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReliabilityCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trained_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained On"
+          },
+          "training_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "model_type",
+          "calibration_method",
+          "classes",
+          "horizon",
+          "is_reliable",
+          "trained_on",
+          "training_period",
+          "calibration_fit",
+          "calibration_holdout",
+          "holdout_metrics",
+          "cv_mean",
+          "reliability",
+          "curves",
+          "abstention_share",
+          "abstention_reasons",
+          "coverage_curve",
+          "data_snapshot_sha256"
+        ],
+        "title": "ModelEvaluationOut",
         "type": "object"
       },
       "ModelVersionOut": {
@@ -1863,6 +2373,89 @@
         "title": "Probabilities",
         "type": "object"
       },
+      "ReliabilityCheck": {
+        "description": "The reliability rule (docs/models.md) and how this model fared on each part.",
+        "properties": {
+          "beats_climatology": {
+            "title": "Beats Climatology",
+            "type": "boolean"
+          },
+          "bins_checked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bins Checked"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked On"
+          },
+          "curves_in_bands": {
+            "title": "Curves In Bands",
+            "type": "boolean"
+          },
+          "ece": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ece"
+          },
+          "ece_ok": {
+            "title": "Ece Ok",
+            "type": "boolean"
+          },
+          "max_ece": {
+            "title": "Max Ece",
+            "type": "number"
+          },
+          "misses": {
+            "items": {
+              "$ref": "#/components/schemas/BandMiss"
+            },
+            "title": "Misses",
+            "type": "array"
+          },
+          "provisional": {
+            "title": "Provisional",
+            "type": "boolean"
+          },
+          "reliable": {
+            "title": "Reliable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "reliable",
+          "max_ece",
+          "ece",
+          "ece_ok",
+          "beats_climatology",
+          "curves_in_bands",
+          "bins_checked",
+          "misses",
+          "checked_on",
+          "provisional"
+        ],
+        "title": "ReliabilityCheck",
+        "type": "object"
+      },
       "RiskOut": {
         "properties": {
           "as_of": {
@@ -1992,6 +2585,16 @@
             "title": "Alerts",
             "type": "array"
           },
+          "category_cuts": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Category Cuts",
+            "type": "array"
+          },
+          "layer_weights": {
+            "$ref": "#/components/schemas/LayerScores"
+          },
           "lookback_days": {
             "title": "Lookback Days",
             "type": "integer"
@@ -2012,6 +2615,8 @@
         },
         "required": [
           "meta",
+          "layer_weights",
+          "category_cuts",
           "min_category",
           "lookback_days",
           "alerts"
@@ -3390,6 +3995,49 @@
           }
         },
         "summary": "Get Model",
+        "tags": [
+          "models"
+        ]
+      }
+    },
+    "/api/v1/models/{version}/evaluation": {
+      "get": {
+        "description": "Calibration-holdout metrics, reliability curves and verdict, abstention and coverage.",
+        "operationId": "get_evaluation_api_v1_models__version__evaluation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelEvaluationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Evaluation",
         "tags": [
           "models"
         ]

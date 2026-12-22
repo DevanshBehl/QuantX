@@ -1,20 +1,25 @@
 /**
- * Design tokens (plan.md §19.2) as JS values, for chart libraries that cannot read CSS variables
+ * Design tokens (design.md §3) as JS values, for chart libraries that cannot read CSS variables
  * (Lightweight Charts, Recharts). Keep in sync with the @theme block in src/index.css.
  */
 export const colors = {
-  bg: '#0B0D0E',
-  surface: '#121517',
-  surface2: '#181C1F',
-  border: '#23282C',
-  text: '#E6E8EA',
-  textMuted: '#9AA3AB',
-  positive: '#10B981',
-  positiveHover: '#34D399',
-  negative: '#EF4444',
+  bg: '#090B0D',
+  surface: '#101417',
+  surface2: '#171D21',
+  input: '#0D1114',
+  border: '#283137',
+  borderStrong: '#39454B',
+  text: '#E7ECEF',
+  textMuted: '#A0ABB2',
+  textFaint: '#718087',
+  accent: '#10B981',
+  accentSoft: '#12372B',
+  positive: '#34D399',
+  negative: '#F87171',
   warning: '#F59E0B',
-  high: '#F97316',
-  neutral: '#64748B',
+  high: '#FB923C',
+  info: '#60A5FA',
+  neutral: '#94A3A8',
 } as const
 
 export const fonts = {

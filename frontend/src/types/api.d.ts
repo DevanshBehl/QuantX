@@ -271,6 +271,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/models/{version}/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evaluation
+         * @description Calibration-holdout metrics, reliability curves and verdict, abstention and coverage.
+         */
+        get: operations["get_evaluation_api_v1_models__version__evaluation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/predictions/{symbol}": {
         parameters: {
             query?: never;
@@ -422,6 +442,7 @@ export interface components {
              * @enum {string}
              */
             label_source: "synthetic" | "documented_case" | "unlabeled";
+            layers?: components["schemas"]["LayerScores"] | null;
             /** Limitations */
             limitations: string;
             /**
@@ -438,6 +459,9 @@ export interface components {
         AnomaliesOut: {
             /** Alerts */
             alerts: components["schemas"]["AlertOut"][];
+            /** Category Cuts */
+            category_cuts: number[];
+            layer_weights: components["schemas"]["LayerScores"];
             meta: components["schemas"]["Meta"];
             /** Scores */
             scores: components["schemas"]["ScorePoint"][];
@@ -620,6 +644,19 @@ export interface components {
             /** Total Return */
             total_return: number | null;
         };
+        /** BandMiss */
+        BandMiss: {
+            /** Bin */
+            bin: number;
+            /** Class */
+            class: string;
+            /** Hi */
+            hi: number;
+            /** Lo */
+            lo: number;
+            /** Predicted */
+            predicted: number;
+        };
         /** Bar */
         Bar: {
             /** Close */
@@ -637,6 +674,26 @@ export interface components {
             open: number;
             /** Volume */
             volume: number;
+        };
+        /** CoveragePoint */
+        CoveragePoint: {
+            /** Accuracy */
+            accuracy?: number | null;
+            /** Coverage */
+            coverage: number;
+            /** Log Loss */
+            log_loss?: number | null;
+            /** Rows */
+            rows: number;
+            /** Threshold */
+            threshold: number;
+        };
+        /** Curve */
+        Curve: {
+            /** Prob Pred */
+            prob_pred: number[];
+            /** Prob True */
+            prob_true: number[];
         };
         /** DataQualityOut */
         DataQualityOut: {
@@ -699,6 +756,21 @@ export interface components {
             /** Exposure */
             exposure: number;
         };
+        /** EvaluationPeriod */
+        EvaluationPeriod: {
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Rows */
+            rows: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -746,6 +818,37 @@ export interface components {
              * @enum {string}
              */
             status: "OK" | "ABSTAIN";
+        };
+        /** HoldoutMetrics */
+        HoldoutMetrics: {
+            /** Accuracy */
+            accuracy: number;
+            /** Balanced Accuracy */
+            balanced_accuracy?: number | null;
+            /** Brier */
+            brier: number;
+            /** Brier Skill */
+            brier_skill?: number | null;
+            /** Class Freq */
+            class_freq?: number[] | null;
+            /** Classwise Ece */
+            classwise_ece?: number | null;
+            /** Confusion Matrix */
+            confusion_matrix?: number[][] | null;
+            /** Ece */
+            ece: number;
+            /** Log Loss */
+            log_loss: number;
+            /** Log Loss Skill */
+            log_loss_skill?: number | null;
+            /** Macro F1 */
+            macro_f1?: number | null;
+            /** Mean Prob */
+            mean_prob?: number[] | null;
+            /** N */
+            n: number;
+            /** Roc Auc Ovr */
+            roc_auc_ovr?: number | null;
         };
         /** Indicators */
         Indicators: {
@@ -833,6 +936,18 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * LayerScores
+         * @description Each detector layer's score on [0, 1] before weighting; None if unavailable that day.
+         */
+        LayerScores: {
+            /** Isolation Forest */
+            isolation_forest: number | null;
+            /** Rules */
+            rules: number | null;
+            /** Statistical */
+            statistical: number | null;
+        };
         /** ManipulationRisk */
         ManipulationRisk: {
             /** Category */
@@ -906,6 +1021,54 @@ export interface components {
             threshold_k: number | null;
             /** Threshold Mode */
             threshold_mode: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * ModelEvaluationOut
+         * @description What the model's own artifact records about its evaluation; nothing is recomputed.
+         */
+        ModelEvaluationOut: {
+            /** Abstention Reasons */
+            abstention_reasons: {
+                [key: string]: number;
+            };
+            /** Abstention Share */
+            abstention_share: number | null;
+            calibration_fit: components["schemas"]["EvaluationPeriod"] | null;
+            calibration_holdout: components["schemas"]["EvaluationPeriod"] | null;
+            /** Calibration Method */
+            calibration_method: string | null;
+            /** Classes */
+            classes: string[];
+            /** Coverage Curve */
+            coverage_curve: components["schemas"]["CoveragePoint"][];
+            /** Curves */
+            curves: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["Curve"];
+                };
+            };
+            /** Cv Mean */
+            cv_mean: {
+                [key: string]: number;
+            } | null;
+            /** Data Snapshot Sha256 */
+            data_snapshot_sha256: string;
+            /** Holdout Metrics */
+            holdout_metrics: {
+                [key: string]: components["schemas"]["HoldoutMetrics"];
+            };
+            /** Horizon */
+            horizon: number;
+            /** Is Reliable */
+            is_reliable: boolean;
+            /** Model Type */
+            model_type: string;
+            reliability: components["schemas"]["ReliabilityCheck"] | null;
+            /** Trained On */
+            trained_on: string | null;
+            training_period: components["schemas"]["EvaluationPeriod"] | null;
             /** Version */
             version: string;
         };
@@ -1053,6 +1216,32 @@ export interface components {
             /** Up */
             up: number;
         };
+        /**
+         * ReliabilityCheck
+         * @description The reliability rule (docs/models.md) and how this model fared on each part.
+         */
+        ReliabilityCheck: {
+            /** Beats Climatology */
+            beats_climatology: boolean;
+            /** Bins Checked */
+            bins_checked: number | null;
+            /** Checked On */
+            checked_on: string | null;
+            /** Curves In Bands */
+            curves_in_bands: boolean;
+            /** Ece */
+            ece: number | null;
+            /** Ece Ok */
+            ece_ok: boolean;
+            /** Max Ece */
+            max_ece: number;
+            /** Misses */
+            misses: components["schemas"]["BandMiss"][];
+            /** Provisional */
+            provisional: boolean;
+            /** Reliable */
+            reliable: boolean;
+        };
         /** RiskOut */
         RiskOut: {
             /**
@@ -1101,6 +1290,9 @@ export interface components {
         ScanOut: {
             /** Alerts */
             alerts: components["schemas"]["AlertOut"][];
+            /** Category Cuts */
+            category_cuts: number[];
+            layer_weights: components["schemas"]["LayerScores"];
             /** Lookback Days */
             lookback_days: number;
             meta: components["schemas"]["Meta"];
@@ -1759,6 +1951,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evaluation_api_v1_models__version__evaluation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelEvaluationOut"];
                 };
             };
             /** @description Validation Error */

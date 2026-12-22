@@ -1,29 +1,57 @@
-import { useHealth } from '../../hooks/useHealth'
+import { useLocation, useNavigate } from 'react-router-dom'
 
-/** Data date is shown on every page; QUANTX never claims real-time data (plan.md §4.2). */
+import { useAssets } from '../../hooks/useApi'
+import { useHealth } from '../../hooks/useHealth'
+import { assetPath, pageFor } from '../../pages/registry'
+import { Icon } from '../ui/Icon'
+
+/**
+ * Breadcrumb, asset jump, data date and backend state. QUANTX never claims live data: the date
+ * shown is the last stored daily bar (design.md §4).
+ */
 export function TopBar() {
   const { data, isError, isPending } = useHealth()
+  const assets = useAssets()
+  const navigate = useNavigate()
+  const page = pageFor(useLocation().pathname)
 
   let status: { text: string; dot: string }
   if (isPending) status = { text: 'Connecting…', dot: 'bg-neutral' }
   else if (isError) status = { text: 'Backend offline', dot: 'bg-negative' }
-  else if (data.status === 'ok') status = { text: 'Backend online', dot: 'bg-positive' }
+  else if (data.status === 'ok') status = { text: 'Backend online', dot: 'bg-accent' }
   else status = { text: 'Backend degraded', dot: 'bg-warning' }
 
   return (
-    <header className="flex h-14 items-center justify-between border-b border-border bg-surface px-6">
-      <p className="text-sm text-text-muted">
-        Data as of{' '}
-        <span className="num text-text">{data?.data_as_of ?? 'no data yet'}</span>{' '}
-        <span className="text-xs">(delayed / historical)</span>
-      </p>
-      <p className="flex items-center gap-2 text-sm text-text-muted" role="status">
-        <span aria-hidden="true" className={`size-2 rounded-full ${status.dot}`} />
-        {status.text}
-        {data?.active_model_version && (
-          <span className="num ml-3 text-xs">model {data.active_model_version}</span>
-        )}
-      </p>
+    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-5">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        <span className="text-text-faint">QUANTX</span>
+        <span className="text-text-faint" aria-hidden="true">/</span>
+        <span className="truncate font-medium" aria-current="page">{page?.title ?? 'Not found'}</span>
+      </nav>
+
+      <div className="flex items-center gap-5">
+        <label className="flex items-center gap-1.5 text-text-faint">
+          <Icon name="search" />
+          <span className="sr-only">Open an asset</span>
+          <select
+            value=""
+            onChange={(e) => e.target.value && navigate(assetPath(e.target.value))}
+            className="w-36"
+            disabled={!assets.data}
+          >
+            <option value="">Open asset…</option>
+            {assets.data?.map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}</option>)}
+          </select>
+        </label>
+        <p className="hidden text-xs text-text-faint md:block">
+          Data as of <span className="num text-text">{data?.data_as_of ?? 'no data yet'}</span>
+          <span className="ml-1">· daily bars</span>
+        </p>
+        <p className="flex items-center gap-2 text-xs text-text-muted" role="status">
+          <span aria-hidden="true" className={`size-1.5 rounded-full ${status.dot}`} />
+          {status.text}
+        </p>
+      </div>
     </header>
   )
 }

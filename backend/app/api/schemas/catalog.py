@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AssetOut(BaseModel):
@@ -37,3 +37,85 @@ class ModelDetailOut(ModelVersionOut):
     feature_list: list[str]
     config: dict[str, Any]
     split_ranges: dict[str, Any]
+
+
+class Curve(BaseModel):
+    prob_pred: list[float]  # mean forecast probability per bin
+    prob_true: list[float]  # observed frequency per bin
+
+
+class BandMiss(BaseModel):
+    class_: str = Field(alias="class")
+    bin: int
+    predicted: float
+    lo: float
+    hi: float
+
+
+class ReliabilityCheck(BaseModel):
+    """The reliability rule (docs/models.md) and how this model fared on each part."""
+
+    reliable: bool
+    max_ece: float
+    ece: float | None
+    ece_ok: bool
+    beats_climatology: bool
+    curves_in_bands: bool
+    bins_checked: int | None
+    misses: list[BandMiss]
+    checked_on: str | None
+    provisional: bool
+
+
+class HoldoutMetrics(BaseModel):
+    n: int
+    log_loss: float
+    brier: float
+    ece: float
+    classwise_ece: float | None = None
+    accuracy: float
+    balanced_accuracy: float | None = None
+    macro_f1: float | None = None
+    roc_auc_ovr: float | None = None
+    log_loss_skill: float | None = None
+    brier_skill: float | None = None
+    class_freq: list[float] | None = None
+    mean_prob: list[float] | None = None
+    confusion_matrix: list[list[int]] | None = None  # rows: actual, columns: predicted
+
+
+class CoveragePoint(BaseModel):
+    threshold: float
+    coverage: float
+    rows: int
+    accuracy: float | None = None
+    log_loss: float | None = None
+
+
+class EvaluationPeriod(BaseModel):
+    rows: int
+    start: date
+    end: date
+
+
+class ModelEvaluationOut(BaseModel):
+    """What the model's own artifact records about its evaluation; nothing is recomputed."""
+
+    version: str
+    model_type: str
+    calibration_method: str | None
+    classes: list[str]
+    horizon: int
+    is_reliable: bool
+    trained_on: str | None
+    training_period: EvaluationPeriod | None
+    calibration_fit: EvaluationPeriod | None
+    calibration_holdout: EvaluationPeriod | None
+    holdout_metrics: dict[str, HoldoutMetrics]  # calibration method ("none" = raw) → metrics
+    cv_mean: dict[str, float] | None  # walk-forward CV on train + val, before calibration
+    reliability: ReliabilityCheck | None
+    curves: dict[str, dict[str, Curve]]  # "before" / "after" → class → curve
+    abstention_share: float | None
+    abstention_reasons: dict[str, float]  # reason → share of holdout rows
+    coverage_curve: list[CoveragePoint]
+    data_snapshot_sha256: str

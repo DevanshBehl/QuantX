@@ -409,3 +409,28 @@ last day is closed at that close (with costs) and stored with no exit reason.
 **Why:** the database restricts exit_reason to the plan's four values. A forced close at the end
 of a run is not a trading exit, so it is recorded as an absence.
 
+### D49. design.md drives the UI; the workspace lives under /app
+
+**Choice:** the dashboard follows design.md: its tokens, its workspace names (Asset Research,
+Market Surveillance, Predictive Research, Decision Intelligence, Risk & Exposure) and its routes
+under `/app`. `/` redirects to `/app` until the landing page is built in Week 12. One colour
+was added to the palette: `high` (orange), so the four anomaly categories stay distinct.
+**Why:** one written design spec keeps the 8 workspaces consistent. design.md's palette has
+only one warning colour, which cannot separate MODERATE from HIGH without relying on text alone.
+
+### D50. Model evaluation is read from the artifact, not recomputed
+
+**Choice:** `/models/{version}/evaluation` returns the holdout metrics, reliability curves,
+verdict, abstention shares and coverage curve stored in the model's metadata.json when it was
+calibrated. Versions without calibration return empty sections.
+**Why:** the page must show exactly the numbers the reliability verdict was based on.
+Recomputing would need the dataset and could drift from what was decided. Test-set metrics are
+added in the final evaluation.
+
+### D51. Alerts carry each detector layer's score
+
+**Choice:** every alert includes the three layer scores (after the tail mapping, before
+weighting), and anomaly responses include the layer weights and category cut-offs.
+**Why:** design.md asks for layer contributions as evidence. With the weights, a reader (and a
+test) can rebuild the SAS from its parts.
+

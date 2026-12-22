@@ -1,21 +1,27 @@
-"""GET /api/v1/models and /models/{version} (endpoint #12 and a detail view).
+"""GET /api/v1/models, /models/{version} and /models/{version}/evaluation (#12, #13).
 
-The full evaluation endpoint (#13, with test metrics and curves) comes with the final
-evaluation; until then a version's stored validation and calibration metrics are returned.
+The evaluation view returns what the model's artifact recorded when it was calibrated (the
+calibration holdout). Test-set metrics are added in the final evaluation (Week 13).
 """
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict
+from datetime import date
+from pathlib import Path
+from typing import Any
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.schemas.catalog import ModelDetailOut, ModelVersionOut
+from app.api.schemas.catalog import ModelDetailOut, ModelEvaluationOut, ModelVersionOut
+from app.core.config import REPO_ROOT
 from app.database.models import ModelMetric, ModelVersion
 from app.database.session import get_session
 from app.prediction import registry
+from app.prediction.calibration.calibrate import MAX_ECE
 
 router = APIRouter(tags=["models"])
 
@@ -56,4 +62,66 @@ def get_model(version: str, session: Session = Depends(get_session)) -> ModelDet
         feature_list=list(v.feature_list),
         config=v.config,
         split_ranges=v.split_ranges,
+    )
+
+
+def _period(d: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not d or not {"rows", "start", "end"} <= d.keys():
+        return None
+    return {
+        "rows": d["rows"],
+        "start": date.fromisoformat(d["start"]),
+        "end": date.fromisoformat(d["end"]),
+    }
+
+
+@router.get("/models/{version}/evaluation", response_model=ModelEvaluationOut)
+def get_evaluation(
+    version: str,
+    session: Session = Depends(get_session),  # noqa: B008
+) -> ModelEvaluationOut:
+    """Calibration-holdout metrics, reliability curves and verdict, abstention and coverage."""
+    v = registry.get_version(session, version)
+    path = Path(v.artifact_path)
+    meta: dict[str, Any] = json.loads(
+        ((path if path.is_absolute() else REPO_ROOT / path) / "metadata.json").read_text()
+    )
+    method = v.calibration_method or "none"
+    holdout: dict[str, Any] = meta.get("calibration_holdout_metrics") or {}
+    rel = meta.get("reliability")
+    bands = (rel or {}).get("bands") or {}
+    abst = meta.get("abstention") or {}
+    rows = meta.get("calibration_rows") or {}
+    return ModelEvaluationOut(
+        version=v.version,
+        model_type=v.model_type,
+        calibration_method=v.calibration_method,
+        classes=meta.get("classes", ["DOWN", "SIDEWAYS", "UP"]),
+        horizon=v.horizon,
+        is_reliable=v.is_reliable,
+        trained_on=meta.get("trained_on"),
+        training_period=_period(meta.get("training_rows")),
+        calibration_fit=_period(rows.get("fit")),
+        calibration_holdout=_period(rows.get("holdout")),
+        holdout_metrics=holdout,
+        cv_mean=(meta.get("metrics") or {}).get("cv", {}).get("mean"),
+        reliability=None
+        if rel is None
+        else {
+            "reliable": rel["reliable"],
+            "max_ece": MAX_ECE,
+            "ece": holdout.get(method, {}).get("ece"),
+            "ece_ok": rel["ece_ok"],
+            "beats_climatology": rel["beats_climatology"],
+            "curves_in_bands": rel["curves_in_bands"],
+            "bins_checked": bands.get("bins_checked"),
+            "misses": bands.get("misses", []),
+            "checked_on": rel.get("checked_on"),
+            "provisional": bool(rel.get("provisional")),
+        },
+        curves=meta.get("reliability_curves") or {},
+        abstention_share=abst.get("abstain_share"),
+        abstention_reasons=abst.get("reason_share") or {},
+        coverage_curve=abst.get("coverage_curve") or [],
+        data_snapshot_sha256=v.data_snapshot_sha256,
     )
