@@ -221,3 +221,67 @@ r = rules(bars, lookback=cfg.detector.lookback)
 s_if = score_by_year(pooled_frame, window_years=cfg.detector.iforest_window_years)
 # pooled_frame: all assets' features + z-scores with a date column → if_score, s_if, if_fit_end
 ```
+
+## Suspicious Activity Score (Week 7)
+
+Code: `app/manipulation/scoring.py` (score, categories, episodes), `app/manipulation/explain.py`
+(alert payload and explanation).
+
+    SAS = 100 · clip(0.35 · T(S_z) + 0.35 · S_r + 0.30 · T(S_if), 0, 1),
+    T(p) = clip(−log10(1 − p) / 3, 0, 1)
+
+The tail mapping T (D29) keeps ordinary days near zero: a median day scores ~7. Without S_if the
+other two weights are rescaled (D30).
+
+| Category | SAS | Share of real days |
+|---|---|---|
+| LOW | 0–39 | 97.6% |
+| MODERATE | 40–64 | 2.0% |
+| HIGH | 65–84 | 0.37% |
+| CRITICAL | 85–100 | 0.01% |
+
+Each alert names its pattern (pump-and-dump, pump phase, volume anomaly, price–volume
+divergence), the indicators, the rules fired, a plain explanation, and the same limitations
+note: an alert is a statistical anomaly, not evidence of manipulation.
+
+```python
+from app.manipulation.scoring import Detector, episodes
+from app.manipulation.explain import make_alert
+
+det = Detector.fit(snapshot.bars, cfg)      # Layer 1 reference to 2018, yearly forests
+table = det.score_all(snapshot.bars)        # every layer + sas, category, pattern_label
+alert = make_alert("GME", table.iloc[i])    # plan §18.3 payload
+```
+
+## Evaluation (Week 7)
+
+Script `ml/evaluation/detector_eval.py`; report
+[ml/evaluation/detector_eval.md](../ml/evaluation/detector_eval.md), per-event results in
+`detector_events.csv`. 130 pump-and-dump events (5 per asset) are injected into copies of real
+series and only scored. The detector is fitted on real data only. False alerts are alert
+*episodes* (D31) on the untouched real series. Real data contains genuine events (GME and AMC
+2021, DOGE, crypto crashes), so this rate is an upper bound.
+
+| Layers | Threshold | Recall | Alerts / asset-year (real) |
+|---|---|---|---|
+| combined | 40 | 1.00 | 2.67 |
+| **combined** | **65** | **0.94** | **0.47** |
+| combined | 85 | 0.54 | 0.02 |
+| z-scores only | 65 | 0.98 | 1.89 |
+| rules only | 65 | 0.68 | 0.05 |
+| forest only | 65 | 0.98 | 1.73 |
+
+**Objective O2 is met at the HIGH threshold:** recall 0.94 (≥ 0.80) at 0.47 alerts per
+asset-year (≤ 1). No single layer manages both: z-scores and the forest alert too often alone,
+and rules alone miss a third of the events. Detection is immediate (median delay 0 bars at 65).
+The pump-and-dump label itself waits for the reversal, by design.
+
+**Weights (D21).** Shifting weight towards the rules lowers false alerts (0.22 / asset-year)
+at slightly lower recall (0.91). Shifting it towards z-scores or the forest does the opposite.
+The defaults sit between these. The rules-heavy weighting is a reasonable alternative, but
+choosing it from this table would tune on the evaluation events, so the defaults stay.
+
+**Real CRITICAL episodes** (seven over 16 years) include AMC and GME in January–February 2021,
+GME in May 2024, and DOGE in January 2021 (the documented meme events). The rest are GOOGL's
+July 2015 earnings jump, BAC in August 2011 and BTC in January 2017: genuine news, which is
+exactly why every alert carries the limitations note.

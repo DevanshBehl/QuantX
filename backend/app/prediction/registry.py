@@ -53,8 +53,14 @@ def register(
     metadata: dict[str, Any],
     val_metrics: dict[str, Any] | None = None,
     scheme: str = "walk_forward_cv",
+    split: str = "val",
+    is_reliable: bool = False,
 ) -> ModelVersion:
-    """Add a saved artifact to the registry (inactive, not reliable). Returns the new row."""
+    """Add a saved artifact to the registry, inactive. Returns the new row.
+
+    `split` is where `val_metrics` were measured ('val' for tuning CV, 'calib' for the held-out
+    calibration quarter). `is_reliable` should only be True for a calibrated version that
+    passed the reliability rule."""
     model_type = metadata["model_type"]
     if model_type not in SERVABLE:
         raise ValueError(f"only {SERVABLE} can be registered, not {model_type!r}")
@@ -77,7 +83,7 @@ def register(
         split_ranges=metadata.get("split_ranges", {}),
         artifact_path=_relative(folder),
         is_active=False,
-        is_reliable=False,
+        is_reliable=is_reliable,
     )
     session.add(version)
     session.flush()
@@ -86,7 +92,7 @@ def register(
             session.add(
                 ModelMetric(
                     model_version_id=version.id,
-                    split="val",
+                    split=split,
                     metric_name=name,
                     value=float(value),
                     details={"scheme": scheme},

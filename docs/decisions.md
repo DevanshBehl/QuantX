@@ -238,3 +238,49 @@ even if it covers less than 3 years. In practice: 2011 (trained on 2010) and 201
 **Why:** the alternative, leaving 2011–2012 unscored, would remove two years from the detector
 evaluation. The forest still uses only past data, and later years use the full 3-year window.
 
+### D29. A tail mapping before the layers are combined
+
+**Choice:** S_z and S_if are passed through T(p) = clip(−log10(1 − p) / 3, 0, 1) before
+being weighted into the Suspicious Activity Score. A day in the top 10% gets 0.33, the top 1%
+0.67, the top 0.1% 1.
+**Alternatives:** the plan's literal sum of percentiles.
+**Why:** a percentile is 0.5 on a perfectly ordinary day, so the literal sum gave every day
+about 30 points: 30% of real days were MODERATE and the plan's ≤ 1 alert per asset-year
+was out of reach (12 MODERATE episodes per asset-year). With the mapping, 97.6% of real days
+are LOW and HIGH+ alerts fall to 0.47 per asset-year, with 94% recall of injected events
+(ml/evaluation/detector_eval.md).
+
+### D30. Missing Isolation Forest score: the other weights are rescaled
+
+**Choice:** when S_if is missing (2010, before any forest exists), w_z and w_r are rescaled to
+sum to 1. Without S_z (first 60 bars of an asset) there is no score.
+**Why:** leaving the term out would cap those days at 70 points; treating it as 0 would bias
+them downwards. Rescaling keeps the 0–100 scale comparable.
+
+### D31. Alerts are counted as episodes
+
+**Choice:** for the false-alert rate, days at or above a threshold are merged into one episode
+when they are at most 5 bars apart.
+**Why:** one event raises the score on several consecutive days. Counting days would make the
+rate depend on event length, not on how often a user is actually alerted.
+
+### D32. Calibrated models are new versions; reliability is provisional until Week 13
+
+**Choice:** each calibrated model is saved as its own artifact (`<base>-<method>`, e.g.
+`logreg-20261222-9807d7a-sigmoid`) with `base_version` in its metadata, and registered with
+its calibration-holdout metrics (split `calib`). Its `is_reliable` flag comes from the
+reliability rule (ECE ≤ 0.05, log loss below climatology, reliability curves inside bootstrap
+bands) measured on the last 25% of the calibration split, purged and embargoed. Week 13
+re-checks it on the test split.
+**Alternatives:** overwrite the base artifact; set reliability only from test.
+**Why:** versions are immutable (plan §11.5), and the decision engine (Week 8) needs a
+reliability flag before the test split may be opened. The calibrators are fitted on the first
+75% only, so the flag is still measured out of sample.
+
+### D33. The calibration method is chosen by held-out log loss
+
+**Choice:** sigmoid, isotonic and no calibration are compared on the held-out quarter of the
+calibration split; the lowest log loss wins, and ECE breaks near-ties (within 1e-4).
+**Why:** log loss is the primary metric (D20) and rewards both sharpness and calibration.
+Isotonic regression has ~2,500 rows per class to fit on here and overfits (it was worst for
+both models).

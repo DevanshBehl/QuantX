@@ -97,6 +97,44 @@ class IsolationLayer:
         )
 
 
+def fit_yearly(
+    frame: pd.DataFrame, window_years: int = 3, seed: int = 42
+) -> dict[int, IsolationLayer]:
+    """One forest per calendar year in `frame`, each fitted on the `window_years` years before
+    that year. Years without enough earlier data get no forest."""
+    dates = pd.to_datetime(frame["date"])
+    layers: dict[int, IsolationLayer] = {}
+    for year in sorted(dates.dt.year.unique()):
+        start = pd.Timestamp(year=int(year), month=1, day=1)
+        try:
+            layers[int(year)] = IsolationLayer.fit(
+                frame, start - pd.DateOffset(years=window_years), start, seed
+            )
+        except ValueError:
+            continue
+    return layers
+
+
+def score_with(layers: dict[int, IsolationLayer], frame: pd.DataFrame) -> pd.DataFrame:
+    """Score every row with the forest of its calendar year (NaN where there is none).
+
+    Returns if_score, s_if and if_fit_end (the exclusive end of that forest's training window).
+    `frame` may hold other series than the forests were fitted on, e.g. synthetic ones."""
+    out = pd.DataFrame(
+        {"if_score": np.nan, "s_if": np.nan, "if_fit_end": pd.NaT}, index=frame.index
+    )
+    years = pd.to_datetime(frame["date"]).dt.year
+    for year, layer in layers.items():
+        rows = years == year
+        if not rows.any():
+            continue
+        scored = layer.score(frame.loc[rows])
+        out.loc[rows, "if_score"] = scored["if_score"]
+        out.loc[rows, "s_if"] = scored["s_if"]
+        out.loc[rows, "if_fit_end"] = layer.train_end
+    return out
+
+
 def score_by_year(frame: pd.DataFrame, window_years: int = 3, seed: int = 42) -> pd.DataFrame:
     """S_if for every row, each calendar year scored by a forest fitted on the `window_years`
     years before it. Years without enough earlier data stay unscored (NaN).
@@ -104,21 +142,4 @@ def score_by_year(frame: pd.DataFrame, window_years: int = 3, seed: int = 42) ->
     `frame`: rows from all assets with a `date` column and the IF_INPUTS columns.
     Returns if_score, s_if and if_fit_end (the exclusive end of the training window used).
     """
-    out = pd.DataFrame(
-        {"if_score": np.nan, "s_if": np.nan, "if_fit_end": pd.NaT}, index=frame.index
-    )
-    dates = pd.to_datetime(frame["date"])
-    for year in sorted(dates.dt.year.unique()):
-        start = pd.Timestamp(year=year, month=1, day=1)
-        try:
-            layer = IsolationLayer.fit(
-                frame, start - pd.DateOffset(years=window_years), start, seed
-            )
-        except ValueError:
-            continue
-        rows = dates.dt.year == year
-        scored = layer.score(frame.loc[rows])
-        out.loc[rows, "if_score"] = scored["if_score"]
-        out.loc[rows, "s_if"] = scored["s_if"]
-        out.loc[rows, "if_fit_end"] = start
-    return out
+    return score_with(fit_yearly(frame, window_years, seed), frame)

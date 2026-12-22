@@ -81,12 +81,21 @@ def make_version(model: str, when: datetime, commit: str | None) -> str:
 
 
 def save_artifact(
-    model: Any, name: str, metadata: dict[str, Any], root: Path, when: datetime | None = None
+    model: Any,
+    name: str,
+    metadata: dict[str, Any],
+    root: Path,
+    when: datetime | None = None,
+    suffix: str | None = None,
 ) -> Path:
-    """Write model + metadata to a new folder and return it. Never overwrites a version."""
+    """Write model + metadata to a new folder and return it. Never overwrites a version.
+
+    `suffix` is appended to the version, e.g. the calibration method:
+    xgb-20270310-a1b2c3d-sigmoid.
+    """
     when = when or datetime.now(UTC)
     commit = git_commit()
-    base = make_version(name, when, commit)
+    base = make_version(name, when, commit) + (f"-{suffix}" if suffix else "")
     folder, n = root / name / base, 1
     while folder.exists():
         n += 1

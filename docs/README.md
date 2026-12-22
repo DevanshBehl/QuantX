@@ -27,9 +27,9 @@ documents and the plan disagree, these documents describe what the code actually
 |---|---|---|
 | A | Market data ingestion | **Built** (providers, cleaning, snapshots, storage, CLI) |
 | — | Features | **Built** (indicators, 32 features, labels, purged splits, pooled dataset) |
-| B | Manipulation & anomaly detection | **In progress**: Layers 1–3 and the synthetic injector built; combined score in Week 7 |
+| B | Manipulation & anomaly detection | **Built**: Layers 1–3, SAS, alerts, evaluation (O2 met at the HIGH threshold) |
 | C | Price direction prediction | **Built** (three models, walk-forward tuning, registry); calibration (D) next |
-| D | Probability calibration | Planned (Week 7) |
+| D | Probability calibration | **Built**: sigmoid calibration, reliability rule (models not yet reliable), abstention |
 | E | Trading decision engine | Planned (Week 8) |
 | F | Risk management | Planned (Week 9) |
 | G | Backtesting | Planned (Weeks 9–10) |

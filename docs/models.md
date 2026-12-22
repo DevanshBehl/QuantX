@@ -191,3 +191,48 @@ Every new version starts **inactive** and **not reliable**:
 
 `tune_models.py` registers its two models without activating either: which one to serve is
 decided after calibration.
+
+## Calibration and abstention (Week 7)
+
+Code: `app/prediction/calibration/{calibrate,abstention}.py`; script
+`ml/training/calibrate_models.py`; report [ml/evaluation/calibration.md](../ml/evaluation/calibration.md).
+
+**How.** The calibration split (2021-01-01 – 2022-06-30) is cut in two, purged and embargoed:
+calibrators are fitted on the first 75% (2021-01 – 2022-02, 7,415 rows) and the three options,
+`none`, `sigmoid` and `isotonic`, are compared on the last 25% (2022-02 – 2022-06, 2,362 rows).
+The tuned model is frozen (`FrozenEstimator`); only the calibrator learns. The lowest held-out
+log loss wins (D33). Each calibrated model is saved as a new version and registered (D32).
+
+| Model (held-out quarter) | Method | Log loss | Skill vs. climatology | ECE |
+|---|---|---|---|---|
+| Logistic regression | none | 1.1067 | +0.67% | 0.080 |
+| Logistic regression | **sigmoid** | **1.1018** | **+1.11%** | **0.064** |
+| Logistic regression | isotonic | 1.1128 | +0.12% | 0.094 |
+| XGBoost | none | 1.1041 | +0.90% | 0.060 |
+| XGBoost | **sigmoid** | **1.1038** | **+0.93%** | 0.070 |
+| XGBoost | isotonic | 1.1387 | −2.2% | 0.078 |
+
+**Reliability rule** (plan §13.1): ECE ≤ 0.05, log loss below climatology, and reliability
+curves inside 95% bootstrap bands. Both models beat climatology, but **neither passes**: ECE
+is 0.064 / 0.070, and the curves miss their bands. The main cause is a shift in class balance:
+2022's bear market had 35% DOWN labels against ~25–28% predicted, which a calibrator fitted on
+2021 cannot know. Both versions are therefore registered with `is_reliable = false`; the
+logistic regression (lower log loss) is the active version. Until a model is reliable the
+decision engine will answer NO TRADE (`MODEL_UNRELIABLE`), as the plan intends.
+
+**Abstention** (plan §14.3): a forecast is withheld when any check fails.
+
+| Reason | Rule (`config/default.yaml → abstention`) |
+|---|---|
+| LOW_CONFIDENCE | highest probability < 0.45 |
+| LOW_MARGIN | highest − second < 0.10 |
+| HIGH_ENTROPY | entropy / log 3 > 0.95 |
+| INSUFFICIENT_HISTORY | fewer than 252 earlier bars for the asset |
+| DATA_QUALITY | the row's data-quality flag is set |
+| FEATURE_OUT_OF_RANGE | a feature outside its 0.1–99.9% range on train + val (stored in metadata) |
+| MODEL_UNRELIABLE | the model version is not reliable |
+
+On the held-out quarter the probability checks alone withhold 95% of logistic-regression
+forecasts and 77% of XGBoost's: direction is barely predictable, and the thresholds say so. The
+coverage curve shows the trade-off honestly. Logistic-regression forecasts with a highest
+probability ≥ 0.45 (18% of rows) are right 56% of the time, against 38% overall.
