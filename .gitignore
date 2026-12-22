@@ -33,3 +33,4 @@ ml/artifacts/**/*.json
 .DS_Store
 .idea/
 .vscode/
+ml/artifacts/**/*.csv.gz

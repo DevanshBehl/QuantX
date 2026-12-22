@@ -37,12 +37,12 @@ The full specification is [`plan.md`](plan.md).
 | Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
 | C · Direction prediction | **Built**: climatology, logistic regression and XGBoost, tuned by walk-forward CV, calibrated (sigmoid), saved and registered ([results](docs/models.md#calibration-and-abstention-week-7)); not yet reliable (ECE 0.064 > 0.05), so forecasts abstain |
 | B · Anomaly detection | **Built**: Layers 1–3, the 0–100 Suspicious Activity Score, alerts with explanations, evaluated on injected events: recall 0.94 at 0.47 alerts per asset-year ([evaluation](docs/detector.md#evaluation-week-7)) |
-| H · Dashboard | Shell done (layout, theme, 8 placeholder pages); typed API client and hooks generated from the backend's OpenAPI |
+| H · Dashboard | Shell done (layout, theme, 8 pages); **Market Scanner** and **Asset Analysis** (candlesticks, volume, SMA/EMA/Bollinger, RSI, MACD, data quality) built; typed API client generated from the backend's OpenAPI |
 | D · Calibration and abstention | **Built**: calibration on 2021–22, reliability rule, seven abstention reasons, coverage curve |
 | E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
-| API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models (see `/docs`) |
+| API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models, backtests and prediction history (see `/docs`) |
 | F · Risk | **Built**: ATR stops and targets, fixed-fractional sizing, portfolio exposure, open risk, volatility, limits ([risk](docs/backtesting.md)) |
-| G · Backtesting | **Engine core built**: next-open fills, costs and slippage, gap-aware stops, liquidity and exposure limits, buy-and-hold benchmark, metrics; walk-forward runs in Week 10 |
+| G · Backtesting | **Built**: event-driven engine, walk-forward predictions, bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, backtest API. As designed the system makes no trades (no fold is reliable); the gate-off research variant loses 8.4% vs +272% buy-and-hold ([results](docs/backtesting.md#results-on-the-development-period-week-10)) |
 
 ## Requirements
 

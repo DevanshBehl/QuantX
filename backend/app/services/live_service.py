@@ -162,7 +162,15 @@ def _prediction(
         "model_version": lv.version.version,
         "is_model_reliable": bool(lv.version.is_reliable),
         "in_sample": day <= cfg.splits.calib_end,
+        # simple returns from the log-return features (scanner columns)
+        "change_1d": _simple(row.get("logret_1")),
+        "change_5d": _simple(row.get("ret_5")),
     }
+
+
+def _simple(log_return: object) -> float | None:
+    v = float(log_return) if log_return is not None else float("nan")  # type: ignore[arg-type]
+    return float(np.expm1(v)) if np.isfinite(v) else None
 
 
 def prediction(

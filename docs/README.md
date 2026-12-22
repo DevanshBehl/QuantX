@@ -34,5 +34,5 @@ documents and the plan disagree, these documents describe what the code actually
 | D | Probability calibration | **Built**: sigmoid calibration, reliability rule (models not yet reliable), abstention |
 | E | Trading decision engine | **Built**: rules, reason codes, explanations, expected return, thresholds chosen on validation |
 | F | Risk management | **Built**: volatility, ATR stops and targets, sizing, portfolio exposure / risk / limits |
-| G | Backtesting | Engine core built (next-open fills, costs, gap-aware stops, limits, benchmark, metrics); walk-forward runs in Week 10 |
-| H | Dashboard | Shell built (layout, theme, 8 placeholder pages), typed API client generated from OpenAPI; pages from Week 10 |
+| G | Backtesting | **Built**: engine, walk-forward predictions, statistics (bootstrap CI, deflated Sharpe, costs, random baseline), backtest API; development-period results |
+| H | Dashboard | Shell, typed API client; Market Scanner and Asset Analysis pages built; the rest in Weeks 11–12 |

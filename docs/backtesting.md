@@ -48,6 +48,7 @@ never fill on day t.**
 | End of run | open positions closed at the last close, with costs |
 | Shorts | not in this version (D38) |
 | Benchmark | equal-weight buy-and-hold of the same assets, bought at the first open with the same entry costs |
+| Exit reasons | `sl` (stop), `tp` (target), `time`, `signal`; positions still open at the end are closed and stored with no reason (D48) |
 
 Every cut or skipped order (`cash`, `liquidity`, `exposure`, `max_positions`, `no_atr`,
 `size_zero`) is in `Result.orders`, so a run shows *why* it traded less than its signals asked.
@@ -64,3 +65,63 @@ BTC every day of 2020–2021 made 331 trades (244 time exits, 56 stops, 28 targe
 return of +28.5%, Sharpe 1.19 and max drawdown −11%. It held about 39% of equity on average and
 paid **$19.5k in costs** on 118× turnover. Equal-weight buy-and-hold of the same three assets
 returned +247%, almost all from BTC. Trading every week is expensive.
+
+## Walk-forward predictions (plan §16.2, Week 10)
+
+A backtest must only use forecasts that could have been made at the time. The registered model
+was fitted on 2010–2020 and calibrated on 2021–22, so its probabilities for those years are
+in-sample. `ml/training/walk_forward.py` therefore re-runs the active model's *recipe* (model
+type, hyper-parameters, calibration method) once per year Y:
+
+1. **fit** on labelled rows whose label window ends before 1 January Y−1 (expanding window);
+2. **calibrate** on year Y−1 (embargoed), judging reliability on its last quarter;
+3. **predict** every row of year Y, then apply abstention with that fold's feature ranges and
+   reliability verdict, and estimate the per-class mean returns μ on the calibration rows.
+
+The predictions (all 26 assets, 2019 → today) and per-fold metadata are saved as files under
+`ml/artifacts/walkforward/wf-YYYYMMDD-sha7/` (D46); `/predictions/{symbol}/history` serves them.
+Folds that calibrate on locked test-period data (2023 on) are predicted but their numbers are
+withheld until the final evaluation (D44). [Fold results](../ml/evaluation/walk_forward.md).
+
+## Statistics (plan §16.3–16.4)
+
+`app/backtesting/stats.py`, on the daily returns of the equity curve:
+
+| Statistic | Method |
+|---|---|
+| Sharpe 95% CI | moving-block bootstrap, 20-day blocks, 1,000 resamples |
+| Sharpe standard error | Lo (2002): √((1 + SR²/2) / T), annualized |
+| Deflated Sharpe ratio | Bailey and López de Prado (2014), with 28 configurations tried (D47) |
+| Cost sensitivity | the same signals at 0 / 10 / 25 / 50 bps per side |
+| Random baseline | 100 runs of random signals with the same number of BUYs per asset, placed on days the strategy could have traded; the strategy's percentile among them |
+
+## Running a backtest
+
+- **Report:** `backend/.venv/bin/python ml/evaluation/backtest_report.py` backtests the
+  development period (2019-01-01 → 2022-06-30) on all 26 assets and writes
+  [`ml/evaluation/backtest.md`](../ml/evaluation/backtest.md). `--final` adds the test period
+  (Week 13 only).
+- **API:** `POST /api/v1/backtests` with symbols, dates (≥ 1 year), capital, costs, risk
+  settings, optional threshold overrides and `reliability_gate`, returns `202 {run_id, job_id}`.
+  Poll `GET /jobs/{job_id}`, then read `GET /backtests/{run_id}` (metrics, statistics, equity and
+  benchmark curves) and `GET /backtests/{run_id}/trades` (paged). Every run says
+  `includes_test_period` when its end date is past the calibration split. The API runs 20
+  random-baseline seeds instead of 100, to stay interactive.
+
+## Results on the development period (Week 10)
+
+**As designed, the system does not trade.** Every walk-forward fold failed the reliability rule
+(mostly too little skill over climatology), so every decision is NO TRADE and the equity stays
+at $100,000. The plan treats this as a valid outcome: the gate exists to stop an uncalibrated
+model from trading.
+
+A **research variant** with the reliability gate switched off (everything else unchanged: the
+manipulation veto, the other abstention reasons, thresholds, costs and limits) shows what the
+signals would have done. Over 3.5 years and 26 assets it made 39 trades and lost 8.4% (Sharpe
+−0.49, CI −1.65 to 1.39), while equal-weight buy-and-hold returned +272% and SPY +60%. Its
+deflated Sharpe is 0.00, and it beats only 12% of random signal sets of the same size. Even
+without costs it loses 5.9%. Stops (16 of 39 exits) did most of the damage. Note that the
+thresholds were chosen on 2020, inside this period, which flatters the variant if anything.
+
+The conclusion matches the calibration results: the direction model has no exploitable edge at
+a five-day horizon, and the reliability gate correctly keeps it from trading.

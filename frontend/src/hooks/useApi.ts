@@ -43,3 +43,6 @@ export const useRisk = (symbol: string, equity = 100_000) =>
   useQuery({ queryKey: ['risk', symbol, equity], queryFn: () => api.risk(symbol, { equity }), enabled: !!symbol })
 
 export const useModels = () => useQuery({ queryKey: ['models'], queryFn: () => api.models(), staleTime: 5 * MINUTE })
+
+export const useDataQuality = (symbol: string) =>
+  useQuery({ queryKey: ['dataQuality', symbol], queryFn: () => api.dataQuality(symbol), enabled: !!symbol })

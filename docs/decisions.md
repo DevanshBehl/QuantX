@@ -368,3 +368,44 @@ this book have fallen recently". It is hypothetical, and docs/backtesting.md say
 **Why:** the active model was fitted on train + val and calibrated on the calibration split. Its
 probabilities for those dates are in-sample and must not be read as forecasts. Honest
 historical forecasts are the walk-forward predictions (Week 10).
+
+### D44. Walk-forward predicts the test period, but its results stay locked
+
+**Choice:** walk-forward folds run from 2019 to today, including the test period, and the files
+hold all their predictions. Reports show only folds calibrated before the test period, and the
+backtest report covers 2019-01-01 → 2022-06-30 unless run with `--final`.
+**Why:** the final evaluation (Week 13) needs out-of-sample forecasts for the test period, made
+the same way. Looking at their results now would turn the test period into a second
+validation set.
+
+### D45. Each fold has its own reliability verdict; a research variant ignores it
+
+**Choice:** a fold's forecasts may trade only if that fold's calibration passed the
+reliability rule. Backtests can set `reliability_gate=false`, which removes only the
+MODEL_UNRELIABLE reason; the report shows both variants, labelled.
+**Why:** the gate is part of the system and must be tested as such. With every fold
+unreliable, the gated run is flat, so the variant is the only way to see whether the signals
+carried any information.
+
+### D46. Walk-forward runs are files, not registered models
+
+**Choice:** a run is a folder with the predictions (gzip CSV, ignored by git) and a
+metadata.json with the recipe, folds and versions; the newest folder is used.
+**Why:** a run holds 8+ refitted models that are never served live; registering them would
+crowd the registry and could make one active by mistake. The predictions are reproducible from
+the recipe and the snapshot.
+
+### D47. The deflated Sharpe counts 28 configurations
+
+**Choice:** the number of trials in the deflated Sharpe ratio is 28: the model and calibration
+configurations compared in Weeks 5–7 and the threshold grid points kept in Week 8.
+**Why:** the DSR corrects for picking the best of many tries; undercounting makes a lucky
+result look real. 28 is a floor, which makes the test lenient rather than strict.
+
+### D48. Exit reasons match the database; end-of-run closes have none
+
+**Choice:** the engine names exits `sl`, `tp`, `time` and `signal`. A position still open on the
+last day is closed at that close (with costs) and stored with no exit reason.
+**Why:** the database restricts exit_reason to the plan's four values. A forced close at the end
+of a run is not a trading exit, so it is recorded as an absence.
+

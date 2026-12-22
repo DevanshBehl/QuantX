@@ -70,8 +70,9 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
   `/health`, `/assets` (GET, POST), `/data/ingest`, `/jobs/{id}`, `/data/quality/{symbol}`,
   `/market/{symbol}/ohlcv`, `/analysis/{symbol}/indicators`, `/anomalies/{symbol}`,
   `/anomalies/scan`, `/predictions/{symbol}`, `/signals`, `/signals/{symbol}`,
-  `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`. The frontend's types are
-  generated from this API's OpenAPI schema (`scripts/export_openapi.py`, `npm run gen:api`). Background work (ingestion) runs as a job:
+  `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`, `/backtests` (GET, POST),
+  `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`. The frontend's types are
+  generated from this API's OpenAPI schema (`scripts/export_openapi.py`, `npm run gen:api`). Background work (ingestion, backtests) runs as a job:
   a `jobs` row plus a FastAPI background task, polled at `/jobs/{id}`.
 - Errors always use one envelope, so the frontend handles them in one place:
 
@@ -106,14 +107,16 @@ backend/app/
   features/      indicators, market_features (32 features), labels, splits, feature_pipeline
   database/      ORM models, engine/session, repositories (SQL)
   services/      use cases: ingest_service, jobs (background ingest), anomaly_service (cached scores),
-                 live_service (predictions and signals from the active model), market_data
+                 live_service (predictions and signals from the active model), market_data,
+                 backtest_service (signals from walk-forward predictions, runs, statistics, storage)
   api/           routers and response schemas
   manipulation/  zscores (Layer 1), rules (Layer 2), isolation_forest (Layer 3), scoring (SAS), explain, synthetic events
-  prediction/    models, training, tuning, artifacts, registry; calibration/ (metrics, calibrate, abstention)
+  prediction/    models, training, tuning, artifacts, registry, walk_forward, wf_store;
+                 calibration/ (metrics, calibrate, abstention)
   decision/      engine (rules, reasons, explanations), expected_return, batch
   risk/          levels (stops, targets), measures (volatility, drawdown, shares), portfolio (limits)
-  backtesting/   engine (event loop, buy-and-hold benchmark), metrics
-frontend/src/    components, pages, hooks, services, theme
+  backtesting/   engine (event loop, buy-and-hold benchmark), metrics, stats (bootstrap CI, deflated Sharpe, random baseline)
+frontend/src/    components, pages (Scanner, AssetAnalysis), charts, hooks, services, lib, theme
 config/          default.yaml: every tunable parameter
 scripts/         init_db.py, ingest.py, dev.sh, check.sh
 ml/              notebooks (01_eda.ipynb), training, evaluation, datasets/snapshots, artifacts

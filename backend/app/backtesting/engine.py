@@ -40,7 +40,7 @@ from app.core.config import AppConfig
 from app.features.indicators import atr as atr_indicator
 from app.risk.measures import shares_for
 
-EXIT_REASONS = ("stop", "target", "time", "signal", "end")
+EXIT_REASONS = ("sl", "tp", "time", "signal", "end")  # sl = stop-loss, tp = take-profit
 
 
 @dataclass(frozen=True)
@@ -249,9 +249,9 @@ def run(
             p = held.get(sym)
             if p is not None:
                 if low <= p.stop:
-                    close_position(p, day, min(o, p.stop), a, "stop")
+                    close_position(p, day, min(o, p.stop), a, "sl")
                 elif h >= p.target:
-                    close_position(p, day, max(o, p.target), a, "target")
+                    close_position(p, day, max(o, p.target), a, "tp")
             # 3. time exit
             p = held.get(sym)
             if p is not None:

@@ -35,6 +35,8 @@ class PredictionOut(BaseModel):
     model_version: str
     is_model_reliable: bool
     in_sample: bool  # True if the model (or its calibrator) was fitted on this date's period
+    change_1d: float | None = None  # last day's price change (simple return)
+    change_5d: float | None = None
     meta: Meta
 
 
@@ -65,6 +67,8 @@ class SignalOut(BaseModel):
     model_version: str
     is_model_reliable: bool
     in_sample: bool
+    change_1d: float | None = None
+    change_5d: float | None = None
     meta: Meta
 
 

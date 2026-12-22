@@ -86,19 +86,19 @@ def test_time_exit_after_horizon() -> None:
 def test_stop_first_when_both_hit() -> None:
     bars = make([(100, 101, 99, 100), (100, 101, 99, 100), (100, 110, 90, 100)] + flat(5))
     t = run({"A": bars}, buy_on(bars, WARM), FREE).trades.iloc[0]
-    assert t["exit_reason"] == "stop" and t["exit_price"] == 96.0
+    assert t["exit_reason"] == "sl" and t["exit_price"] == 96.0
 
 
 def test_gap_through_stop_fills_at_open() -> None:
     bars = make([(100, 101, 99, 100), (100, 101, 99, 100), (90, 91, 85, 88)] + flat(5))
     t = run({"A": bars}, buy_on(bars, WARM), FREE).trades.iloc[0]
-    assert t["exit_reason"] == "stop" and t["exit_price"] == 90.0  # worse than the 96 stop
+    assert t["exit_reason"] == "sl" and t["exit_price"] == 90.0  # worse than the 96 stop
 
 
 def test_target_and_gap_above_target() -> None:
     bars = make([(100, 101, 99, 100), (100, 101, 99, 100), (101, 107, 100, 106)] + flat(5))
     t = run({"A": bars}, buy_on(bars, WARM), FREE).trades.iloc[0]
-    assert t["exit_reason"] == "target" and t["exit_price"] == 106.0
+    assert t["exit_reason"] == "tp" and t["exit_price"] == 106.0
     bars = make([(100, 101, 99, 100), (100, 101, 99, 100), (110, 111, 109, 110)] + flat(5))
     t = run({"A": bars}, buy_on(bars, WARM), FREE).trades.iloc[0]
     assert t["exit_price"] == 110.0  # gapped above: the better open
@@ -122,7 +122,7 @@ def test_hold_and_no_trade_do_nothing_but_stops_stay() -> None:
         ]
     )
     t = run({"A": bars}, sig, FREE).trades.iloc[0]
-    assert t["exit_reason"] == "stop"
+    assert t["exit_reason"] == "sl"
 
 
 def test_costs_are_deducted_exactly() -> None:

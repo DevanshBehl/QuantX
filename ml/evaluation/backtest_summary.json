@@ -1,0 +1,175 @@
+{
+  "as designed": {
+    "metrics": {
+      "total_return": 0.0,
+      "cagr": 0.0,
+      "sharpe": NaN,
+      "sortino": NaN,
+      "volatility": 0.0,
+      "max_drawdown": 0.0,
+      "n_trades": 0,
+      "win_rate": NaN,
+      "profit_factor": NaN,
+      "avg_trade_return": NaN,
+      "avg_bars_held": NaN,
+      "exposure": 0.0,
+      "avg_gross_exposure": 0.0,
+      "total_costs": 0.0,
+      "commission": 0.0,
+      "slippage": 0.0,
+      "turnover": 0.0
+    },
+    "signal_counts": {
+      "BUY": 0,
+      "SELL": 0,
+      "HOLD": 0,
+      "NO_TRADE": 24094
+    },
+    "stats": {
+      "sharpe_ci95": [
+        NaN,
+        NaN
+      ],
+      "sharpe_se_lo2002": NaN,
+      "deflated_sharpe": NaN,
+      "n_trials": 28,
+      "cost_sensitivity": [
+        {
+          "bps_per_side": 0,
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "total_costs": 0.0
+        },
+        {
+          "bps_per_side": 10,
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "total_costs": 0.0
+        },
+        {
+          "bps_per_side": 25,
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "total_costs": 0.0
+        },
+        {
+          "bps_per_side": 50,
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "total_costs": 0.0
+        }
+      ]
+    }
+  },
+  "research: gate off": {
+    "metrics": {
+      "total_return": -0.08417270218424844,
+      "cagr": -0.024854798247544885,
+      "sharpe": -0.48732393140383506,
+      "sortino": -0.5552974144498561,
+      "volatility": 0.049131720977085284,
+      "max_drawdown": -0.16546076734889337,
+      "n_trades": 39,
+      "win_rate": 0.5128205128205128,
+      "profit_factor": 0.5443696698262376,
+      "avg_trade_return": -0.01674557363346388,
+      "avg_bars_held": 3.4358974358974357,
+      "exposure": 0.04072043852779953,
+      "avg_gross_exposure": 0.024802726589675892,
+      "total_costs": 1809.505829048724,
+      "commission": 1178.5456261028662,
+      "slippage": 630.9602029458579,
+      "turnover": 11.78545626102866
+    },
+    "signal_counts": {
+      "BUY": 170,
+      "SELL": 31,
+      "HOLD": 2961,
+      "NO_TRADE": 20932
+    },
+    "stats": {
+      "sharpe_ci95": [
+        -1.6481631156654957,
+        1.3945022347821767
+      ],
+      "sharpe_se_lo2002": 0.53510666202083,
+      "deflated_sharpe": 0.0004871981282721519,
+      "n_trials": 28,
+      "cost_sensitivity": [
+        {
+          "bps_per_side": 0,
+          "total_return": -0.05921435053492241,
+          "sharpe": -0.3408360658999788,
+          "max_drawdown": -0.1520434676490483,
+          "n_trades": 38,
+          "total_costs": 0.0
+        },
+        {
+          "bps_per_side": 10,
+          "total_return": -0.07125330376422412,
+          "sharpe": -0.41402737106111964,
+          "max_drawdown": -0.1567202963589488,
+          "n_trades": 38,
+          "total_costs": 1160.3593533970766
+        },
+        {
+          "bps_per_side": 25,
+          "total_return": -0.08905324141264426,
+          "sharpe": -0.5198177255082097,
+          "max_drawdown": -0.16387939559325915,
+          "n_trades": 38,
+          "total_costs": 2875.9555703974966
+        },
+        {
+          "bps_per_side": 50,
+          "total_return": -0.11800430632784353,
+          "sharpe": -0.6858611577686204,
+          "max_drawdown": -0.1755317506548828,
+          "n_trades": 38,
+          "total_costs": 5668.516886937649
+        }
+      ],
+      "random_baseline": {
+        "seeds": 100,
+        "total_return": {
+          "median": -0.01850614347226953,
+          "p05": -0.1309232772491615,
+          "p95": 0.09161238880248142,
+          "strategy": -0.08417270218424844,
+          "strategy_percentile": 0.12
+        },
+        "sharpe": {
+          "median": -0.09308874432709971,
+          "p05": -0.8155952181754904,
+          "p95": 0.5718237001783305,
+          "strategy": -0.48732393140383506,
+          "strategy_percentile": 0.15
+        }
+      }
+    }
+  },
+  "benchmark": {
+    "total_return": 2.722957087517453,
+    "cagr": 0.4572787426182132,
+    "sharpe": 0.8968346311392117,
+    "sortino": 1.40549659270728,
+    "volatility": 0.6504092939521383,
+    "max_drawdown": -0.7644420265513987
+  },
+  "spy": {
+    "total_return": 0.5966714857575359,
+    "cagr": 0.14344501043088353,
+    "sharpe": 0.7108958349498499,
+    "sortino": 0.973463140307867,
+    "volatility": 0.22417313067783637,
+    "max_drawdown": -0.33670052343241286
+  }
+}

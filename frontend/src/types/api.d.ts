@@ -88,6 +88,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backtests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Backtests */
+        get: operations["list_backtests_api_v1_backtests_get"];
+        put?: never;
+        /**
+         * Create Backtest
+         * @description Queue a backtest of the full system on walk-forward predictions; poll /jobs/{job_id}.
+         */
+        post: operations["create_backtest_api_v1_backtests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backtests/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Backtest */
+        get: operations["get_backtest_api_v1_backtests__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backtests/{run_id}/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Trades */
+        get: operations["get_trades_api_v1_backtests__run_id__trades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data/ingest": {
         parameters: {
             query?: never;
@@ -229,6 +284,26 @@ export interface paths {
          *     with complete features (or the newest on or before `as_of`).
          */
         get: operations["get_prediction_api_v1_predictions__symbol__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/predictions/{symbol}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prediction History
+         * @description Walk-forward out-of-sample predictions: each made by a model fitted only on earlier data.
+         */
+        get: operations["prediction_history_api_v1_predictions__symbol__history_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -398,6 +473,153 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** BacktestRequest */
+        BacktestRequest: {
+            /**
+             * Allow Short
+             * @default false
+             */
+            allow_short: boolean;
+            /**
+             * Benchmark
+             * @default buy_and_hold
+             * @enum {string}
+             */
+            benchmark: "buy_and_hold" | "SPY";
+            /**
+             * Commission Bps
+             * @default 10
+             */
+            commission_bps: number;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Initial Capital
+             * @default 100000
+             */
+            initial_capital: number;
+            /**
+             * K Sl
+             * @default 2
+             */
+            k_sl: number;
+            /**
+             * K Tp
+             * @default 3
+             */
+            k_tp: number;
+            /**
+             * Max Position Pct
+             * @default 0.2
+             */
+            max_position_pct: number;
+            /** Name */
+            name?: string | null;
+            /**
+             * Reliability Gate
+             * @default true
+             */
+            reliability_gate: boolean;
+            /**
+             * Risk Per Trade
+             * @default 0.01
+             */
+            risk_per_trade: number;
+            /**
+             * Slippage Bps
+             * @default 5
+             */
+            slippage_bps: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Symbols */
+            symbols: string[];
+            thresholds?: components["schemas"]["ThresholdsIn"];
+            /** Walk Forward Run */
+            walk_forward_run?: string | null;
+        };
+        /** BacktestResult */
+        BacktestResult: {
+            /** Benchmark Metrics */
+            benchmark_metrics: {
+                [key: string]: unknown;
+            } | null;
+            /** Config */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Equity Curve */
+            equity_curve: components["schemas"]["EquityPoint"][];
+            /** Error */
+            error: string | null;
+            /** Includes Test Period */
+            includes_test_period: boolean;
+            meta: components["schemas"]["Meta"];
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            } | null;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+        };
+        /** BacktestSummary */
+        BacktestSummary: {
+            /** Benchmark Total Return */
+            benchmark_total_return: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Includes Test Period */
+            includes_test_period: boolean;
+            /** Max Drawdown */
+            max_drawdown: number | null;
+            /** N Trades */
+            n_trades: number | null;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: number;
+            /** Sharpe */
+            sharpe: number | null;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "done" | "failed";
+            /** Symbols */
+            symbols: string[];
+            /** Total Return */
+            total_return: number | null;
+        };
         /** Bar */
         Bar: {
             /** Close */
@@ -461,6 +683,22 @@ export interface components {
              */
             start: string;
         };
+        /** EquityPoint */
+        EquityPoint: {
+            /** Benchmark Equity */
+            benchmark_equity: number | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Drawdown */
+            drawdown: number;
+            /** Equity */
+            equity: number;
+            /** Exposure */
+            exposure: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -484,6 +722,30 @@ export interface components {
             status: "ok" | "degraded";
             /** Version */
             version: string;
+        };
+        /** HistoryPoint */
+        HistoryPoint: {
+            /** Abstain Reasons */
+            abstain_reasons: string[];
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Fold */
+            fold: number;
+            /** Is Model Reliable */
+            is_model_reliable: boolean;
+            /** Predicted Class */
+            predicted_class: ("UP" | "DOWN" | "SIDEWAYS") | null;
+            probabilities: components["schemas"]["Probabilities"];
+            /** Realized */
+            realized: ("UP" | "DOWN" | "SIDEWAYS") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OK" | "ABSTAIN";
         };
         /** Indicators */
         Indicators: {
@@ -734,6 +996,16 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /** PredictionHistoryOut */
+        PredictionHistoryOut: {
+            meta: components["schemas"]["Meta"];
+            /** Points */
+            points: components["schemas"]["HistoryPoint"][];
+            /** Symbol */
+            symbol: string;
+            /** Walk Forward Run */
+            walk_forward_run: string;
+        };
         /** PredictionOut */
         PredictionOut: {
             /** Abstain Reasons */
@@ -748,6 +1020,10 @@ export interface components {
              * @enum {string}
              */
             calibration_method: "sigmoid" | "isotonic" | "none";
+            /** Change 1D */
+            change_1d?: number | null;
+            /** Change 5D */
+            change_5d?: number | null;
             /** Horizon */
             horizon: number;
             /** In Sample */
@@ -814,6 +1090,13 @@ export interface components {
             /** Take Profit */
             take_profit: number;
         };
+        /** RunCreated */
+        RunCreated: {
+            /** Job Id */
+            job_id: number;
+            /** Run Id */
+            run_id: number;
+        };
         /** ScanOut */
         ScanOut: {
             /** Alerts */
@@ -851,6 +1134,10 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /** Change 1D */
+            change_1d?: number | null;
+            /** Change 5D */
+            change_5d?: number | null;
             /** Costs Used */
             costs_used: {
                 [key: string]: number;
@@ -908,6 +1195,63 @@ export interface components {
             meta: components["schemas"]["Meta"];
             /** Signals */
             signals: components["schemas"]["SignalOut"][];
+        };
+        /** ThresholdsIn */
+        ThresholdsIn: {
+            /** Delta */
+            delta?: number | null;
+            /** Rho Min */
+            rho_min?: number | null;
+            /** Sas Veto */
+            sas_veto?: number | null;
+            /** Theta Buy */
+            theta_buy?: number | null;
+            /** Theta Sell */
+            theta_sell?: number | null;
+        };
+        /** TradeOut */
+        TradeOut: {
+            /** Costs */
+            costs: number;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Entry Price */
+            entry_price: number;
+            /** Exit Date */
+            exit_date: string | null;
+            /** Exit Price */
+            exit_price: number | null;
+            /** Exit Reason */
+            exit_reason: ("tp" | "sl" | "time" | "signal") | null;
+            /** Pnl */
+            pnl: number | null;
+            /** Quantity */
+            quantity: number;
+            /** Return Pct */
+            return_pct: number | null;
+            /**
+             * Side
+             * @enum {string}
+             */
+            side: "long" | "short";
+            /** Symbol */
+            symbol: string;
+        };
+        /** TradesOut */
+        TradesOut: {
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Run Id */
+            run_id: number;
+            /** Total */
+            total: number;
+            /** Trades */
+            trades: components["schemas"]["TradeOut"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -1085,6 +1429,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_backtests_api_v1_backtests_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_backtest_api_v1_backtests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BacktestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_backtest_api_v1_backtests__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_trades_api_v1_backtests__run_id__trades_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradesOut"];
                 };
             };
             /** @description Validation Error */
@@ -1320,6 +1793,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PredictionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prediction_history_api_v1_predictions__symbol__history_get: {
+        parameters: {
+            query?: {
+                start?: string | null;
+                end?: string | null;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionHistoryOut"];
                 };
             };
             /** @description Validation Error */

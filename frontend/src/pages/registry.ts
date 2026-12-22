@@ -13,9 +13,9 @@ export interface PageDef {
 export const PAGES: PageDef[] = [
   { path: '/', route: '/', title: 'Overview', nature: 'historical', phase: 'Week 12',
     summary: 'KPIs, top anomaly alerts, active model and the latest backtest.' },
-  { path: '/scanner', route: '/scanner', title: 'Market Scanner', nature: 'model_estimate', phase: 'Week 10',
+  { path: '/scanner', route: '/scanner', title: 'Market Scanner', nature: 'model_estimate', phase: 'built',
     summary: 'Universe table with direction probabilities, decisions and anomaly scores.' },
-  { path: '/asset/SPY', route: '/asset/:symbol', title: 'Asset Analysis', nature: 'historical', phase: 'Week 10',
+  { path: '/asset/SPY', route: '/asset/:symbol', title: 'Asset Analysis', nature: 'historical', phase: 'built',
     summary: 'Candlesticks, volume, indicators and data quality for one asset.' },
   { path: '/anomalies', route: '/anomalies', title: 'Manipulation Detection', nature: 'model_estimate', phase: 'Week 11',
     summary: 'Suspicious Activity Score, alerts and evidence. Alerts are not proof of manipulation.' },

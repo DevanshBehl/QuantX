@@ -90,6 +90,8 @@ def _signal_out(sig: Signal, pred: dict[str, Any]) -> SignalOut:
         model_version=pred["model_version"],
         is_model_reliable=pred["is_model_reliable"],
         in_sample=pred["in_sample"],
+        change_1d=pred["change_1d"],
+        change_5d=pred["change_5d"],
         meta=_meta(pred["as_of"], pred["model_version"]),
     )
 
