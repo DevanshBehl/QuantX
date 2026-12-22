@@ -171,3 +171,24 @@ def test_portfolio(market: TestClient) -> None:
     assert market.post("/api/v1/risk/portfolio", json=dup).status_code == 422
     unknown = {"equity": 1, "positions": [{"symbol": "ZZZ", "quantity": 1, "entry_price": 1}]}
     assert market.post("/api/v1/risk/portfolio", json=unknown).status_code == 404
+
+
+def test_overview_without_model(market: TestClient) -> None:
+    body = market.get("/api/v1/overview").json()
+    assert body["universe_size"] == 3 and body["data_as_of"]
+    assert body["signal_counts"] is None and body["model_summary"] is None
+    assert body["latest_backtest"] is None
+    assert any("No active model" in n for n in body["notes"])
+    assert all(a["score"] >= 40 for a in body["top_alerts"])
+
+
+def test_overview_with_model(market: TestClient, tmp_path: Path) -> None:
+    version = register_model(tmp_path, reliable=False)
+    body = market.get("/api/v1/overview?alert_days=3650&top=2").json()
+    assert body["signal_counts"] == {"BUY": 0, "SELL": 0, "HOLD": 0, "NO_TRADE": 3}
+    model = body["model_summary"]
+    assert model["version"] == version and model["is_reliable"] is False
+    assert len(body["top_alerts"]) <= 2 and body["alert_days"] == 3650
+    scores = [a["score"] for a in body["top_alerts"]]
+    assert scores == sorted(scores, reverse=True)
+    assert market.get("/api/v1/overview?top=0").status_code == 422

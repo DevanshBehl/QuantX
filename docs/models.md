@@ -242,5 +242,5 @@ probability ≥ 0.45 (18% of rows) are right 56% of the time, against 38% overal
 For backtests, the active model's recipe is refitted once a year on an expanding window,
 calibrated on the year before the one it predicts, and used to predict that year
 (`ml/training/walk_forward.py`; details in [backtesting.md](backtesting.md#walk-forward-predictions-plan-162-week-10)).
-On the development folds (2019–2022) the holdout skill over climatology is 0.7–2.7% and the
-ECE 0.02–0.08; no fold passes the reliability rule ([folds](../ml/evaluation/walk_forward.md)).
+On the development folds (2016–2022) the holdout skill over climatology is −2.1% to 2.7% and
+the ECE 0.02–0.08; no fold passes the reliability rule ([folds](../ml/evaluation/walk_forward.md)).

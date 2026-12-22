@@ -38,13 +38,14 @@ function line(dates: string[], values: (number | null)[] | undefined) {
  * Candlesticks + volume, with optional SMA / EMA / Bollinger overlays and RSI and MACD panes
  * (TradingView Lightweight Charts v5; its attribution logo stays on, as its licence requires).
  */
-export function PriceChart({ bars, dates, series, overlays, panes, markers = [] }: {
+export function PriceChart({ bars, dates, series, overlays, panes, markers = [], height: base = 420 }: {
   bars: Bar[]
   dates: string[]
   series: Series
   overlays: Overlay[]
   panes: { rsi: boolean; macd: boolean }
   markers?: Marker[]
+  height?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
 
@@ -118,6 +119,6 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [] 
     return () => chart.remove()
   }, [bars, dates, series, overlays, panes, markers])
 
-  const height = 420 + (panes.rsi ? 120 : 0) + (panes.macd ? 120 : 0)
+  const height = base + (panes.rsi ? 120 : 0) + (panes.macd ? 120 : 0)
   return <div ref={ref} style={{ height }} className="w-full" data-testid="price-chart" />
 }

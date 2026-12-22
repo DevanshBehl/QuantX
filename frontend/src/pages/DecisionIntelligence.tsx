@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { PageHeader } from '../components/layout/PageHeader'
@@ -6,10 +6,12 @@ import { DecisionBadge, ReliabilityBadge, SASBadge, StatusBadge, type Decision }
 import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
+import { PriceLadder } from '../components/ui/PriceLadder'
 import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { useSignal, useSignals } from '../hooks/useApi'
-import { num, pct, price } from '../lib/format'
+import { ThresholdDrawer } from '../components/ui/ThresholdDrawer'
+import { type ThresholdOverrides, useSignal, useSignals } from '../hooks/useApi'
+import { num, pct } from '../lib/format'
 import { ABSTAIN_REASONS, DECISION_REASONS } from '../lib/glossary'
 import type { Signal } from '../services/endpoints'
 import { APP, assetPath } from './registry'
@@ -76,10 +78,18 @@ function Rationale({ s }: { s: Signal }) {
   )
 }
 
-function Detail({ symbol }: { symbol: string }) {
-  const q = useSignal(symbol)
+function Detail({ symbol, overrides, setOverrides }: {
+  symbol: string
+  overrides: ThresholdOverrides
+  setOverrides: (o: ThresholdOverrides) => void
+}) {
+  const [drawer, setDrawer] = useState(false)
+  const close = useCallback(() => setDrawer(false), [])
+  const frozen = useSignal(symbol)
+  const q = useSignal(symbol, overrides)
+  const exploring = Object.keys(overrides).length > 0
   if (q.isError) return <ErrorState error={q.error} />
-  if (!q.data) return <Skeleton className="h-96" />
+  if (!q.data || !frozen.data) return <Skeleton className="h-96" />
   const s = q.data
   const conds = buyConditions(s)
   const levelsNote = s.decision === 'BUY' || s.decision === 'SELL'
@@ -95,7 +105,11 @@ function Detail({ symbol }: { symbol: string }) {
             <ReliabilityBadge reliable={s.is_model_reliable} />
             {s.in_sample && <StatusBadge status="IN-SAMPLE" title="The model was fitted on this period; not a forecast." />}
           </div>
-          <div className="flex gap-3 text-xs">
+          <div className="flex items-center gap-3 text-xs">
+            <button type="button" onClick={() => setDrawer(true)} aria-haspopup="dialog"
+              className="rounded-[5px] border border-border px-2 py-1 text-text-muted hover:border-border-strong hover:text-text">
+              Thresholds{exploring && ' (modified)'}
+            </button>
             <Link to={assetPath(s.symbol)} className="text-accent hover:underline">Asset Research</Link>
             <Link to={`${APP}/predictions/${s.symbol}`} className="text-accent hover:underline">Predictive Research</Link>
             <Link to={`${APP}/surveillance/${s.symbol}`} className="text-accent hover:underline">Surveillance</Link>
@@ -105,7 +119,18 @@ function Detail({ symbol }: { symbol: string }) {
           Decision after the close of <span className="num text-text-muted">{s.as_of}</span> · horizon {HORIZON_DAYS} trading days ·
           model <span className="num">{s.model_version}</span>
         </p>
+        {exploring && (
+          <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-info/40 bg-info/5 px-3 py-2 text-xs">
+            <span className="text-text-muted">
+              <span className="font-medium text-info">Exploring thresholds.</span> This decision uses{' '}
+              {Object.entries(overrides).map(([k, v]) => `${k} = ${v}`).join(', ')} instead of the frozen values; the
+              system's decision is <span className="font-medium text-text">{frozen.data.decision.replace('_', ' ')}</span>.
+            </span>
+            <button type="button" onClick={() => setOverrides({})} className="text-info hover:underline">Reset to frozen</button>
+          </div>
+        )}
       </Card>
+      {drawer && <ThresholdDrawer frozen={frozen.data.thresholds_used} value={overrides} onApply={setOverrides} onClose={close} />}
 
       <div className="grid gap-4 2xl:grid-cols-2">
         <Rationale s={s} />
@@ -149,13 +174,14 @@ function Detail({ symbol }: { symbol: string }) {
           </MetricGrid>
         </Card>
         <Card title="Levels and size" nature="simulated" description={levelsNote}>
-          <MetricGrid>
-            <MetricValue label="Entry reference" value={price(s.entry_reference_price)} hint="Last close; a simulated entry fills at the next open" />
-            <MetricValue label="Risk / reward" value={num(s.risk_reward, 2)} />
-            <MetricValue label="Stop" value={s.stop_loss === null ? 'Not set' : price(s.stop_loss)} tone="text-negative" />
-            <MetricValue label="Target" value={s.take_profit === null ? 'Not set' : price(s.take_profit)} tone="text-positive" />
-            <MetricValue label="Position size" value={pct(s.position_size_pct, 1)} hint="Share of simulated equity" />
-          </MetricGrid>
+          <PriceLadder entry={s.entry_reference_price} stop={s.stop_loss ?? null} target={s.take_profit ?? null} />
+          <div className="mt-4 border-t border-border pt-3">
+            <MetricGrid>
+              <MetricValue label="Risk / reward" value={num(s.risk_reward, 2)} />
+              <MetricValue label="Position size" value={pct(s.position_size_pct, 1)} hint="Share of simulated equity" />
+            </MetricGrid>
+            <p className="mt-2 text-[11px] text-text-faint">A simulated entry fills at the next open; stop and target are reset around that fill.</p>
+          </div>
         </Card>
         <Card title="Anomaly risk" nature="model_estimate">
           <SASBadge score={s.manipulation_risk.score} category={s.manipulation_risk.category} />
@@ -172,6 +198,7 @@ export function DecisionIntelligence() {
   const { symbol } = useParams()
   const navigate = useNavigate()
   const [filter, setFilter] = useState<Decision | ''>('')
+  const [overrides, setOverrides] = useState<ThresholdOverrides>({})
   const signals = useSignals()
   const list = useMemo(
     () => (signals.data?.signals ?? []).filter((s) => !filter || s.decision === filter).sort((a, b) => a.symbol.localeCompare(b.symbol)),
@@ -204,7 +231,7 @@ export function DecisionIntelligence() {
             : !signals.data ? <div className="p-4"><Skeleton className="h-96" /></div>
             : list.length === 0 ? <Empty>No assets with this decision.</Empty>
             : (
-              <ul className="max-h-[720px] overflow-auto py-1" aria-label="Signals by asset">
+              <ul className="max-h-56 overflow-auto py-1 lg:max-h-[720px]" aria-label="Signals by asset">
                 {list.map((s) => (
                   <li key={s.symbol}>
                     <button
@@ -221,7 +248,7 @@ export function DecisionIntelligence() {
               </ul>
             )}
         </Card>
-        <div className="min-w-0">{sym ? <Detail symbol={sym} /> : signals.data && <Card><Empty>Select an asset.</Empty></Card>}</div>
+        <div className="min-w-0">{sym ? <Detail symbol={sym} overrides={overrides} setOverrides={setOverrides} /> : signals.data && <Card><Empty>Select an asset.</Empty></Card>}</div>
       </div>
     </section>
   )

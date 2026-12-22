@@ -113,6 +113,7 @@ def test_sharpe_statistics() -> None:
         math.sqrt((1 + 0.5 * (sr / math.sqrt(252)) ** 2) / 1_000) * math.sqrt(252)
     )
     assert math.isnan(bootstrap_sharpe_ci(r[:10], 252)[0])
+    assert all(math.isnan(x) for x in bootstrap_sharpe_ci(np.zeros(500), 252))  # flat curve
     # more trials → a higher bar → lower deflated Sharpe
     one, many = deflated_sharpe(r, 1), deflated_sharpe(r, 100)
     assert 0 <= many < one <= 1

@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import health
-from app.api.routers import anomalies, assets, backtests, data, market, models, trading
+from app.api.routers import anomalies, assets, backtests, data, market, models, overview, trading
 from app.core.config import get_config, get_settings
 from app.core.constants import API_PREFIX, APP_NAME, APP_VERSION
 from app.core.exceptions import QuantXError
@@ -95,6 +95,7 @@ def create_app() -> FastAPI:
     # backtests before trading: /predictions/{symbol}/history must not be read as a prediction
     app.include_router(backtests.router, prefix=API_PREFIX)
     app.include_router(trading.router, prefix=API_PREFIX)
+    app.include_router(overview.router, prefix=API_PREFIX)
     return app
 
 

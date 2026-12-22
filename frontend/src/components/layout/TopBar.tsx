@@ -43,11 +43,11 @@ export function TopBar() {
             {assets.data?.map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}</option>)}
           </select>
         </label>
-        <p className="hidden text-xs text-text-faint md:block">
+        <p className="hidden whitespace-nowrap text-xs text-text-faint lg:block">
           Data as of <span className="num text-text">{data?.data_as_of ?? 'no data yet'}</span>
           <span className="ml-1">· daily bars</span>
         </p>
-        <p className="flex items-center gap-2 text-xs text-text-muted" role="status">
+        <p className="flex items-center gap-2 whitespace-nowrap text-xs text-text-muted" role="status">
           <span aria-hidden="true" className={`size-1.5 rounded-full ${status.dot}`} />
           {status.text}
         </p>

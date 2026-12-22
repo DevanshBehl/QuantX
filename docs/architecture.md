@@ -72,7 +72,7 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
   `/anomalies/scan`, `/predictions/{symbol}`, `/signals`, `/signals/{symbol}`,
   `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`,
   `/models/{version}/evaluation`, `/backtests` (GET, POST),
-  `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`. The frontend's types are
+  `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`, `/overview`. The frontend's types are
   generated from this API's OpenAPI schema (`scripts/export_openapi.py`, `npm run gen:api`). Background work (ingestion, backtests) runs as a job:
   a `jobs` row plus a FastAPI background task, polled at `/jobs/{id}`.
 - Errors always use one envelope, so the frontend handles them in one place:

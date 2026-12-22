@@ -1,4 +1,4 @@
-import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { colors } from '../theme/tokens'
 import { axis, grid, tooltip } from './theme'
@@ -29,7 +29,10 @@ export function SasTimeline({ points, cuts, highlight, height = 200 }: {
             <YAxis domain={[0, 100]} ticks={[0, ...cuts, 100]} {...axis} width={44} unit="" />
             <Tooltip {...tooltip} formatter={(v) => [Number(v).toFixed(1), 'SAS (0–100)']} />
             {cuts.map((c, i) => (
-              <ReferenceLine key={c} y={c} stroke={[colors.warning, colors.high, colors.negative][i]} strokeDasharray="3 3" strokeOpacity={0.6} />
+              <ReferenceArea key={c} y1={c} y2={cuts[i + 1] ?? 100} fill={[colors.warning, colors.high, colors.negative][i]} fillOpacity={0.07} ifOverflow="hidden" />
+            ))}
+            {cuts.map((c, i) => (
+              <ReferenceLine key={`l${c}`} y={c} stroke={[colors.warning, colors.high, colors.negative][i]} strokeDasharray="3 3" strokeOpacity={0.6} />
             ))}
             {highlight && <ReferenceLine x={highlight} stroke={colors.info} strokeOpacity={0.8} />}
             <Area type="linear" dataKey="score" stroke={colors.textMuted} strokeWidth={1.2} fill={colors.textMuted} fillOpacity={0.08} isAnimationActive={false} connectNulls={false} />
@@ -37,7 +40,7 @@ export function SasTimeline({ points, cuts, highlight, height = 200 }: {
         </ResponsiveContainer>
       </div>
       <figcaption className="mt-1 text-xs text-text-faint">
-        {summary} Dashed lines: MODERATE {cuts[0]}, HIGH {cuts[1]}, CRITICAL {cuts[2]}.
+        {summary} Shaded bands: MODERATE from {cuts[0]}, HIGH from {cuts[1]}, CRITICAL from {cuts[2]}.
         {highlight && ' Blue line: detection date.'}
       </figcaption>
     </figure>

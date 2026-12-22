@@ -4,7 +4,8 @@ Run from the repository root (after walk_forward.py):
 
     backend/.venv/bin/python ml/evaluation/backtest_report.py      # development period only
 
-The report covers 2019-01-01 → calib_end (2022-06-30): out-of-sample for every model, but
+The report covers the first walk-forward date (2016) → calib_end (2022-06-30): out-of-sample
+for every model, but
 *not* for the decision thresholds, which were chosen on 2020 (D35). The locked test period
 (from 2022-07) is backtested once, in the final evaluation (`--final`, Week 13).
 
@@ -77,7 +78,7 @@ def main() -> int:
     cfg = get_config()
     data = load_snapshot()
     preds, meta = load_run(root=get_settings().quantx_artifact_dir)
-    start = pd.Timestamp("2019-01-01")
+    start = pd.Timestamp(preds["date"].min())  # the first out-of-sample forecast
     end = preds["date"].max() if args.final else pd.Timestamp(cfg.splits.calib_end)
     types = {s: data.asset_type(s) for s in data.bars}
     sas = Detector.fit(data.bars, cfg).score_all(data.bars)

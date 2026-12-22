@@ -695,6 +695,39 @@
         "title": "Bar",
         "type": "object"
       },
+      "ClimatologyScores": {
+        "description": "Climatology (always forecasting the training base rates) on the same holdout rows,\nrecovered exactly from the stored skill scores: reference = score / (1 \u2212 skill).",
+        "properties": {
+          "brier": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brier"
+          },
+          "log_loss": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Log Loss"
+          }
+        },
+        "required": [
+          "log_loss",
+          "brier"
+        ],
+        "title": "ClimatologyScores",
+        "type": "object"
+      },
       "CoveragePoint": {
         "properties": {
           "accuracy": {
@@ -941,6 +974,54 @@
           "end"
         ],
         "title": "EvaluationPeriod",
+        "type": "object"
+      },
+      "FeatureImportance": {
+        "properties": {
+          "method": {
+            "enum": [
+              "total_gain",
+              "mean_abs_coefficient"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "source_version": {
+            "title": "Source Version",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureShare"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "method",
+          "source_version",
+          "values"
+        ],
+        "title": "FeatureImportance",
+        "type": "object"
+      },
+      "FeatureShare": {
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "feature",
+          "share"
+        ],
+        "title": "FeatureShare",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -1512,6 +1593,114 @@
         "title": "JobOut",
         "type": "object"
       },
+      "LatestBacktest": {
+        "properties": {
+          "benchmark_total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Total Return"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "includes_test_period": {
+            "title": "Includes Test Period",
+            "type": "boolean"
+          },
+          "max_drawdown": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Drawdown"
+          },
+          "n_trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N Trades"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "total_return": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Return"
+          }
+        },
+        "required": [
+          "run_id",
+          "name",
+          "start",
+          "end",
+          "finished_at",
+          "total_return",
+          "sharpe",
+          "max_drawdown",
+          "n_trades",
+          "benchmark_total_return",
+          "includes_test_period"
+        ],
+        "title": "LatestBacktest",
+        "type": "object"
+      },
       "LayerScores": {
         "description": "Each detector layer's score on [0, 1] before weighting; None if unavailable that day.",
         "properties": {
@@ -1830,6 +2019,16 @@
             "title": "Classes",
             "type": "array"
           },
+          "climatology_holdout": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClimatologyScores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "coverage_curve": {
             "items": {
               "$ref": "#/components/schemas/CoveragePoint"
@@ -1864,6 +2063,16 @@
           "data_snapshot_sha256": {
             "title": "Data Snapshot Sha256",
             "type": "string"
+          },
+          "feature_importance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureImportance"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "holdout_metrics": {
             "additionalProperties": {
@@ -1938,9 +2147,71 @@
           "abstention_share",
           "abstention_reasons",
           "coverage_curve",
+          "climatology_holdout",
+          "feature_importance",
           "data_snapshot_sha256"
         ],
         "title": "ModelEvaluationOut",
+        "type": "object"
+      },
+      "ModelSummary": {
+        "properties": {
+          "calibration_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calibration Method"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "is_reliable": {
+            "title": "Is Reliable",
+            "type": "boolean"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "metrics_split": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics Split"
+          },
+          "model_type": {
+            "title": "Model Type",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "model_type",
+          "calibration_method",
+          "horizon",
+          "is_reliable",
+          "metrics_split",
+          "metrics"
+        ],
+        "title": "ModelSummary",
         "type": "object"
       },
       "ModelVersionOut": {
@@ -2059,6 +2330,94 @@
           "bars"
         ],
         "title": "OhlcvOut",
+        "type": "object"
+      },
+      "OverviewOut": {
+        "properties": {
+          "alert_days": {
+            "title": "Alert Days",
+            "type": "integer"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data As Of"
+          },
+          "latest_backtest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LatestBacktest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "model_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "signal_counts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signal Counts"
+          },
+          "top_alerts": {
+            "items": {
+              "$ref": "#/components/schemas/AlertOut"
+            },
+            "title": "Top Alerts",
+            "type": "array"
+          },
+          "universe_size": {
+            "title": "Universe Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meta",
+          "universe_size",
+          "data_as_of",
+          "signal_counts",
+          "top_alerts",
+          "alert_days",
+          "model_summary",
+          "latest_backtest",
+          "notes"
+        ],
+        "title": "OverviewOut",
         "type": "object"
       },
       "PortfolioIn": {
@@ -4040,6 +4399,64 @@
         "summary": "Get Evaluation",
         "tags": [
           "models"
+        ]
+      }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "description": "Universe size, data date, decision counts, the top recent alerts (MODERATE or higher,\npeaking in the last `alert_days` days), the active model and the latest finished backtest.",
+        "operationId": "get_overview_api_v1_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "alert_days",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 3650,
+              "minimum": 1,
+              "title": "Alert Days",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "top",
+            "required": false,
+            "schema": {
+              "default": 5,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Top",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Overview",
+        "tags": [
+          "overview"
         ]
       }
     },

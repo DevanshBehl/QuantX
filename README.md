@@ -40,9 +40,9 @@ The full specification is [`plan.md`](plan.md).
 | H · Dashboard | Research terminal styled after [design.md](design.md): collapsible sidebar, status footer, shared badges and panels. **Built:** Market Scanner, Asset Research, Market Surveillance (alerts with layer, feature and rule evidence), Predictive Research (reliability rule, metrics, reliability diagrams, confusion matrix, coverage, walk-forward history), Decision Intelligence (rationale and every BUY condition). Overview, Risk, Backtesting and the landing page in Week 12 |
 | D · Calibration and abstention | **Built**: calibration on 2021–22, reliability rule, seven abstention reasons, coverage curve |
 | E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
-| API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models, backtests, prediction history and model evaluation (see `/docs`) |
+| API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models, backtests, prediction history, model evaluation and overview: all 23 planned endpoints (see `/docs`) |
 | F · Risk | **Built**: ATR stops and targets, fixed-fractional sizing, portfolio exposure, open risk, volatility, limits ([risk](docs/backtesting.md)) |
-| G · Backtesting | **Built**: event-driven engine, walk-forward predictions, bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, backtest API. As designed the system makes no trades (no fold is reliable); the gate-off research variant loses 8.4% vs +272% buy-and-hold ([results](docs/backtesting.md#results-on-the-development-period-week-10)) |
+| G · Backtesting | **Built**: event-driven engine, walk-forward predictions, bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, backtest API. As designed the system makes no trades (no fold is reliable); over 6.5 out-of-sample years (2016 to mid-2022) the gate-off research variant loses 10.1% vs +249% buy-and-hold ([results](docs/backtesting.md#results-on-the-development-period-week-10)) |
 
 ## Requirements
 
@@ -57,6 +57,8 @@ The full specification is [`plan.md`](plan.md).
 cd backend
 uv venv --python 3.12 .venv
 uv pip install --python .venv -e '.[dev]'      # notebooks too: '.[dev,research]'
+# exact versions the results were produced with (optional):
+# uv pip install --python .venv -r requirements.lock
 cd ..
 backend/.venv/bin/python scripts/init_db.py      # creates data/quantx.db
 backend/.venv/bin/python scripts/ingest.py       # downloads the asset universe (~2–5 min)

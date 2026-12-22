@@ -1,5 +1,5 @@
 /** React Query hooks over `api`. Query keys start with the endpoint name. */
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 
 import { api, type Decision } from '../services/endpoints'
 
@@ -33,8 +33,14 @@ export const useAnomalyScan = (minCategory: 'low' | 'moderate' | 'high' | 'criti
 export const usePrediction = (symbol: string) =>
   useQuery({ queryKey: ['prediction', symbol], queryFn: () => api.prediction(symbol), enabled: !!symbol })
 
-export const useSignal = (symbol: string) =>
-  useQuery({ queryKey: ['signal', symbol], queryFn: () => api.signal(symbol), enabled: !!symbol })
+export type ThresholdOverrides = Partial<Record<'theta_buy' | 'theta_sell' | 'delta' | 'rho_min' | 'sas_veto', number>>
+
+export const useSignal = (symbol: string, overrides: ThresholdOverrides = {}) =>
+  useQuery({
+    queryKey: ['signal', symbol, overrides],
+    queryFn: () => api.signal(symbol, overrides),
+    enabled: !!symbol,
+  })
 
 export const useSignals = (decision?: Decision) =>
   useQuery({ queryKey: ['signals', decision], queryFn: () => api.signals(decision) })
@@ -62,3 +68,14 @@ export const useModelEvaluation = (version: string | undefined) =>
     enabled: !!version,
     staleTime: 10 * MINUTE,
   })
+
+export const useModelEvaluations = (versions: string[]) =>
+  useQueries({
+    queries: versions.map((v) => ({
+      queryKey: ['modelEvaluation', v],
+      queryFn: () => api.modelEvaluation(v),
+      staleTime: 10 * MINUTE,
+    })),
+  })
+
+export const useOverview = () => useQuery({ queryKey: ['overview'], queryFn: () => api.overview() })

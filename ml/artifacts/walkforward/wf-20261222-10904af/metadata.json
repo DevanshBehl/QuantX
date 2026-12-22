@@ -1,0 +1,756 @@
+{
+  "run": "wf-20261222-10904af",
+  "created_at": "2026-12-22T18:50:15+00:00",
+  "git_commit": "10904afe99deb1e1b4d3c40c14f32ced9c64c58d+dirty",
+  "libraries": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "recipe": {
+    "model_type": "logreg",
+    "params": {
+      "C": 0.00031622776601683794
+    },
+    "calibration": "sigmoid",
+    "seed": 42
+  },
+  "folds": [
+    {
+      "year": 2016,
+      "fit_rows": 26361,
+      "fit_end": "2014-12-26",
+      "calib_start": "2015-01-08",
+      "calib_end": "2015-12-26",
+      "predict_rows": 6162,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": false,
+        "beats_climatology": false,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1370,
+        "log_loss": 1.08886404850247,
+        "brier": 0.6574892353238897,
+        "ece": 0.06217938185833977,
+        "classwise_ece": 0.07461839597187951,
+        "accuracy": 0.4489051094890511,
+        "balanced_accuracy": 0.34223101755980284,
+        "macro_f1": 0.2508109286276429,
+        "roc_auc_ovr": 0.5272036541236395,
+        "class_freq": [
+          0.2116788321167883,
+          0.445985401459854,
+          0.34233576642335767
+        ],
+        "mean_prob": [
+          0.27125332890736353,
+          0.4773264243962063,
+          0.25142024669642893
+        ],
+        "confusion_matrix": [
+          [
+            1,
+            283,
+            6
+          ],
+          [
+            8,
+            577,
+            26
+          ],
+          [
+            6,
+            426,
+            37
+          ]
+        ],
+        "log_loss_skill": -0.0213480992359234,
+        "brier_skill": -0.018004141461650525
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.335644499660213,
+          "SIDEWAYS": 0.024987445312277447,
+          "UP": 1.2206690772160744
+        },
+        "rows": 5942,
+        "estimated_on": "calibration year 2015"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2017,
+      "fit_rows": 32522,
+      "fit_end": "2015-12-26",
+      "calib_start": "2016-01-08",
+      "calib_end": "2016-12-26",
+      "predict_rows": 6138,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1371,
+        "log_loss": 1.0613081862422074,
+        "brier": 0.6425590518868369,
+        "ece": 0.03709762531583959,
+        "classwise_ece": 0.03341274264830148,
+        "accuracy": 0.4427425237053246,
+        "balanced_accuracy": 0.36737306283970056,
+        "macro_f1": 0.2913543830404216,
+        "roc_auc_ovr": 0.5475792293340805,
+        "class_freq": [
+          0.2312180889861415,
+          0.41210795040116704,
+          0.35667396061269147
+        ],
+        "mean_prob": [
+          0.23875260374412463,
+          0.42191657644027036,
+          0.33933081981560426
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            245,
+            72
+          ],
+          [
+            0,
+            506,
+            59
+          ],
+          [
+            0,
+            388,
+            101
+          ]
+        ],
+        "log_loss_skill": 0.011786054863310969,
+        "brier_skill": 0.012715390559844608
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.2808357759809155,
+          "SIDEWAYS": 0.028162117053518163,
+          "UP": 1.255178418731919
+        },
+        "rows": 5943,
+        "estimated_on": "calibration year 2016"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2018,
+      "fit_rows": 38684,
+      "fit_end": "2016-12-26",
+      "calib_start": "2017-01-09",
+      "calib_end": "2017-12-26",
+      "predict_rows": 6854,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1324,
+        "log_loss": 1.0540589472715385,
+        "brier": 0.6377376500933961,
+        "ece": 0.04738390811967135,
+        "classwise_ece": 0.050364291905019676,
+        "accuracy": 0.44108761329305135,
+        "balanced_accuracy": 0.371325913633936,
+        "macro_f1": 0.31993863777109244,
+        "roc_auc_ovr": 0.5835363624257861,
+        "class_freq": [
+          0.20090634441087613,
+          0.38821752265861026,
+          0.4108761329305136
+        ],
+        "mean_prob": [
+          0.24210483036934713,
+          0.3932100195160502,
+          0.3646851501146019
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            163,
+            103
+          ],
+          [
+            0,
+            377,
+            137
+          ],
+          [
+            0,
+            337,
+            207
+          ]
+        ],
+        "log_loss_skill": 0.013058279657048644,
+        "brier_skill": 0.015415967933269936
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.2718980375773905,
+          "SIDEWAYS": 0.027110848829424036,
+          "UP": 1.3384396265202543
+        },
+        "rows": 5918,
+        "estimated_on": "calibration year 2017"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2019,
+      "fit_rows": 44822,
+      "fit_end": "2017-12-26",
+      "calib_start": "2018-01-08",
+      "calib_end": "2018-12-26",
+      "predict_rows": 6891,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": false,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1465,
+        "log_loss": 1.1205639282034943,
+        "brier": 0.6801220935159168,
+        "ece": 0.07791617370363176,
+        "classwise_ece": 0.11350150659746132,
+        "accuracy": 0.36177474402730375,
+        "balanced_accuracy": 0.39300700861568677,
+        "macro_f1": 0.2934383983339904,
+        "roc_auc_ovr": 0.6026332198733093,
+        "class_freq": [
+          0.4088737201365188,
+          0.357679180887372,
+          0.2334470989761092
+        ],
+        "mean_prob": [
+          0.24953502262584554,
+          0.40578782448119,
+          0.34467715289296363
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            408,
+            191
+          ],
+          [
+            0,
+            365,
+            159
+          ],
+          [
+            0,
+            177,
+            165
+          ]
+        ],
+        "log_loss_skill": 0.014190510103661347,
+        "brier_skill": 0.013489222342224383
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.4973809541060623,
+          "SIDEWAYS": 0.009505848543029218,
+          "UP": 1.224306841708875
+        },
+        "rows": 6625,
+        "estimated_on": "calibration year 2018"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2020,
+      "fit_rows": 51666,
+      "fit_end": "2018-12-26",
+      "calib_start": "2019-01-08",
+      "calib_end": "2019-12-26",
+      "predict_rows": 6917,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": false,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1514,
+        "log_loss": 1.0247315186344021,
+        "brier": 0.6182315436563525,
+        "ece": 0.0828599241502281,
+        "classwise_ece": 0.077666099756099,
+        "accuracy": 0.5033025099075297,
+        "balanced_accuracy": 0.43103727351136123,
+        "macro_f1": 0.42415388399104303,
+        "roc_auc_ovr": 0.6200337111505848,
+        "class_freq": [
+          0.15587846763540292,
+          0.4095112285336856,
+          0.4346103038309115
+        ],
+        "mean_prob": [
+          0.26339088807155087,
+          0.39793147050991945,
+          0.33867764141852974
+        ],
+        "confusion_matrix": [
+          [
+            34,
+            149,
+            53
+          ],
+          [
+            24,
+            458,
+            138
+          ],
+          [
+            23,
+            365,
+            270
+          ]
+        ],
+        "log_loss_skill": 0.026579782855229328,
+        "brier_skill": 0.03112527832437284
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.4072925358671926,
+          "SIDEWAYS": 0.02639727848680371,
+          "UP": 1.2415949752106825
+        },
+        "rows": 6648,
+        "estimated_on": "calibration year 2019"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2021,
+      "fit_rows": 58557,
+      "fit_end": "2019-12-26",
+      "calib_start": "2020-01-08",
+      "calib_end": "2020-12-26",
+      "predict_rows": 6891,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1566,
+        "log_loss": 1.0570633057667278,
+        "brier": 0.6390665916468498,
+        "ece": 0.049089739448883146,
+        "classwise_ece": 0.05696928860304298,
+        "accuracy": 0.45849297573435505,
+        "balanced_accuracy": 0.37766554259075363,
+        "macro_f1": 0.29850814115419205,
+        "roc_auc_ovr": 0.5815346090102077,
+        "class_freq": [
+          0.20306513409961685,
+          0.4086845466155811,
+          0.388250319284802
+        ],
+        "mean_prob": [
+          0.2677606661915813,
+          0.4098045511601784,
+          0.32243478264824005
+        ],
+        "confusion_matrix": [
+          [
+            1,
+            292,
+            25
+          ],
+          [
+            2,
+            601,
+            37
+          ],
+          [
+            2,
+            490,
+            116
+          ]
+        ],
+        "log_loss_skill": 0.0074771240449953424,
+        "brier_skill": 0.010074957343239377
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.4975779507453872,
+          "SIDEWAYS": 0.02092324723936417,
+          "UP": 1.282740189805767
+        },
+        "rows": 6674,
+        "estimated_on": "calibration year 2020"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2022,
+      "fit_rows": 65474,
+      "fit_end": "2020-12-26",
+      "calib_start": "2021-01-08",
+      "calib_end": "2021-12-26",
+      "predict_rows": 6868,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1534,
+        "log_loss": 1.0644753162263,
+        "brier": 0.644283304769055,
+        "ece": 0.023836363678733635,
+        "classwise_ece": 0.0284948815027017,
+        "accuracy": 0.43089960886571055,
+        "balanced_accuracy": 0.3607451547243281,
+        "macro_f1": 0.2729667778932841,
+        "roc_auc_ovr": 0.5931311447914697,
+        "class_freq": [
+          0.2392438070404172,
+          0.40547588005215124,
+          0.35528031290743156
+        ],
+        "mean_prob": [
+          0.24854520565124877,
+          0.4034101244671404,
+          0.3480446698816113
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            307,
+            60
+          ],
+          [
+            0,
+            575,
+            47
+          ],
+          [
+            0,
+            459,
+            86
+          ]
+        ],
+        "log_loss_skill": 0.011073352512087964,
+        "brier_skill": 0.012477286441705426
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.178361193038924,
+          "SIDEWAYS": 0.015987861800785385,
+          "UP": 1.3078617538202508
+        },
+        "rows": 6648,
+        "estimated_on": "calibration year 2021"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2023,
+      "fit_rows": 72365,
+      "fit_end": "2021-12-26",
+      "calib_start": "2022-01-10",
+      "calib_end": "2022-12-26",
+      "predict_rows": 6845,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": false,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1511,
+        "log_loss": 1.0683740656412772,
+        "brier": 0.6435051844488359,
+        "ece": 0.050993694995442214,
+        "classwise_ece": 0.07375547459158173,
+        "accuracy": 0.4315023163467902,
+        "balanced_accuracy": 0.3883040935672515,
+        "macro_f1": 0.3206073055422707,
+        "roc_auc_ovr": 0.5927753822956304,
+        "class_freq": [
+          0.2514890800794176,
+          0.45268034414295166,
+          0.2958305757776307
+        ],
+        "mean_prob": [
+          0.3462265737161401,
+          0.39201993438754734,
+          0.26175349189631303
+        ],
+        "confusion_matrix": [
+          [
+            181,
+            199,
+            0
+          ],
+          [
+            213,
+            471,
+            0
+          ],
+          [
+            157,
+            290,
+            0
+          ]
+        ],
+        "log_loss_skill": 0.004412797685332315,
+        "brier_skill": 0.009056792291577409
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.3214247213988812,
+          "SIDEWAYS": -7.52441192492858e-05,
+          "UP": 1.1719265139546389
+        },
+        "rows": 6596,
+        "estimated_on": "calibration year 2022"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2024,
+      "fit_rows": 79233,
+      "fit_end": "2022-12-26",
+      "calib_start": "2023-01-09",
+      "calib_end": "2023-12-26",
+      "predict_rows": 6894,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1488,
+        "log_loss": 1.0607269148707046,
+        "brier": 0.6415218842728936,
+        "ece": 0.01172216728894034,
+        "classwise_ece": 0.05031288148445323,
+        "accuracy": 0.4220430107526882,
+        "balanced_accuracy": 0.34805687826026516,
+        "macro_f1": 0.24768090403176393,
+        "roc_auc_ovr": 0.5896929450076338,
+        "class_freq": [
+          0.21505376344086022,
+          0.40793010752688175,
+          0.37701612903225806
+        ],
+        "mean_prob": [
+          0.27109980571584086,
+          0.4246794196541318,
+          0.3042207746300278
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            273,
+            45
+          ],
+          [
+            4,
+            577,
+            26
+          ],
+          [
+            3,
+            509,
+            49
+          ]
+        ],
+        "log_loss_skill": 0.008823484615789412,
+        "brier_skill": 0.010975713258505326
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.2706075047212948,
+          "SIDEWAYS": 0.012391448554984507,
+          "UP": 1.2626226539644103
+        },
+        "rows": 6599,
+        "estimated_on": "calibration year 2023"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2025,
+      "fit_rows": 86078,
+      "fit_end": "2023-12-26",
+      "calib_start": "2024-01-08",
+      "calib_end": "2024-12-26",
+      "predict_rows": 6845,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1514,
+        "log_loss": 1.075504599411717,
+        "brier": 0.650403924509756,
+        "ece": 0.011509686932990077,
+        "classwise_ece": 0.027117375629414724,
+        "accuracy": 0.4247027741083223,
+        "balanced_accuracy": 0.3823187254804754,
+        "macro_f1": 0.3268680791056784,
+        "roc_auc_ovr": 0.5666715077784065,
+        "class_freq": [
+          0.26221928665786,
+          0.38837516512549536,
+          0.34940554821664466
+        ],
+        "mean_prob": [
+          0.2542013705473986,
+          0.38451858287877455,
+          0.3612800465738267
+        ],
+        "confusion_matrix": [
+          [
+            2,
+            200,
+            195
+          ],
+          [
+            2,
+            368,
+            218
+          ],
+          [
+            0,
+            256,
+            273
+          ]
+        ],
+        "log_loss_skill": 0.009743916177885725,
+        "brier_skill": 0.01242755783161309
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.2705308074434332,
+          "SIDEWAYS": 0.0032682202545944892,
+          "UP": 1.316944292736042
+        },
+        "rows": 6651,
+        "estimated_on": "calibration year 2024"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    },
+    {
+      "year": 2026,
+      "fit_rows": 92972,
+      "fit_end": "2024-12-26",
+      "calib_start": "2025-01-08",
+      "calib_end": "2025-12-26",
+      "predict_rows": 6619,
+      "reliable": false,
+      "verdict": {
+        "reliable": false,
+        "ece_ok": true,
+        "beats_climatology": true,
+        "curves_in_bands": false
+      },
+      "holdout_metrics": {
+        "n": 1540,
+        "log_loss": 1.07056452533432,
+        "brier": 0.6459401566246435,
+        "ece": 0.031834439109074276,
+        "classwise_ece": 0.052101514565592005,
+        "accuracy": 0.44415584415584414,
+        "balanced_accuracy": 0.4184248748232237,
+        "macro_f1": 0.34526636395795274,
+        "roc_auc_ovr": 0.594537094769883,
+        "class_freq": [
+          0.30714285714285716,
+          0.3948051948051948,
+          0.29805194805194807
+        ],
+        "mean_prob": [
+          0.2664675479676867,
+          0.3921894521197377,
+          0.34134299991257616
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            343,
+            130
+          ],
+          [
+            0,
+            440,
+            168
+          ],
+          [
+            1,
+            214,
+            244
+          ]
+        ],
+        "log_loss_skill": 0.02422262134310116,
+        "brier_skill": 0.028689264497079647
+      },
+      "class_returns": {
+        "mu": {
+          "DOWN": -1.2895122507936745,
+          "SIDEWAYS": 0.0271224486339295,
+          "UP": 1.2226142802057856
+        },
+        "rows": 6602,
+        "estimated_on": "calibration year 2025"
+      },
+      "abstain_share": 1.0,
+      "info": {}
+    }
+  ],
+  "rows": 73924,
+  "first_date": "2016-01-01",
+  "last_date": "2026-12-17",
+  "recipe_from": "logreg-20261222-9807d7a-sigmoid",
+  "data_snapshot_sha256": "db51056fb6bc87e1fc865e21b948603c7eeaab0aca42413b826cb84380104e49",
+  "development_end": "2022-06-30"
+}

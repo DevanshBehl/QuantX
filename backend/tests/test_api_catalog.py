@@ -131,11 +131,16 @@ def test_model_evaluation(client: TestClient, tmp_path: Path) -> None:
             "coverage_curve": [{"threshold": 0.33, "coverage": 1.0, "rows": 30, "accuracy": 0.4}],
         },
         "metrics": {"cv": {"mean": {"log_loss": 1.07}}},
+        "base_version": "logreg-x",  # importance is stored with the uncalibrated base model
     }
     with get_sessionmaker()() as s:
         for version, path, method in (
             ("logreg-x-sigmoid", _artifact(tmp_path, "calibrated", meta), "sigmoid"),
-            ("logreg-x", _artifact(tmp_path, "raw", {}), None),
+            (
+                "logreg-x",
+                _artifact(tmp_path, "raw", {"feature_importance": {"hv_20": 0.7, "rsi_14": 0.3}}),
+                None,
+            ),
         ):
             s.add(
                 ModelVersion(
@@ -166,7 +171,18 @@ def test_model_evaluation(client: TestClient, tmp_path: Path) -> None:
     assert body["curves"]["after"]["up"]["prob_true"] == [0.25]
     assert body["coverage_curve"][0]["coverage"] == 1.0 and body["cv_mean"]["log_loss"] == 1.07
 
+    # climatology on the same rows, from skill = 1 − model / climatology
+    assert abs(body["climatology_holdout"]["log_loss"] - 1.09 / (1 - 0.01)) < 1e-12
+    assert body["climatology_holdout"]["brier"] is None  # no Brier skill stored → not invented
+    fi = body["feature_importance"]
+    assert fi["method"] == "mean_abs_coefficient" and fi["source_version"] == "logreg-x"
+    assert [v["feature"] for v in fi["values"]] == ["hv_20", "rsi_14"]
+
     raw = client.get("/api/v1/models/logreg-x/evaluation").json()  # never calibrated
     assert raw["reliability"] is None and raw["holdout_metrics"] == {} and raw["curves"] == {}
+    assert (
+        raw["climatology_holdout"] is None
+        and raw["feature_importance"]["source_version"] == "logreg-x"
+    )
     missing = client.get("/api/v1/models/nope/evaluation")
     assert missing.status_code == 404 and missing.json()["error"]["code"] == "MODEL_NOT_FOUND"

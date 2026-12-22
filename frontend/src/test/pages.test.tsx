@@ -49,6 +49,8 @@ const EVALUATION = {
   curves: { after: { up: { prob_pred: [0.27, 0.35], prob_true: [0.21, 0.27] } } },
   abstention_share: 1, abstention_reasons: { MODEL_UNRELIABLE: 1, HIGH_ENTROPY: 0.95 },
   coverage_curve: [{ threshold: 0.33, coverage: 1, rows: 2362, accuracy: 0.377 }], data_snapshot_sha256: 'd'.repeat(64),
+  climatology_holdout: { log_loss: 1.1142, brier: 0.6754 },
+  feature_importance: { method: 'mean_abs_coefficient', source_version: 'logreg-base', values: [{ feature: 'hv_20', share: 0.2 }, { feature: 'atr_pct_14', share: 0.1 }] },
 }
 
 /** Fetch stub: the longest route key contained in the URL answers; anything else is offline. */
@@ -153,6 +155,13 @@ describe('Predictive Research', () => {
     expect(screen.getByText(/UP bin 3/)).toBeInTheDocument()
     expect(screen.getByText('No walk-forward predictions for this asset.')).toBeInTheDocument()
     expect(screen.getByText('Sigmoid (Platt)', { selector: 'th' })).toBeInTheDocument()
+    // LR vs climatology on the same holdout, and what the model leans on
+    const comparison = screen.getByRole('region', { name: 'Model comparison' })
+    expect(within(comparison).getByText('Climatology (training base rates)')).toBeInTheDocument()
+    expect(within(comparison).getByText('1.1142')).toBeInTheDocument()
+    const importance = screen.getByRole('region', { name: 'Feature importance' })
+    expect(within(importance).getByText('hv_20')).toBeInTheDocument()
+    expect(within(importance).getByText(/Mean \|coefficient\|/)).toBeInTheDocument()
   })
 })
 
@@ -165,6 +174,39 @@ describe('Decision Intelligence', () => {
     expect(within(within(conditions).getByRole('row', { name: /Model reliable/ })).getByText('fail')).toBeInTheDocument()
     expect(within(within(conditions).getByRole('row', { name: /Risk \/ reward/ })).getByText('pass')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /execute|place order|submit|trade now/i })).toBeNull()
+  })
+})
+
+describe('Decision Intelligence thresholds', () => {
+  it('recomputes one decision with exploratory thresholds and can reset', async () => {
+    const view = renderAt('/app/decisions/SPY', { '/signals': SIGNALS, '/signals/SPY': signal('SPY', 'NO_TRADE', 0.4, 0.01, 10) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Thresholds' }))
+    const dialog = screen.getByRole('dialog', { name: 'Decision thresholds' })
+    expect(within(dialog).getAllByText('frozen 0.45')).toHaveLength(2)
+    fireEvent.change(within(dialog).getByLabelText(/θ buy/), { target: { value: '0.3' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Recompute decision' }))
+    expect(await screen.findByText('Exploring thresholds.')).toBeInTheDocument()
+    expect(screen.getByText(/theta_buy = 0.3/)).toBeInTheDocument()
+    const urls = (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0])
+    expect(urls.some((u) => u.includes('/signals/SPY') && u.includes('theta_buy=0.3'))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to frozen' }))
+    expect(screen.queryByText('Exploring thresholds.')).toBeNull()
+    view.unmount()
+  })
+
+  it('rejects out-of-range thresholds and closes on Escape', async () => {
+    renderAt('/app/decisions/SPY', { '/signals': SIGNALS, '/signals/SPY': signal('SPY', 'NO_TRADE', 0.4, 0.01, 10) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Thresholds' }))
+    const dialog = screen.getByRole('dialog')
+    fireEvent.change(within(dialog).getByLabelText(/SAS veto/), { target: { value: '150' } })
+    expect(within(dialog).getByRole('button', { name: 'Recompute decision' })).toBeDisabled()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('draws the entry / stop / target ladder', async () => {
+    renderAt('/app/decisions/SPY', { '/signals': SIGNALS, '/signals/SPY': signal('SPY', 'NO_TRADE', 0.4, 0.01, 10) })
+    expect(await screen.findByRole('img', { name: 'Target 107.50, entry 100.00, stop 95.00' })).toBeInTheDocument()
   })
 })
 

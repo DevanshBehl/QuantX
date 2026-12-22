@@ -11,7 +11,7 @@ import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { useAssets, useModelEvaluation, useModels, usePrediction, usePredictionHistory } from '../hooks/useApi'
+import { useAssets, useModelEvaluation, useModelEvaluations, useModels, usePrediction, usePredictionHistory } from '../hooks/useApi'
 import { num, pct, yearsBefore } from '../lib/format'
 import { ABSTAIN_REASONS, DEVELOPMENT_END } from '../lib/glossary'
 import type { ModelEvaluation } from '../services/endpoints'
@@ -28,6 +28,99 @@ const METRICS = [
   { k: 'roc_auc_ovr', label: 'ROC AUC (one-vs-rest)', better: 'higher', digits: 3 },
 ] as const
 const METHOD_LABEL: Record<string, string> = { none: 'Uncalibrated', sigmoid: 'Sigmoid (Platt)', isotonic: 'Isotonic' }
+const TYPE_LABEL: Record<string, string> = { logreg: 'Logistic regression', xgb: 'XGBoost' }
+
+/** LR vs XGBoost vs climatology on the same calibration-holdout rows (plan §19.3, page 5). */
+function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: string }) {
+  if (!evals.length) return <Empty>No calibrated models to compare.</Empty>
+  const clim = evals.find((e) => e.climatology_holdout)?.climatology_holdout
+  const period = evals[0]!.calibration_holdout
+  const rows = [
+    ...evals.map((e) => {
+      const m = e.holdout_metrics[e.calibration_method ?? 'none']
+      return { key: e.version, name: `${TYPE_LABEL[e.model_type] ?? e.model_type} (${METHOD_LABEL[e.calibration_method ?? 'none']})`, version: e.version,
+        ll: m?.log_loss, brier: m?.brier, skill: m?.log_loss_skill, ece: m?.ece, acc: m?.accuracy, reliable: e.is_reliable as boolean | null }
+    }),
+    { key: 'clim', name: 'Climatology (training base rates)', version: 'baseline', ll: clim?.log_loss, brier: clim?.brier, skill: 0, ece: null, acc: null, reliable: null },
+  ]
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-[13px]">
+        <caption className="mb-2 text-left text-xs text-text-faint">
+          {period ? <>Same {period.rows.toLocaleString()} holdout rows, <span className="num">{period.start} → {period.end}</span>. </> : null}
+          Climatology's log loss and Brier are recovered exactly from the stored skill scores; it has no ECE or accuracy to report.
+        </caption>
+        <thead className="text-left text-[11px] text-text-faint">
+          <tr className="border-b border-border">
+            {['Model', 'Log loss', 'Brier', 'Skill vs climatology', 'ECE', 'Accuracy', 'Reliability'].map((h, i) => (
+              <th key={h} scope="col" className={`py-2 font-medium ${i ? 'px-2' : 'pr-2'} ${i >= 1 && i <= 5 ? 'text-right' : ''}`}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-b border-border/60">
+              <th scope="row" className="py-1.5 pr-2 text-left font-normal">
+                {r.name}
+                {r.version === active && <span className="ml-1.5"><Badge tone="accent">ACTIVE</Badge></span>}
+                <span className="num block text-[10px] text-text-faint">{r.version}</span>
+              </th>
+              <td className="num px-2 py-1.5 text-right">{num(r.ll, 4)}</td>
+              <td className="num px-2 py-1.5 text-right">{num(r.brier, 4)}</td>
+              <td className="num px-2 py-1.5 text-right">{num(r.skill, 4)}</td>
+              <td className="num px-2 py-1.5 text-right">{r.ece === null ? 'n/a' : num(r.ece, 4)}</td>
+              <td className="num px-2 py-1.5 text-right">{r.acc === null ? 'n/a' : num(r.acc, 3)}</td>
+              <td className="px-2 py-1.5">{r.reliable === null ? <span className="text-xs text-text-faint">reference</span> : <ReliabilityBadge reliable={r.reliable} />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function FeatureImportance({ evals }: { evals: ModelEvaluation[] }) {
+  const withFi = evals.filter((e) => e.feature_importance)
+  const [pick, setPick] = useState<string | undefined>(undefined)
+  const chosen = withFi.find((e) => e.version === pick) ?? withFi.find((e) => e.model_type === 'xgb') ?? withFi[0]
+  if (!chosen?.feature_importance) return <Empty>No feature importance stored for these models.</Empty>
+  const fi = chosen.feature_importance
+  const top = fi.values.slice(0, 15)
+  const max = top[0]?.share ?? 1
+  return (
+    <div>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Model" className="flex gap-1">
+          {withFi.map((e) => (
+            <button key={e.version} type="button" aria-pressed={e.version === chosen.version} onClick={() => setPick(e.version)}
+              className={`rounded-[5px] border px-2 py-0.5 text-xs ${e.version === chosen.version ? 'border-accent text-accent' : 'border-border text-text-muted hover:text-text'}`}>
+              {TYPE_LABEL[e.model_type] ?? e.model_type}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] text-text-faint">
+          {fi.method === 'total_gain' ? 'Total split gain' : 'Mean |coefficient| on standardized features'} · measured on <span className="num">{fi.source_version}</span>
+        </span>
+      </div>
+      <ol className="space-y-1">
+        {top.map((f) => (
+          <li key={f.feature} className="grid grid-cols-[150px_1fr_48px] items-center gap-2 text-xs">
+            <span className="num truncate text-text-muted" title={f.feature}>{f.feature}</span>
+            <span className="h-2 rounded-sm bg-surface-2" aria-hidden="true">
+              <span className="block h-full rounded-sm bg-info/70" style={{ width: `${(f.share / max) * 100}%` }} />
+            </span>
+            <span className="num text-right">{pct(f.share, 1)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-[11px] text-text-faint">
+        Top {top.length} of {fi.values.length} features, as shares of the total. Importance shows what the model relies on, not that the
+        relationship is causal or that it predicts well.
+      </p>
+    </div>
+  )
+}
+
 const RANGES = [{ label: '1Y', years: 1 }, { label: '3Y', years: 3 }, { label: 'All', years: 0 }] as const
 
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
@@ -152,6 +245,13 @@ export function PredictiveResearch() {
   const models = useModels()
   const active = models.data?.find((m) => m.is_active)
   const evaluation = useModelEvaluation(active?.version)
+  const calibrated = useMemo(
+    () => (models.data ?? []).filter((m) => m.calibration_method && m.calibration_method !== 'none').map((m) => m.version),
+    [models.data],
+  )
+  const evalQueries = useModelEvaluations(calibrated)
+  const evals = evalQueries.flatMap((q) => (q.data ? [q.data] : []))
+  const evalsLoading = evalQueries.some((q) => q.isPending)
 
   const rows = useMemo(() => {
     const pts = history.data?.points ?? []
@@ -245,8 +345,10 @@ export function PredictiveResearch() {
                 {rows.at(-1)!.date > DEVELOPMENT_END && (
                   <p className="mt-1 flex gap-1.5 text-xs text-text-faint">
                     <Icon name="info" className="mt-px size-3.5" />
-                    Forecasts after <span className="num">{DEVELOPMENT_END}</span> fall in the locked test period. They are shown as made, but
-                    how well they did is reported only in the final evaluation.
+                    <span>
+                      Forecasts after <span className="num">{DEVELOPMENT_END}</span> fall in the locked test period. They are shown as made,
+                      but how well they did is reported only in the final evaluation.
+                    </span>
                   </p>
                 )}
               </>
@@ -286,13 +388,24 @@ export function PredictiveResearch() {
               </div>
             </Card>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <Card title="Model comparison" nature="model_estimate" description="Logistic regression vs XGBoost vs climatology, each with its chosen calibration.">
+              {evalsLoading ? <Skeleton className="h-32" /> : <Comparison evals={evals} active={active?.version} />}
+            </Card>
+
+            <div className="grid items-start gap-4 lg:grid-cols-2">
+              <Card title="Feature importance" nature="model_estimate" description="Which inputs each model leans on most.">
+                {evalsLoading ? <Skeleton className="h-64" /> : <FeatureImportance evals={evals} />}
+              </Card>
               <Card title="Confusion matrix" nature="model_estimate" description={`${METHOD_LABEL[ev.calibration_method ?? 'none']} forecasts on the holdout.`}>
                 <ConfusionMatrix ev={ev} />
               </Card>
-              <Card title="Coverage and abstention" nature="model_estimate" description="What abstaining buys, and why rows abstained.">
+            </div>
+
+            <Card title="Coverage and abstention" nature="model_estimate" description="What abstaining buys, and why rows abstained.">
+              <div className="grid items-center gap-6 lg:grid-cols-2">
                 {ev.coverage_curve.length ? <CoverageChart points={ev.coverage_curve} /> : <Empty>No coverage curve stored.</Empty>}
-                <ul className="mt-3 space-y-1">
+                <div>
+                <ul className="space-y-1">
                   {Object.entries(ev.abstention_reasons).sort((a, b) => b[1] - a[1]).map(([code, share]) => (
                     <li key={code} className="grid grid-cols-[170px_1fr_44px] items-center gap-2 text-xs" title={ABSTAIN_REASONS[code]}>
                       <span className="num truncate text-text-muted">{code}</span>
@@ -304,12 +417,13 @@ export function PredictiveResearch() {
                 {ev.abstention_share !== null && ev.abstention_share !== undefined && (
                   <p className="mt-2 text-xs text-text-faint">Overall {pct(ev.abstention_share, 0)} of holdout rows abstain. A row can have several reasons.</p>
                 )}
-              </Card>
-            </div>
+                </div>
+              </div>
+            </Card>
           </>
         )}
 
-      <Card title="Model versions" description="Every registered version. Metrics come from different splits (validation for base models, calibration holdout for calibrated ones), so compare within a split." flush>
+      <Card title="All model versions" description="Every registered version. Metrics come from different splits (validation for base models, calibration holdout for calibrated ones), so compare within a split." flush>
         {models.isError ? <div className="p-4"><ErrorState error={models.error} /></div>
           : !models.data ? <div className="p-4"><Skeleton className="h-32" /></div>
           : (

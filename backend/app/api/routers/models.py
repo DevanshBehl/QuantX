@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from app.api.schemas.catalog import ModelDetailOut, ModelEvaluationOut, ModelVersionOut
 from app.core.config import REPO_ROOT
+from app.core.exceptions import ModelNotFound
 from app.database.models import ModelMetric, ModelVersion
 from app.database.session import get_session
 from app.prediction import registry
@@ -75,6 +76,34 @@ def _period(d: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
+def _metadata(artifact_path: str) -> dict[str, Any]:
+    path = Path(artifact_path)
+    file = (path if path.is_absolute() else REPO_ROOT / path) / "metadata.json"
+    return json.loads(file.read_text()) if file.exists() else {}
+
+
+def _reference(score: float | None, skill: float | None) -> float | None:
+    return None if score is None or skill is None or skill >= 1 else score / (1 - skill)
+
+
+def _importance(session: Session, v: ModelVersion, meta: dict[str, Any]) -> dict[str, Any] | None:
+    """The stored importance of this version, or of the base model it was calibrated from."""
+    source, values = v.version, meta.get("feature_importance")
+    if not values and meta.get("base_version"):
+        try:
+            base = registry.get_version(session, meta["base_version"])
+        except ModelNotFound:
+            return None
+        source, values = base.version, _metadata(base.artifact_path).get("feature_importance")
+    if not values:
+        return None
+    return {
+        "method": "total_gain" if v.model_type == "xgb" else "mean_abs_coefficient",
+        "source_version": source,
+        "values": [{"feature": k, "share": float(x)} for k, x in values.items()],
+    }
+
+
 @router.get("/models/{version}/evaluation", response_model=ModelEvaluationOut)
 def get_evaluation(
     version: str,
@@ -82,10 +111,7 @@ def get_evaluation(
 ) -> ModelEvaluationOut:
     """Calibration-holdout metrics, reliability curves and verdict, abstention and coverage."""
     v = registry.get_version(session, version)
-    path = Path(v.artifact_path)
-    meta: dict[str, Any] = json.loads(
-        ((path if path.is_absolute() else REPO_ROOT / path) / "metadata.json").read_text()
-    )
+    meta = _metadata(v.artifact_path)
     method = v.calibration_method or "none"
     holdout: dict[str, Any] = meta.get("calibration_holdout_metrics") or {}
     rel = meta.get("reliability")
@@ -123,5 +149,14 @@ def get_evaluation(
         abstention_share=abst.get("abstain_share"),
         abstention_reasons=abst.get("reason_share") or {},
         coverage_curve=abst.get("coverage_curve") or [],
+        climatology_holdout=None
+        if method not in holdout
+        else {
+            "log_loss": _reference(
+                holdout[method].get("log_loss"), holdout[method].get("log_loss_skill")
+            ),
+            "brier": _reference(holdout[method].get("brier"), holdout[method].get("brier_skill")),
+        },
+        feature_importance=_importance(session, v, meta),
         data_snapshot_sha256=v.data_snapshot_sha256,
     )

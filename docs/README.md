@@ -14,6 +14,7 @@ step with the code: when a module changes, its document changes in the same pull
 | [decision_engine.md](decision_engine.md) | Module E: BUY / SELL / HOLD / NO TRADE rules, expected return, stops and sizing, thresholds chosen on validation |
 | [detector.md](detector.md) | Module B: z-scores, pattern rules, Isolation Forest, synthetic events, and what OHLCV-only detection cannot show |
 | [backtesting.md](backtesting.md) | Modules F and G: stops, sizing, portfolio limits, the event-driven backtester and its metrics |
+| [performance.md](performance.md) | Measured API, prediction, backtest and scan times against the plan's targets (generated) |
 | [database.md](database.md) | Every table, what a row means, and the constraints that protect it |
 | [configuration.md](configuration.md) | Every setting in `config/default.yaml` and environment variables |
 | [decisions.md](decisions.md) | Design decisions with the alternatives considered and the reasons for the choice |

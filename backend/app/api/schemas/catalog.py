@@ -98,6 +98,25 @@ class EvaluationPeriod(BaseModel):
     end: date
 
 
+class FeatureShare(BaseModel):
+    feature: str
+    share: float  # of the total importance (shares sum to 1)
+
+
+class FeatureImportance(BaseModel):
+    method: Literal["total_gain", "mean_abs_coefficient"]
+    source_version: str  # the uncalibrated base model it was measured on
+    values: list[FeatureShare]
+
+
+class ClimatologyScores(BaseModel):
+    """Climatology (always forecasting the training base rates) on the same holdout rows,
+    recovered exactly from the stored skill scores: reference = score / (1 − skill)."""
+
+    log_loss: float | None
+    brier: float | None
+
+
 class ModelEvaluationOut(BaseModel):
     """What the model's own artifact records about its evaluation; nothing is recomputed."""
 
@@ -118,4 +137,6 @@ class ModelEvaluationOut(BaseModel):
     abstention_share: float | None
     abstention_reasons: dict[str, float]  # reason → share of holdout rows
     coverage_curve: list[CoveragePoint]
+    climatology_holdout: ClimatologyScores | None
+    feature_importance: FeatureImportance | None
     data_snapshot_sha256: str

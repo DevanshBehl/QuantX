@@ -18,7 +18,11 @@ export function Mark({ className = 'size-6' }: { className?: string }) {
 }
 
 export function Sidebar() {
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(KEY) === '1')
+  // the user's choice wins; otherwise start as an icon rail on narrow screens (design.md §11)
+  const [collapsed, setCollapsed] = useState(() => {
+    const saved = localStorage.getItem(KEY)
+    return saved === null ? window.innerWidth < 1024 : saved === '1'
+  })
   const health = useHealth()
   const toggle = () => {
     localStorage.setItem(KEY, collapsed ? '0' : '1')

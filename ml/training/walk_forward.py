@@ -2,8 +2,11 @@
 
 Run from the repository root (after calibrate_models.py):
 
-    backend/.venv/bin/python ml/training/walk_forward.py              # 2019 → newest year
-    backend/.venv/bin/python ml/training/walk_forward.py --first-year 2019 --last-year 2022
+    backend/.venv/bin/python ml/training/walk_forward.py              # 2016 → newest year
+    backend/.venv/bin/python ml/training/walk_forward.py --first-year 2016 --last-year 2022
+
+The first fold (2016) fits on 2010–2014 and calibrates on 2015, so the development period
+gives 6.5 years of out-of-sample predictions (plan P7: a backtest on ≥ 5 years OOS).
 
 Refits the active model's recipe once a year on an expanding window, calibrates it on the
 year before, and predicts the year ahead (app.prediction.walk_forward). Saves the run to
@@ -44,7 +47,7 @@ log = logging.getLogger("walk_forward")
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--first-year", type=int, default=2019)
+    p.add_argument("--first-year", type=int, default=2016)
     p.add_argument("--last-year", type=int, default=None)
     args = p.parse_args()
     configure_logging("WARNING")

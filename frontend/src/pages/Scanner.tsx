@@ -122,7 +122,7 @@ export function Scanner() {
           : rows.length === 0 ? <Empty>No assets match the filters.</Empty>
           : (
             <div className="max-h-[calc(100vh-260px)] overflow-auto">
-              <table className="w-full text-[13px]">
+              <table className="w-full min-w-[1000px] whitespace-nowrap text-[13px]">
                 <thead className="sticky top-0 z-10 bg-surface">
                   <tr className="border-b border-border text-left text-[11px] text-text-faint">
                     {COLUMNS.map((c, i) => (

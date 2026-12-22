@@ -78,7 +78,7 @@ type, hyper-parameters, calibration method) once per year Y:
 3. **predict** every row of year Y, then apply abstention with that fold's feature ranges and
    reliability verdict, and estimate the per-class mean returns μ on the calibration rows.
 
-The predictions (all 26 assets, 2019 → today) and per-fold metadata are saved as files under
+The predictions (all 26 assets, 2016 → today; the first fold fits on 2010–2014) and per-fold metadata are saved as files under
 `ml/artifacts/walkforward/wf-YYYYMMDD-sha7/` (D46); `/predictions/{symbol}/history` serves them.
 Folds that calibrate on locked test-period data (2023 on) are predicted but their numbers are
 withheld until the final evaluation (D44). [Fold results](../ml/evaluation/walk_forward.md).
@@ -95,10 +95,17 @@ withheld until the final evaluation (D44). [Fold results](../ml/evaluation/walk_
 | Cost sensitivity | the same signals at 0 / 10 / 25 / 50 bps per side |
 | Random baseline | 100 runs of random signals with the same number of BUYs per asset, placed on days the strategy could have traded; the strategy's percentile among them |
 
+## Performance
+
+`scripts/benchmark.py` measures the plan's targets on the real database and writes
+[performance.md](performance.md): a 10-year single-asset backtest takes about 25 ms (target
+< 10 s), cached API reads have a p95 under 60 ms (target < 300 ms), and a cold universe scan
+about 12 s (target < 60 s).
+
 ## Running a backtest
 
 - **Report:** `backend/.venv/bin/python ml/evaluation/backtest_report.py` backtests the
-  development period (2019-01-01 → 2022-06-30) on all 26 assets and writes
+  development period (2016-01-01 → 2022-06-30, 6.5 years out of sample) on all 26 assets and writes
   [`ml/evaluation/backtest.md`](../ml/evaluation/backtest.md). `--final` adds the test period
   (Week 13 only).
 - **API:** `POST /api/v1/backtests` with symbols, dates (≥ 1 year), capital, costs, risk
@@ -117,11 +124,16 @@ model from trading.
 
 A **research variant** with the reliability gate switched off (everything else unchanged: the
 manipulation veto, the other abstention reasons, thresholds, costs and limits) shows what the
-signals would have done. Over 3.5 years and 26 assets it made 39 trades and lost 8.4% (Sharpe
-−0.49, CI −1.65 to 1.39), while equal-weight buy-and-hold returned +272% and SPY +60%. Its
-deflated Sharpe is 0.00, and it beats only 12% of random signal sets of the same size. Even
-without costs it loses 5.9%. Stops (16 of 39 exits) did most of the damage. Note that the
-thresholds were chosen on 2020, inside this period, which flatters the variant if anything.
+signals would have done. Over 6.5 years (2016 to mid-2022) and 26 assets it made 61 trades and
+lost 10.1% (Sharpe −0.33, CI −1.13 to 0.66), while equal-weight buy-and-hold returned +249% and
+SPY +111%. Its deflated Sharpe is 0.001, and it beats only 28% of random signal sets of the
+same size. Even without costs it loses 6.8%. Stops (22 of 61 exits) did most of the damage.
+Note that the thresholds were chosen on 2020, inside this period, which flatters the variant if
+anything.
+
+(The first version of this report started in 2019 and covered 3.5 years: −8.4% over 39 trades.
+The plan asks for at least five years out of sample, so the walk-forward now starts in 2016,
+D52.)
 
 The conclusion matches the calibration results: the direction model has no exploitable edge at
 a five-day horizon, and the reliability gate correctly keeps it from trading.

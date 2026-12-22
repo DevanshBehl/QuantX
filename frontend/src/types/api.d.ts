@@ -291,6 +291,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Overview
+         * @description Universe size, data date, decision counts, the top recent alerts (MODERATE or higher,
+         *     peaking in the last `alert_days` days), the active model and the latest finished backtest.
+         */
+        get: operations["get_overview_api_v1_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/predictions/{symbol}": {
         parameters: {
             query?: never;
@@ -675,6 +696,17 @@ export interface components {
             /** Volume */
             volume: number;
         };
+        /**
+         * ClimatologyScores
+         * @description Climatology (always forecasting the training base rates) on the same holdout rows,
+         *     recovered exactly from the stored skill scores: reference = score / (1 − skill).
+         */
+        ClimatologyScores: {
+            /** Brier */
+            brier: number | null;
+            /** Log Loss */
+            log_loss: number | null;
+        };
         /** CoveragePoint */
         CoveragePoint: {
             /** Accuracy */
@@ -770,6 +802,25 @@ export interface components {
              * Format: date
              */
             start: string;
+        };
+        /** FeatureImportance */
+        FeatureImportance: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "total_gain" | "mean_abs_coefficient";
+            /** Source Version */
+            source_version: string;
+            /** Values */
+            values: components["schemas"]["FeatureShare"][];
+        };
+        /** FeatureShare */
+        FeatureShare: {
+            /** Feature */
+            feature: string;
+            /** Share */
+            share: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -936,6 +987,37 @@ export interface components {
              */
             updated_at: string;
         };
+        /** LatestBacktest */
+        LatestBacktest: {
+            /** Benchmark Total Return */
+            benchmark_total_return: number | null;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Includes Test Period */
+            includes_test_period: boolean;
+            /** Max Drawdown */
+            max_drawdown: number | null;
+            /** N Trades */
+            n_trades: number | null;
+            /** Name */
+            name: string;
+            /** Run Id */
+            run_id: number;
+            /** Sharpe */
+            sharpe: number | null;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Total Return */
+            total_return: number | null;
+        };
         /**
          * LayerScores
          * @description Each detector layer's score on [0, 1] before weighting; None if unavailable that day.
@@ -1041,6 +1123,7 @@ export interface components {
             calibration_method: string | null;
             /** Classes */
             classes: string[];
+            climatology_holdout: components["schemas"]["ClimatologyScores"] | null;
             /** Coverage Curve */
             coverage_curve: components["schemas"]["CoveragePoint"][];
             /** Curves */
@@ -1055,6 +1138,7 @@ export interface components {
             } | null;
             /** Data Snapshot Sha256 */
             data_snapshot_sha256: string;
+            feature_importance: components["schemas"]["FeatureImportance"] | null;
             /** Holdout Metrics */
             holdout_metrics: {
                 [key: string]: components["schemas"]["HoldoutMetrics"];
@@ -1069,6 +1153,25 @@ export interface components {
             /** Trained On */
             trained_on: string | null;
             training_period: components["schemas"]["EvaluationPeriod"] | null;
+            /** Version */
+            version: string;
+        };
+        /** ModelSummary */
+        ModelSummary: {
+            /** Calibration Method */
+            calibration_method: string | null;
+            /** Horizon */
+            horizon: number;
+            /** Is Reliable */
+            is_reliable: boolean;
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+            /** Metrics Split */
+            metrics_split: string | null;
+            /** Model Type */
+            model_type: string;
             /** Version */
             version: string;
         };
@@ -1114,6 +1217,26 @@ export interface components {
             meta: components["schemas"]["Meta"];
             /** Symbol */
             symbol: string;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Alert Days */
+            alert_days: number;
+            /** Data As Of */
+            data_as_of: string | null;
+            latest_backtest: components["schemas"]["LatestBacktest"] | null;
+            meta: components["schemas"]["Meta"];
+            model_summary: components["schemas"]["ModelSummary"] | null;
+            /** Notes */
+            notes: string[];
+            /** Signal Counts */
+            signal_counts: {
+                [key: string]: number;
+            } | null;
+            /** Top Alerts */
+            top_alerts: components["schemas"]["AlertOut"][];
+            /** Universe Size */
+            universe_size: number;
         };
         /** PortfolioIn */
         PortfolioIn: {
@@ -1982,6 +2105,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelEvaluationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_overview_get: {
+        parameters: {
+            query?: {
+                alert_days?: number;
+                top?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
                 };
             };
             /** @description Validation Error */

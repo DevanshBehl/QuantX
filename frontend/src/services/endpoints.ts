@@ -32,6 +32,7 @@ export type BacktestResult = S['BacktestResult']
 export type Trades = S['TradesOut']
 export type PredictionHistory = S['PredictionHistoryOut']
 export type ModelEvaluation = S['ModelEvaluationOut']
+export type Overview = S['OverviewOut']
 export type LayerScores = S['LayerScores']
 
 type Query = Record<string, string | number | boolean | null | undefined>
@@ -64,7 +65,10 @@ export const api = {
     apiFetch<AnomalyScan>(`/anomalies/scan${qs(q)}`),
   prediction: (symbol: string, q?: { horizon?: number; as_of?: string }) =>
     apiFetch<Prediction>(`/predictions/${sym(symbol)}${qs(q)}`),
-  signal: (symbol: string, q?: { as_of?: string }) => apiFetch<Signal>(`/signals/${sym(symbol)}${qs(q)}`),
+  signal: (
+    symbol: string,
+    q?: { as_of?: string; theta_buy?: number; theta_sell?: number; delta?: number; rho_min?: number; sas_veto?: number },
+  ) => apiFetch<Signal>(`/signals/${sym(symbol)}${qs(q)}`),
   signals: (decision?: Decision) => apiFetch<Signals>(`/signals${qs({ decision })}`),
   risk: (symbol: string, q?: { equity?: number; risk_per_trade?: number; k_sl?: number; k_tp?: number }) =>
     apiFetch<Risk>(`/risk/${sym(symbol)}${qs(q)}`),
@@ -78,6 +82,7 @@ export const api = {
   backtest: (id: number) => apiFetch<BacktestResult>(`/backtests/${id}`),
   backtestTrades: (id: number, page = 1, pageSize = 100) =>
     apiFetch<Trades>(`/backtests/${id}/trades${qs({ page, page_size: pageSize })}`),
+  overview: (q?: { alert_days?: number; top?: number }) => apiFetch<Overview>(`/overview${qs(q)}`),
   models: () => apiFetch<ModelVersion[]>('/models'),
   model: (version: string) => apiFetch<ModelDetail>(`/models/${encodeURIComponent(version)}`),
   modelEvaluation: (version: string) =>

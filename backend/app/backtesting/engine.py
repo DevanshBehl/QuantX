@@ -429,7 +429,7 @@ def buy_and_hold(
         frames[sym] = b.set_index("date")["close"]
     if not frames:
         return pd.DataFrame(columns=["date", "equity"])
-    closes = pd.concat(frames, axis=1).sort_index().ffill()
+    closes = pd.concat(frames, axis=1, sort=True).ffill()
     # start once every asset has been bought (crypto may have bars on a weekend before stocks)
     closes = closes.loc[closes.notna().all(axis=1)]
     value = sum(closes[sym] * q for sym, q in qty.items())

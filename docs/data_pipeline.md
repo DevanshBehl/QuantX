@@ -216,6 +216,8 @@ fatal error. CSV ingestion skips the snapshot by default (the data is already on
 The default universe (26 assets, `config/default.yaml`) ingests with no failures: about 108,000
 daily bars. Stocks and ETFs go back to January 2010. Later listings (TSLA mid-2010, AMC 2013)
 and crypto (BTC from 2014, ETH and DOGE from late 2017) start when Yahoo's history starts.
+So 24 of the 26 assets have 10+ years of history; ETH and DOGE have about 9 (the plan's
+"≥ 25 assets × 10+ years" is met for 24, limited by the data source, not the pipeline).
 
 No bar has been rejected for bad values; the only rejections are unfinished sessions (section 4).
 All 15 rows flagged as extreme returns are in GME and AMC. They cluster in the meme-stock rallies

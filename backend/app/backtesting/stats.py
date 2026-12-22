@@ -62,6 +62,8 @@ def bootstrap_sharpe_ci(
     sd = sample.std(axis=1, ddof=1)
     with np.errstate(invalid="ignore", divide="ignore"):
         srs = np.where(sd > 0, sample.mean(axis=1) / sd, np.nan) * math.sqrt(ppy)
+    if not np.isfinite(srs).any():  # e.g. a flat equity curve: no volatility, no Sharpe
+        return float("nan"), float("nan")
     lo, hi = np.nanpercentile(srs, [2.5, 97.5])
     return float(lo), float(hi)
 

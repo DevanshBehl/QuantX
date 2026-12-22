@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
+import { PriceChart, type Marker } from '../charts/PriceChart'
 import { SasTimeline } from '../charts/SasTimeline'
 import { PageHeader } from '../components/layout/PageHeader'
 import { Badge, CategoryBadge, type Category } from '../components/ui/Badges'
@@ -8,7 +9,7 @@ import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { useAnomalies, useAnomalyScan, useAssets } from '../hooks/useApi'
+import { useAnomalies, useAnomalyScan, useAssets, useOhlcv } from '../hooks/useApi'
 import { addDays, signed } from '../lib/format'
 import { CATEGORY_BAR } from '../lib/status'
 import { ANOMALY_LIMITATION, LABEL_SOURCES, PATTERNS, RULES } from '../lib/glossary'
@@ -23,6 +24,10 @@ const LOOKBACKS = [
   { label: '3 years', days: 1095 },
   { label: 'All history', days: 3650 },
 ] as const
+const NO_DATES: string[] = []
+const NO_SERIES = {}
+const NO_OVERLAYS: never[] = []
+const NO_PANES = { rsi: false, macd: false }
 const RANK: Record<Category, number> = { LOW: 0, MODERATE: 1, HIGH: 2, CRITICAL: 3 }
 const key = (a: Alert) => `${a.symbol}|${a.detection_date}`
 
@@ -66,6 +71,13 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
     [alert.detection_date],
   )
   const timeline = useAnomalies(alert.symbol, window.start, window.end)
+  const bars = useOhlcv(alert.symbol, window.start, window.end)
+  const markers = useMemo<Marker[]>(
+    () => (timeline.data?.alerts ?? []).map((a) => ({
+      date: a.detection_date, label: `SAS ${a.score.toFixed(0)}`, severe: a.category === 'HIGH' || a.category === 'CRITICAL',
+    })),
+    [timeline.data],
+  )
   return (
     <div className="space-y-4">
       <Card
@@ -115,6 +127,13 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card title="Price around the alert" nature="historical" description="Daily candles and volume; arrows mark alerts in this window.">
+        {bars.isError ? <ErrorState error={bars.error} />
+          : !bars.data || !timeline.data ? <Skeleton className="h-60" />
+          : bars.data.bars.length === 0 ? <Empty>No bars in this window.</Empty>
+          : <PriceChart bars={bars.data.bars} dates={NO_DATES} series={NO_SERIES} overlays={NO_OVERLAYS} panes={NO_PANES} markers={markers} height={260} />}
       </Card>
 
       <Card title="SAS timeline" nature="model_estimate" description="180 days before to 90 days after detection.">
@@ -218,7 +237,7 @@ export function Surveillance() {
             : alerts.length === 0 ? <Empty>No alerts at or above this category in this period. That is a normal outcome.</Empty>
             : (
               <div className="max-h-[640px] overflow-auto">
-                <table className="w-full text-[13px]">
+                <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
                   <thead className="sticky top-0 bg-surface text-left text-[11px] text-text-faint">
                     <tr className="border-b border-border">
                       <th scope="col" className="px-4 py-2 font-medium">Asset</th>

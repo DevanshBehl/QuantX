@@ -371,9 +371,9 @@ historical forecasts are the walk-forward predictions (Week 10).
 
 ### D44. Walk-forward predicts the test period, but its results stay locked
 
-**Choice:** walk-forward folds run from 2019 to today, including the test period, and the files
-hold all their predictions. Reports show only folds calibrated before the test period, and the
-backtest report covers 2019-01-01 → 2022-06-30 unless run with `--final`.
+**Choice:** walk-forward folds run from 2016 (D52) to today, including the test period, and the
+files hold all their predictions. Reports show only folds calibrated before the test period,
+and the backtest report covers 2016-01-01 → 2022-06-30 unless run with `--final`.
 **Why:** the final evaluation (Week 13) needs out-of-sample forecasts for the test period, made
 the same way. Looking at their results now would turn the test period into a second
 validation set.
@@ -433,4 +433,19 @@ added in the final evaluation.
 weighting), and anomaly responses include the layer weights and category cut-offs.
 **Why:** design.md asks for layer contributions as evidence. With the weights, a reader (and a
 test) can rebuild the SAS from its parts.
+
+### D52. The walk-forward starts in 2016
+
+**Choice:** the first walk-forward fold predicts 2016, fitting on 2010–2014 and calibrating on
+2015. The development-period backtest therefore covers 2016-01-01 → 2022-06-30.
+**Why:** the plan's acceptance criterion for backtesting is a run on at least five years out of
+sample. Starting in 2019 gave only 3.5 years before the locked test period. Five years of
+training data is still enough for the first fold, and the later folds are unchanged.
+
+### D53. Pinned versions live in a lock file
+
+**Choice:** `backend/pyproject.toml` keeps version ranges; `backend/requirements.lock` pins the
+exact versions every result was produced with.
+**Why:** the plan requires pinned dependency versions for reproducibility. Ranges keep the
+package installable on other machines; the lock file reproduces the exact environment.
 
