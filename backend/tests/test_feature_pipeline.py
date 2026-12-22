@@ -10,7 +10,7 @@ import pytest
 
 from app.core.config import DEFAULT_CONFIG_PATH, AppConfig, load_config
 from app.data.loader import SnapshotData
-from app.features.feature_pipeline import ID_COLUMNS, build_dataset
+from app.features.feature_pipeline import ID_COLUMNS, PRICE_COLUMNS, build_dataset
 from app.features.labels import LABEL_COLUMNS
 from app.features.market_features import FEATURE_COLUMNS
 from app.features.splits import SPLITS
@@ -52,7 +52,15 @@ def frame(data: SnapshotData, cfg: AppConfig) -> pd.DataFrame:
 def test_one_row_per_asset_day(data: SnapshotData, frame: pd.DataFrame) -> None:
     assert len(frame) == sum(len(b) for b in data.bars.values())
     assert not frame.duplicated(["symbol", "date"]).any()
-    expected = [*ID_COLUMNS, *FEATURE_COLUMNS, *LABEL_COLUMNS, "has_features", "has_label", "split"]
+    expected = [
+        *ID_COLUMNS,
+        *PRICE_COLUMNS,
+        *FEATURE_COLUMNS,
+        *LABEL_COLUMNS,
+        "has_features",
+        "has_label",
+        "split",
+    ]
     assert list(frame.columns) == expected
     assert frame[["date", "symbol"]].equals(
         frame[["date", "symbol"]].sort_values(["date", "symbol"]).reset_index(drop=True)

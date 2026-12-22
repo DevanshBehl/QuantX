@@ -61,11 +61,15 @@ The anomaly score is a weighted blend (`weights`) of three detectors. It looks a
 `lookback` days, and the Isolation Forest is fitted on `iforest_window_years` of past data.
 `categories` are the score boundaries between low / moderate / high / extreme.
 
-### `decision`, `costs`, `risk` *(later)*
+### `decision`, `costs`, `risk`
 
-`decision`: probability thresholds for BUY/SELL, the minimum expected return after costs
-(`rho_min`), and anomaly-score levels that block (`sas_veto`) or weaken (`sas_caution`) a
-signal. `costs`: commission and slippage per trade, in basis points (1 bp = 0.01%). `risk`:
+`decision`: probability thresholds for BUY/SELL (`theta_buy`, `theta_sell`), the minimum gap
+between P(UP) and P(DOWN) (`delta`), the minimum expected return after costs (`rho_min`), the
+anomaly-score levels that block (`sas_veto`) or weaken (`sas_caution`) a signal, and the minimum
+risk/reward (`min_rr`). θ, δ and ρ_min were chosen on the validation split and are frozen
+([decision_engine.md](decision_engine.md#thresholds-chosen-on-validation-data-d35)). Change them
+only by rerunning `ml/training/select_thresholds.py`. `costs`: commission and slippage per side,
+in basis points (1 bp = 0.01%); crypto has its own slippage (`crypto_slippage_bps`). `risk`:
 stop and target distances in multiples of ATR (average true range), the fraction of equity
 risked per trade, and position and exposure caps.
 

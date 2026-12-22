@@ -284,3 +284,43 @@ calibration split; the lowest log loss wins, and ECE breaks near-ties (within 1e
 **Why:** log loss is the primary metric (D20) and rewards both sharpness and calibration.
 Isotonic regression has ~2,500 rows per class to fit on here and overfits (it was worst for
 both models).
+
+### D34. Expected return from class returns in volatility units
+
+**Choice:** μ_up, μ_down, μ_side are pooled over all assets, measured in units of σ20·√h (the
+labels' own volatility scale), and turned back into a return with the current σ_t·√h.
+**Alternatives:** μ per asset or per volatility bucket, in raw returns.
+**Why:** plan §14.2 allows either. A raw pooled μ would give a utility stock DOGE's expected
+moves. Per-asset μ would rest on a few hundred rows each. In volatility units the classes are
+stable across assets and periods (UP ≈ +1.25, DOWN ≈ −1.3 on both train and calib).
+
+### D35. How thresholds are chosen on the validation split
+
+**Choice:** the active model's recipe is refitted on the training split only. Its calibrator is
+fitted on 2019 (first half of val), and the 27 grid points are compared on 2020 (second half,
+purged and embargoed). The rule is the highest mean net 5-day return per BUY among points with
+≥ 50 BUYs. μ comes from the training split. The reliability gate is off during this
+measurement; the manipulation veto and abstention stay on. Plan defaults are kept if no point
+qualifies.
+**Alternatives:** use the final (train + val) model on validation; choose on the calibration
+split; maximize Sharpe.
+**Why:** the final model has seen the validation years (D26), so its validation signals would
+be in-sample. The calibration split already decides the calibration method and reliability.
+With the gate on, every signal is NO TRADE and nothing can be compared. A Sharpe on ~200
+overlapping trades from one year is no more stable than the mean, and it is harder to explain.
+
+### D36. The anomaly endpoints compute scores on demand and cache them
+
+**Choice:** the API fits the detector on the stored bars at the first anomaly request (~12 s on
+the full universe) and caches the scored table in the process, until the stored bars change.
+Alerts are one per episode, at its peak day.
+**Alternatives:** a batch job that writes `anomaly_alerts`.
+**Why:** single user, single process, and the score depends on every asset (the pooled
+reference and forests). Recomputing on change keeps the API and the stored data consistent
+without a scheduler. The `anomaly_alerts` table stays for alerts that must be kept (e.g.
+snapshots of a scan), later.
+
+### D37. Crypto slippage is a separate setting
+
+**Choice:** `costs.crypto_slippage_bps` (10) next to `slippage_bps` (5).
+**Why:** plan §14.2 gives crypto a higher slippage, and the config had a single value.

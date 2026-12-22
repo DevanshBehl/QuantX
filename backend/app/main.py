@@ -15,7 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import health
-from app.api.routers import assets, models
+from app.api.routers import anomalies, assets, data, market, models
 from app.core.config import get_config, get_settings
 from app.core.constants import API_PREFIX, APP_NAME, APP_VERSION
 from app.core.exceptions import QuantXError
@@ -89,6 +89,9 @@ def create_app() -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(assets.router, prefix=API_PREFIX)
     app.include_router(models.router, prefix=API_PREFIX)
+    app.include_router(data.router, prefix=API_PREFIX)
+    app.include_router(market.router, prefix=API_PREFIX)
+    app.include_router(anomalies.router, prefix=API_PREFIX)
     return app
 
 

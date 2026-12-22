@@ -11,6 +11,9 @@ usable:
 * `has_label`: the future is known (false for the last h bars of each asset),
 * `split`: train / val / calib / test, or purge / embargo.
 
+`close` and `quality_flags` ride along for the decision engine (entry price, data checks);
+they are not features.
+
 Training uses rows with both flags and a train split; live prediction uses the newest rows,
 which have features but no label yet.
 """
@@ -34,6 +37,7 @@ from app.features.market_features import (
 from app.features.splits import SPLITS, assign_splits
 
 ID_COLUMNS = ("symbol", "asset_type", "date")
+PRICE_COLUMNS = ("close", "quality_flags")  # for the decision engine, not features
 
 
 @dataclass
@@ -70,7 +74,13 @@ def build_dataset(data: SnapshotData, cfg: AppConfig) -> Dataset:
         part = pd.concat(
             [
                 pd.DataFrame(
-                    {"symbol": symbol, "asset_type": data.asset_type(symbol), "date": bars["date"]}
+                    {
+                        "symbol": symbol,
+                        "asset_type": data.asset_type(symbol),
+                        "date": bars["date"],
+                        "close": bars["close"],
+                        "quality_flags": bars.get("quality_flags", 0),
+                    }
                 ),
                 feats[list(FEATURE_COLUMNS)],
                 labels,

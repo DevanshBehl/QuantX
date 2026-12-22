@@ -1,0 +1,84 @@
+{
+  "model_recipe": {
+    "from_active_version": "logreg-20261222-9807d7a-sigmoid",
+    "model_type": "logreg",
+    "params": {
+      "C": 0.00031622776601683794
+    },
+    "calibration": "sigmoid",
+    "trained_on": "train"
+  },
+  "grid": {
+    "theta": [
+      0.45,
+      0.5,
+      0.55
+    ],
+    "delta": [
+      0.1,
+      0.15,
+      0.2
+    ],
+    "rho_min": [
+      0.002,
+      0.003,
+      0.005
+    ]
+  },
+  "grid_points": 27,
+  "min_buys": 50,
+  "rule": "highest mean net 5-day return per BUY among grid points with \u2265 50 BUY signals",
+  "chosen": {
+    "theta_buy": 0.45,
+    "theta_sell": 0.45,
+    "delta": 0.1,
+    "rho_min": 0.005
+  },
+  "defaults": {
+    "theta_buy": 0.5,
+    "theta_sell": 0.5,
+    "delta": 0.15,
+    "rho_min": 0.003
+  },
+  "class_returns": {
+    "train": {
+      "mu": {
+        "DOWN": -1.3328140342395876,
+        "SIDEWAYS": 0.024030641598720693,
+        "UP": 1.23598329001678
+      },
+      "rows": 51666,
+      "estimated_on": "train"
+    },
+    "calib": {
+      "mu": {
+        "DOWN": -1.2776906025945012,
+        "SIDEWAYS": 0.004531589954921559,
+        "UP": 1.2698113100291317
+      },
+      "rows": 10043,
+      "estimated_on": "calib"
+    }
+  },
+  "summary": {
+    "selection_rows": 6648,
+    "selection_period": [
+      "2020-01-09",
+      "2020-12-26"
+    ],
+    "calibration_period": [
+      "2019-01-08",
+      "2019-12-27"
+    ],
+    "abstain_share": 0.5843862815884476,
+    "max_prob_quantiles": {
+      "0.5": 0.5026782295965053,
+      "0.9": 0.7712402555612015,
+      "0.99": 0.959361964461533
+    },
+    "p_up_ge_0_5_share": 0.04542719614921781,
+    "p_down_ge_0_5_share": 0.003760529482551143,
+    "buy_every_day_mean_net": 0.003208208829333424
+  },
+  "snapshot_sha256": "db51056fb6bc87e1fc865e21b948603c7eeaab0aca42413b826cb84380104e49"
+}

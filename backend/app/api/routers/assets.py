@@ -53,3 +53,22 @@ def list_assets(
         )
         for a, first, last, bars in session.execute(query)
     ]
+
+
+def asset_out(session: Session, asset: Asset) -> AssetOut:
+    """AssetOut for one asset, with its stored date range."""
+    first, last, n = session.execute(
+        select(func.min(OhlcvBar.date), func.max(OhlcvBar.date), func.count()).where(
+            OhlcvBar.asset_id == asset.id
+        )
+    ).one()
+    return AssetOut(
+        symbol=asset.symbol,
+        name=asset.name,
+        asset_type=asset.asset_type,
+        exchange=asset.exchange,
+        currency=asset.currency,
+        first_date=first,
+        last_date=last,
+        bars=n or 0,
+    )

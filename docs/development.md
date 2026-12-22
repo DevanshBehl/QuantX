@@ -41,6 +41,7 @@ with.
 | Tune, fit and register the direction models | `backend/.venv/bin/python ml/training/tune_models.py` (~5 min; `--trials 5` for a quick run) |
 | Calibrate, judge reliability, register and activate | `backend/.venv/bin/python ml/training/calibrate_models.py` (~1 min; `--no-save` to only print) |
 | Evaluate the anomaly detector | `backend/.venv/bin/python ml/evaluation/detector_eval.py` (~1 min) |
+| Choose the decision thresholds on validation | `backend/.venv/bin/python ml/training/select_thresholds.py` (~15 s) |
 | Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
 | Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
 
@@ -69,6 +70,8 @@ with.
 | `test_tuning_registry.py` | Search ranges; every trial recorded; walk-forward folds stay in train + val; reproducible tuning; registry register / activate / load |
 | `test_calibration.py` | Calibrated probabilities sum to 1; isotonic monotone; calibration repairs an overconfident model; calibrator never sees its holdout; reliability rule and bootstrap bands; every abstention reason; feature ranges; coverage curve |
 | `test_scoring.py` | Tail mapping; SAS combination and missing-layer weights; category boundaries; episodes; injected pump ≥ 65 with its pattern; quiet series low; forests use only earlier years; alert payload names every fired rule |
+| `test_decision.py` | Decision truth table: every NO TRADE gate and its order, BUY / SELL, each HOLD reason, RSI guards, exact thresholds, moderate-risk sizing, crypto costs; expected return by hand; stops and sizing; random inputs never break the rules |
+| `test_api_market.py` | OHLCV ranges and limits; indicators with correct warm-up; data quality; adding an asset and ingest jobs with a fake provider (success, failure, 409); anomaly scores and alerts per asset; universe scan; 424 without enough history |
 | `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; unknown version → 404 envelope |
 
 Principles:

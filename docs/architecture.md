@@ -66,7 +66,11 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
 
 ## Request and error conventions
 
-- All endpoints live under `/api/v1`. Interactive documentation is at `/docs`.
+- All endpoints live under `/api/v1`. Interactive documentation is at `/docs`. Built so far:
+  `/health`, `/assets` (GET, POST), `/data/ingest`, `/jobs/{id}`, `/data/quality/{symbol}`,
+  `/market/{symbol}/ohlcv`, `/analysis/{symbol}/indicators`, `/anomalies/{symbol}`,
+  `/anomalies/scan`, `/models`, `/models/{version}`. Background work (ingestion) runs as a job:
+  a `jobs` row plus a FastAPI background task, polled at `/jobs/{id}`.
 - Errors always use one envelope, so the frontend handles them in one place:
 
   ```json
@@ -99,11 +103,13 @@ backend/app/
   data/          Module A: providers, normalization, cleaning, snapshots, snapshot loader
   features/      indicators, market_features (32 features), labels, splits, feature_pipeline
   database/      ORM models, engine/session, repositories (SQL)
-  services/      use cases: ingest_service.py
+  services/      use cases: ingest_service, jobs (background ingest), anomaly_service (cached scores), market_data
   api/           routers and response schemas
-  manipulation/  zscores (Layer 1), rules (Layer 2), isolation_forest (Layer 3), synthetic events
-  prediction/    models, training, tuning, artifacts, registry; calibration/metrics.py
-  decision/ risk/ backtesting/   (later modules)
+  manipulation/  zscores (Layer 1), rules (Layer 2), isolation_forest (Layer 3), scoring (SAS), explain, synthetic events
+  prediction/    models, training, tuning, artifacts, registry; calibration/ (metrics, calibrate, abstention)
+  decision/      engine (rules, reasons, explanations), expected_return, batch
+  risk/          levels (stops, targets, sizing); portfolio checks later
+  backtesting/   (later)
 frontend/src/    components, pages, hooks, services, theme
 config/          default.yaml: every tunable parameter
 scripts/         init_db.py, ingest.py, dev.sh, check.sh

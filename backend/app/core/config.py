@@ -123,6 +123,12 @@ class DecisionConfig(_Section):
 class CostsConfig(_Section):
     commission_bps: float = Field(ge=0)
     slippage_bps: float = Field(ge=0)
+    crypto_slippage_bps: float = Field(10, ge=0)  # plan §14.2: thinner books, wider spreads
+
+    def round_trip(self, asset_type: str) -> float:
+        """2 · (commission + slippage) as a fraction: the cost of opening and closing."""
+        slip = self.crypto_slippage_bps if asset_type == "crypto" else self.slippage_bps
+        return 2 * (self.commission_bps + slip) / 10_000
 
 
 class RiskConfig(_Section):

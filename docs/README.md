@@ -11,6 +11,7 @@ step with the code: when a module changes, its document changes in the same pull
 | [indicators.md](indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR: formulas, meaning, how they are verified |
 | [features.md](features.md) | The modelling dataset: every feature, how labels are defined and chosen, splits with purge and embargo |
 | [models.md](models.md) | Module C: the three direction models, how they are scored and tuned, saved models and the registry, results |
+| [decision_engine.md](decision_engine.md) | Module E: BUY / SELL / HOLD / NO TRADE rules, expected return, stops and sizing, thresholds chosen on validation |
 | [detector.md](detector.md) | Module B: z-scores, pattern rules, Isolation Forest, synthetic events, and what OHLCV-only detection cannot show |
 | [database.md](database.md) | Every table, what a row means, and the constraints that protect it |
 | [configuration.md](configuration.md) | Every setting in `config/default.yaml` and environment variables |
@@ -28,9 +29,9 @@ documents and the plan disagree, these documents describe what the code actually
 | A | Market data ingestion | **Built** (providers, cleaning, snapshots, storage, CLI) |
 | — | Features | **Built** (indicators, 32 features, labels, purged splits, pooled dataset) |
 | B | Manipulation & anomaly detection | **Built**: Layers 1–3, SAS, alerts, evaluation (O2 met at the HIGH threshold) |
-| C | Price direction prediction | **Built** (three models, walk-forward tuning, registry); calibration (D) next |
+| C | Price direction prediction | **Built** (three models, walk-forward tuning, registry) |
 | D | Probability calibration | **Built**: sigmoid calibration, reliability rule (models not yet reliable), abstention |
-| E | Trading decision engine | Planned (Week 8) |
-| F | Risk management | Planned (Week 9) |
+| E | Trading decision engine | **Built**: rules, reason codes, explanations, expected return, thresholds chosen on validation |
+| F | Risk management | Stops, targets and sizing built; portfolio checks in Week 9 |
 | G | Backtesting | Planned (Weeks 9–10) |
 | H | Dashboard | Shell built (layout, theme, 8 placeholder pages); pages from Week 9 |

@@ -42,17 +42,21 @@ detector:
   categories: [40, 65, 85]
 
 decision:
-  theta_buy: 0.50
-  theta_sell: 0.50
-  delta: 0.15
-  rho_min: 0.003
+  # θ, δ, ρ_min chosen on the validation split by ml/training/select_thresholds.py
+  # (27-point grid, report in ml/evaluation/thresholds.md) and frozen. Plan defaults were
+  # 0.50 / 0.50 / 0.15 / 0.003.
+  theta_buy: 0.45
+  theta_sell: 0.45
+  delta: 0.10
+  rho_min: 0.005
   sas_veto: 65
   sas_caution: 40
   min_rr: 1.5
 
 costs:
-  commission_bps: 10
-  slippage_bps: 5
+  commission_bps: 10       # per side
+  slippage_bps: 5          # per side, equities and ETFs
+  crypto_slippage_bps: 10  # per side, crypto
 
 risk:
   k_sl: 2.0

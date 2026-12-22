@@ -19,7 +19,8 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 | [Indicators](docs/indicators.md) | RSI, MACD, moving averages, Bollinger Bands, ATR |
 | [Features, labels, splits](docs/features.md) | The modelling dataset: 32 features, UP/DOWN/SIDEWAYS labels, leak-free splits |
 | [Direction models](docs/models.md) | Climatology, logistic regression and XGBoost: training, scoring, saved models, first results |
-| [Anomaly detector](docs/detector.md) | Layer 1 robust z-scores and what the detector can and cannot show |
+| [Anomaly detector](docs/detector.md) | The three layers, the 0–100 score, its evaluation, and what OHLCV-only detection cannot show |
+| [Decision engine](docs/decision_engine.md) | BUY / SELL / HOLD / NO TRADE, expected return, stops and sizing, chosen thresholds |
 | [Database](docs/database.md) | The tables and what they hold |
 | [Configuration](docs/configuration.md) | Every setting explained |
 | [Design decisions](docs/decisions.md) | What was chosen, what else was considered, and why |
@@ -37,7 +38,9 @@ The full specification is [`plan.md`](plan.md).
 | B · Anomaly detection | **Built**: Layers 1–3, the 0–100 Suspicious Activity Score, alerts with explanations, evaluated on injected events: recall 0.94 at 0.47 alerts per asset-year ([evaluation](docs/detector.md#evaluation-week-7)) |
 | H · Dashboard | Shell done (layout, theme, 8 placeholder pages) |
 | D · Calibration and abstention | **Built**: calibration on 2021–22, reliability rule, seven abstention reasons, coverage curve |
-| E–G · Decisions, risk, backtesting | Planned (Weeks 8–12) |
+| E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
+| API | Health, assets (list, add), ingest jobs, data quality, OHLCV, indicators, anomalies (per asset, scan), models (see `/docs`) |
+| F–G · Risk, backtesting | Stops and sizing built; portfolio risk and backtester planned (Weeks 9–10) |
 
 ## Requirements
 
@@ -91,7 +94,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
 | `scripts/` | `init_db.py`, `ingest.py`, `dev.sh`, `check.sh` |
-| `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation) |
+| `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation), `select_thresholds.py` (decision thresholds on validation) |
 | `tests/e2e/` | Cross-module end-to-end tests |
 | `docs/` | Project documentation (see above) |
 
