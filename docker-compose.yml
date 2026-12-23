@@ -1,0 +1,60 @@
+# QUANTX: the complete project in containers.
+#
+#   docker compose --profile setup run --rm setup   # first time: database, data download, training (~10 min)
+#   docker compose up -d --build                    # dashboard http://localhost:8080 · API http://localhost:8000/docs
+#
+# Data, trained models and snapshots live in the repository folders below (bind mounts), so they
+# survive rebuilds and are shared with a local (non-Docker) setup. See README "Run with Docker".
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  image: quantx-backend
+  environment:
+    QUANTX_LOG_LEVEL: ${QUANTX_LOG_LEVEL:-INFO}
+  volumes:
+    - ./data:/quantx/data                         # SQLite database
+    - ./ml/artifacts:/quantx/ml/artifacts         # trained models and their metadata
+    - ./ml/datasets:/quantx/ml/datasets           # hashed raw-data snapshots
+    - ./ml/evaluation:/quantx/ml/evaluation       # generated evaluation reports
+    - ./config:/quantx/config:ro                  # every tunable parameter
+
+services:
+  backend:
+    <<: *backend
+    container_name: quantx-backend
+    ports:
+      - "${QUANTX_API_PORT:-8000}:8000"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    image: quantx-frontend
+    container_name: quantx-frontend
+    ports:
+      - "${QUANTX_WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # One-off: create the database, download data, train, calibrate, choose thresholds and run the
+  # walk-forward predictions (scripts/bootstrap.sh). Add --offline to replay a local snapshot.
+  setup:
+    <<: *backend
+    profiles: ["setup"]
+    working_dir: /quantx
+    entrypoint: ["scripts/bootstrap.sh"]
+    command: []
+    environment:
+      QUANTX_LOG_LEVEL: ${QUANTX_LOG_LEVEL:-INFO}
+      QUANTX_PYTHON: python

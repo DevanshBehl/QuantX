@@ -30,6 +30,7 @@ with.
 | Task | Command |
 |---|---|
 | Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173 (landing page; workspaces under /app; API on :8000, docs at :8000/docs) |
+| Run everything in Docker | `docker compose --profile setup run --rm setup` (first time), then `docker compose up -d --build` → http://localhost:8080 (README "Quick start with Docker") |
 | Every check before a PR | `scripts/check.sh` |
 | Backend tests | `cd backend && .venv/bin/python -m pytest` |
 | One test file, verbose | `.venv/bin/python -m pytest tests/test_data_cleaning.py -v` |

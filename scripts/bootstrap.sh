@@ -16,8 +16,9 @@
 # The locked test split is not read (that is ml/evaluation/evaluate_final.py, once).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-PY="$ROOT/backend/.venv/bin/python"
-[ -x "$PY" ] || { echo "No backend virtualenv: follow README 'Setup' first."; exit 2; }
+# QUANTX_PYTHON overrides the interpreter (the Docker setup service uses the image's python)
+PY="${QUANTX_PYTHON:-$ROOT/backend/.venv/bin/python}"
+command -v "$PY" >/dev/null || { echo "No backend virtualenv: follow README 'Setup' first."; exit 2; }
 cd "$ROOT"
 
 start=$(date +%s)

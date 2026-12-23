@@ -50,34 +50,129 @@ The full specification is [`plan.md`](plan.md).
 | Testing and reproducibility | Unit and API tests (coverage gate: core ≥ 80%), an E2E pipeline test, real-browser E2E checks of every workspace (`scripts/e2e.sh`), and `scripts/reproduce.py`, which rebuilds the active models bit for bit from their snapshot |
 | G · Backtesting | **Built**: event-driven engine, walk-forward predictions, bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, backtest API. As designed the system makes no trades (no fold is reliable); over 6.5 out-of-sample years (2016 to mid-2022) the gate-off research variant loses 10.1% vs +632% buy-and-hold; on the locked test period (2022-07 to 2026-12) it returns +0.1% vs +94% ([final report](docs/final_report/final_report.md)) |
 
-## Requirements
+## Quick start with Docker
 
+The fastest way to run the whole project. All it needs is [Docker](https://docs.docker.com/get-docker/)
+with Compose v2: no Python or Node on the host.
+
+```bash
+git clone <repository-url> quantx && cd quantx
+
+# 1. First time only: create the database, download the data and train the models (~6–10 min)
+docker compose --profile setup run --rm setup
+
+# 2. Start the API and the dashboard
+docker compose up -d --build
+```
+
+| What | Where |
+|---|---|
+| Landing page | http://localhost:8080 |
+| Research workspaces | http://localhost:8080/app |
+| API docs (Swagger) | http://localhost:8000/docs |
+| Health check | http://localhost:8000/api/v1/health |
+
+The containers:
+
+| Service | What it runs |
+|---|---|
+| `backend` | FastAPI on port 8000, from `docker/backend.Dockerfile` (Python 3.12, dependencies held to the versions in `backend/requirements.lock`) |
+| `frontend` | The production build of the dashboard, served by nginx on port 8080. nginx also forwards `/api` to the backend (`docker/nginx.conf`) |
+| `setup` | A one-off job, not a server: `scripts/bootstrap.sh`, the full setup and training pipeline described below. It runs only when called with `--profile setup` |
+
+The database (`data/`), trained models (`ml/artifacts/`), data snapshots (`ml/datasets/`) and
+evaluation reports (`ml/evaluation/`) are **mounted from the repository folders**. They survive
+rebuilds and are shared with a local installation. `config/` is mounted read-only, so edits to
+`config/default.yaml` take effect on the next restart.
+
+Everyday Docker commands:
+
+```bash
+docker compose ps                                     # status
+docker compose logs -f backend                        # API logs
+docker compose down                                   # stop (data and models are kept)
+docker compose --profile setup run --rm setup --offline   # retrain from the newest local snapshot, no download
+docker compose run --rm backend python ../scripts/ingest.py   # refresh market data
+docker compose run --rm backend python ../ml/training/tune_models.py --trials 5   # any single training step
+QUANTX_API_PORT=8001 QUANTX_WEB_PORT=8081 docker compose up -d   # other host ports
+```
+
+Notes:
+- **Re-running setup on an existing installation registers and activates new model versions** in
+  the same database. Back up `data/` and `ml/artifacts/` first if you want to keep the current ones.
+- Model versions trained in Docker end in `-nogit` instead of a commit hash, because `.git` is
+  not copied into the image.
+- On Linux, files the containers write into the mounted folders are owned by root.
+
+## Installation (local, without Docker)
+
+Requirements:
 - Python 3.11+ (developed on 3.12) and [uv](https://docs.astral.sh/uv/) (or plain `pip`)
 - Node 20+
 - macOS only: `brew install libomp` (the OpenMP runtime XGBoost needs)
-
-## Setup
+- About 1 GB of disk for the environments, data and models
 
 ```bash
-# Backend
+git clone <repository-url> quantx && cd quantx
+
+# Backend: a virtualenv in backend/.venv (every script expects it there)
 cd backend
 uv venv --python 3.12 .venv
-uv pip install --python .venv -e '.[dev]'      # notebooks too: '.[dev,research]'
-# exact versions the results were produced with (optional):
-# uv pip install --python .venv -r requirements.lock
+uv pip install --python .venv -e '.[dev]'      # add the notebooks with '.[dev,research]'
+# or the exact versions every result was produced with:
+# uv pip install --python .venv -r requirements.lock && uv pip install --python .venv --no-deps -e .
 cd ..
 
 # Frontend
 cd frontend && npm install && cd ..
 
-# Data, models and walk-forward predictions in one go (~6 min; --offline replays a local snapshot)
-scripts/bootstrap.sh
+# Optional: settings (defaults work as they are; no secrets are needed)
+cp .env.example backend/.env
 ```
 
-`scripts/bootstrap.sh` runs the six steps in order (database, download, tuning, calibration,
-thresholds, walk-forward); each is also a command of its own ([development guide](docs/development.md)).
+Without uv: `python3.12 -m venv backend/.venv && backend/.venv/bin/pip install -e 'backend[dev]'`.
 
-## Run
+## Setup and training
+
+One command takes a fresh clone to a working research environment (~6 min on a laptop):
+
+```bash
+scripts/bootstrap.sh            # downloads the data from Yahoo Finance
+scripts/bootstrap.sh --offline  # or: replays the newest snapshot in ml/datasets/snapshots/ (no network)
+```
+
+It runs these six steps in order. Each is also a command of its own (run from the repository root,
+with `PY=backend/.venv/bin/python`):
+
+| # | Step | Command | What it does | Time |
+|---|---|---|---|---|
+| 1 | Database | `$PY scripts/init_db.py` | Creates the SQLite database `data/quantx.db` and its tables | 1 s |
+| 2 | Market data | `$PY scripts/ingest.py` | Downloads daily OHLCV for the 26 assets in `config/default.yaml` (2010 → today), cleans and validates every bar, stores them and writes a hashed snapshot to `ml/datasets/snapshots/<date>/` | 2–5 min |
+| 3 | Model training | `$PY ml/training/tune_models.py` | Builds the 32 features and the UP / SIDEWAYS / DOWN labels from the snapshot, tunes logistic regression and XGBoost with walk-forward cross-validation on the training years, fits the final models and registers them with their snapshot hash | ~5 min |
+| 4 | Calibration | `$PY ml/training/calibrate_models.py` | Calibrates each model on the 2021–22 holdout (sigmoid / isotonic), applies the reliability rule and activates the best model | ~1 min |
+| 5 | Decision thresholds | `$PY ml/training/select_thresholds.py` | Reports the BUY / SELL thresholds chosen on validation data | ~15 s |
+| 6 | Walk-forward predictions | `$PY ml/training/walk_forward.py` | Refits a model for every year from 2016, each trained only on earlier years. These out-of-sample forecasts drive the backtests and the forecast history | ~20 s |
+
+Useful options:
+- `ingest.py --symbols SPY AAPL --start 2015-01-01`: some assets or dates only. With
+  `--provider csv --csv-dir <folder>` it reads local CSV files instead of downloading.
+- `tune_models.py --trials 5`: a quick training run. `--no-save` prints results without registering.
+- `calibrate_models.py --no-save`: shows calibration and reliability without activating anything.
+- `ml/training/train_baselines.py`: the untuned first fit, for comparison.
+
+Evaluation and reproducibility:
+- `$PY ml/evaluation/detector_eval.py`: evaluates the anomaly detector on injected events.
+- `$PY ml/evaluation/backtest_report.py`: backtests the development period.
+- `$PY scripts/reproduce.py`: rebuilds the active model from its snapshot and checks it is identical.
+- `ml/evaluation/evaluate_final.py` runs the **locked test-split evaluation**. Without `--confirm`
+  it is a dry run. The real run happens once and has already been done (2026-12-23); the script
+  refuses a second run.
+
+Training never reads the locked test split (July 2022 onwards). The data, splits and models are
+described in [features](docs/features.md), [models](docs/models.md) and
+[decision engine](docs/decision_engine.md).
+
+## Run (local)
 
 ```bash
 scripts/dev.sh        # backend on http://localhost:8000, landing page on http://localhost:5173, workspaces under /app
@@ -87,8 +182,7 @@ scripts/dev.sh        # backend on http://localhost:8000, landing page on http:/
 - Health: http://localhost:8000/api/v1/health
 
 Refresh market data at any time with `scripts/ingest.py`. Only finished trading sessions are
-stored, so running it during US market hours stores data up to the previous close. See
-`--help` for single symbols, date ranges and offline CSV sources.
+stored, so running it during US market hours stores data up to the previous close.
 
 ## Check
 
@@ -107,6 +201,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `frontend/` | React + TypeScript + Tailwind dashboard (Module H) |
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
+| `docker-compose.yml`, `docker/` | The containerised setup: backend and frontend images, nginx config |
 | `scripts/` | `bootstrap.sh` (fresh clone → ready), `init_db.py`, `ingest.py`, `dev.sh`, `check.sh`, `e2e.sh` (real-browser checks), `reproduce.py`, `benchmark.py`, `export_openapi.py` |
 | `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation), `select_thresholds.py` (decision thresholds on validation) |
 | `frontend/e2e/` | Real-browser end-to-end checks (run by `scripts/e2e.sh`) |

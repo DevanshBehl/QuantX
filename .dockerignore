@@ -1,0 +1,20 @@
+# Keep the build context small: data, models and snapshots are mounted at run time, not baked in.
+.git
+**/.DS_Store
+**/__pycache__
+**/*.pyc
+**/.venv
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/*.egg-info
+**/node_modules
+frontend/dist
+frontend/e2e/artifacts
+data
+ml/artifacts
+ml/datasets
+ml/notebooks
+docs
+report.pdf
+.env
