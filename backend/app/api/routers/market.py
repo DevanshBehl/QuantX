@@ -13,6 +13,7 @@ from app.api.schemas.market import Bar, IndicatorsOut, OhlcvOut
 from app.core.exceptions import InvalidParameter
 from app.database.session import get_session
 from app.features.indicators import compute_indicators
+from app.risk.measures import drawdown, rolling_vol
 from app.services.market_data import asset_bars, check_range, in_range, per_segment
 
 router = APIRouter(tags=["market"])
@@ -25,8 +26,11 @@ INDICATOR_GROUPS = {
     "sma": ("sma_20", "sma_50"),
     "bb": ("bb_upper", "bb_mid", "bb_lower"),
     "atr": ("atr_14",),
+    # risk views (opt-in): annualized volatility and drawdown from the running high
+    "hv": ("hv_20", "hv_60"),
+    "drawdown": ("drawdown",),
 }
-DEFAULT_INDICATORS = ",".join(INDICATOR_GROUPS)
+DEFAULT_INDICATORS = "rsi,macd,ema,sma,bb,atr"
 
 
 def _clean(v: float) -> float | None:
@@ -78,6 +82,10 @@ def indicators(
         )
     asset, bars = asset_bars(session, symbol)
     values = per_segment(bars, compute_indicators)
+    kind = asset.asset_type
+    values["hv_20"] = per_segment(bars, lambda b: rolling_vol(b["close"], 20, kind).to_frame())
+    values["hv_60"] = per_segment(bars, lambda b: rolling_vol(b["close"], 60, kind).to_frame())
+    values["drawdown"] = drawdown(bars["close"].to_numpy())  # over all stored history
     frame = in_range(bars[["date"]].join(values), start, end)
     series: dict[str, list[object]] = {"date": [d.date() for d in frame["date"]]}
     for group in wanted:

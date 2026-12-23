@@ -33,7 +33,7 @@ export function Badge({ tone, icon, title, children }: { tone: Tone; icon?: Icon
 
 export type Status =
   | 'RELIABLE' | 'UNRELIABLE' | 'STALE DATA' | 'INSUFFICIENT HISTORY'
-  | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'QUEUED' | 'NO TRADE' | 'ABSTAINED' | 'IN-SAMPLE'
+  | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'QUEUED' | 'NO TRADE' | 'ABSTAINED' | 'IN-SAMPLE' | 'TEST PERIOD'
 
 const STATUS: Record<Status, { tone: Tone; icon: IconName }> = {
   RELIABLE: { tone: 'positive', icon: 'check' },
@@ -47,6 +47,7 @@ const STATUS: Record<Status, { tone: Tone; icon: IconName }> = {
   'NO TRADE': { tone: 'neutral', icon: 'pause' },
   ABSTAINED: { tone: 'neutral', icon: 'pause' },
   'IN-SAMPLE': { tone: 'warning', icon: 'info' },
+  'TEST PERIOD': { tone: 'warning', icon: 'alert' },
 }
 
 export function StatusBadge({ status, title }: { status: Status; title?: string }) {

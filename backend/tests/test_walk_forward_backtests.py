@@ -218,6 +218,7 @@ def test_backtest_api(api: TestClient) -> None:
     res = api.get(f"/api/v1/backtests/{ids['run_id']}").json()
     assert res["status"] == "done" and res["meta"]["data_nature"] == "simulated"
     assert res["metrics"]["n_trades"] > 0 and res["includes_test_period"] is False
+    assert res["metrics"]["walk_forward_run"] and "recipe" in res["metrics"]
     curve = res["equity_curve"]
     assert curve[0]["date"] >= "2019-01-02" and all(p["drawdown"] <= 0 for p in curve)
     trades = api.get(f"/api/v1/backtests/{ids['run_id']}/trades?page_size=2").json()

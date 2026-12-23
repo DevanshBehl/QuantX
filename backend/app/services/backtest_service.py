@@ -71,6 +71,7 @@ class Outcome:
     signal_counts: dict[str, int]
     stats: dict[str, Any] = field(default_factory=dict)
     wf_run: str | None = None
+    provenance: dict[str, Any] = field(default_factory=dict)
 
 
 def signals_from_predictions(
@@ -152,6 +153,11 @@ def run_backtest(
         signals,
         decision_counts_frame(signals),
         wf_run=wf_meta.get("run"),
+        provenance={  # what produced these signals (design.md §6.8: model version, data snapshot)
+            "model_version": wf_meta.get("recipe_from"),
+            "data_snapshot_sha256": wf_meta.get("data_snapshot_sha256"),
+            "recipe": wf_meta.get("recipe"),
+        },
     )
     if extras:
         outcome.stats = statistics(result, metrics, signals, p, spec, simulate)
@@ -264,6 +270,7 @@ def save(session: Session, run_row: BacktestRun, o: Outcome) -> BacktestRun:
             "signal_counts": o.signal_counts,
             "skipped_orders": o.result.orders["reason"].value_counts().to_dict(),
             "walk_forward_run": o.wf_run,
+            **o.provenance,
         }
     )
     run_row.benchmark_metrics = _clean(o.benchmark_metrics)

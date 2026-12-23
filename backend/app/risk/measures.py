@@ -24,6 +24,13 @@ def historical_vol(close: pd.Series, n: int, asset_type: str = "equity") -> floa
     return float(r.std(ddof=1) * math.sqrt(periods_per_year(asset_type)))
 
 
+def rolling_vol(close: pd.Series, n: int, asset_type: str = "equity") -> pd.Series:
+    """historical_vol at every bar: σ_n over the n log returns ending there (NaN in the warm-up).
+    The value on the last bar equals historical_vol(close, n, asset_type)."""
+    r = np.log(close.astype("float64")).diff()
+    return r.rolling(n, min_periods=n).std(ddof=1) * math.sqrt(periods_per_year(asset_type))
+
+
 def drawdown(equity: pd.Series | np.ndarray) -> np.ndarray:
     """DD_t = equity_t / max_{s≤t} equity_s − 1 (0 at a new high, negative below it)."""
     e = np.asarray(equity, dtype="float64")

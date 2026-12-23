@@ -29,7 +29,7 @@ with.
 
 | Task | Command |
 |---|---|
-| Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173/app (API on :8000, docs at :8000/docs) |
+| Run backend + dashboard | `scripts/dev.sh` → http://localhost:5173 (landing page; workspaces under /app; API on :8000, docs at :8000/docs) |
 | Every check before a PR | `scripts/check.sh` |
 | Backend tests | `cd backend && .venv/bin/python -m pytest` |
 | One test file, verbose | `.venv/bin/python -m pytest tests/test_data_cleaning.py -v` |
@@ -81,7 +81,7 @@ with.
 | `test_api_trading.py` | Predictions (sum to 1, abstention, in-sample flag, horizon mismatch, no active model → 503); signals (unreliable model → NO TRADE, scanner counts, threshold overrides); risk levels and sizing bounds; portfolio exposure, cash, breaches, validation; overview with and without an active model |
 | `test_walk_forward_backtests.py` | Walk-forward folds use only earlier data and sum to 1; unreliable folds abstain; run files round trip; Sharpe CI contains the estimate, Lo SE by hand, deflated Sharpe falls with more trials; random signals keep BUY counts; the reliability gate stops trading; backtest API (202 → job done, results, paged trades, 404, validation, failure message); prediction history |
 | `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; evaluation from the artifact (reliability verdict and misses, holdout periods, confusion matrix, curves; uncalibrated version → empty sections); unknown version → 404 envelope |
-| Frontend `src/test/` | App shell (8 workspaces in design order, collapsible navigation, breadcrumb, not-found, disclaimer, offline state); Scanner (filters and chips, sorting with missing values last, errors); Asset Research; Surveillance (evidence, rules fired, no “manipulation” claims, empty state); Predictive Research (abstention reasons, reliability rule checks); Decision Intelligence (NO TRADE rationale, BUY conditions, no execution controls); formatters; API client |
+| Frontend `src/test/` | Landing page (CTAs, sections, illustrative label, limitation note, mobile menu); App shell (8 workspaces in design order, collapsible navigation, breadcrumb, not-found, disclaimer, offline state); Overview (KPIs, model health, no-backtest state); Risk (sizing request with parameters, simulated portfolio body and limit breaches); Backtesting (form validation and test-period warning, starting a run, no-trade run with provenance, failed run); Scanner (filters and chips, sorting with missing values last, errors); Asset Research; Surveillance (evidence, rules fired, no “manipulation” claims, empty state); Predictive Research (abstention reasons, reliability rule checks); Decision Intelligence (NO TRADE rationale, BUY conditions, no execution controls); formatters; API client |
 
 Principles:
 

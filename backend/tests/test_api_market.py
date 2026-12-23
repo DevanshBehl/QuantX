@@ -17,6 +17,7 @@ from app.database.models import Job
 from app.database.repositories.market import add_quality_report, replace_bars, upsert_asset
 from app.database.session import get_sessionmaker
 from app.manipulation.synthetic import PumpDump, inject
+from app.risk.measures import historical_vol
 from app.services.anomaly_service import clear_cache
 from tests.helpers import make_bars
 
@@ -230,3 +231,18 @@ def test_anomalies_need_history(client: TestClient) -> None:
     r = client.get("/api/v1/anomalies/AAA")
     assert r.status_code == 424 and r.json()["error"]["code"] == "INSUFFICIENT_DATA"
     clear_cache()
+
+
+def test_risk_series(client: TestClient) -> None:
+    """hv and drawdown are opt-in groups; their last values match the risk module's."""
+    bars = make_bars(120, start="2024-01-01")
+    store("AAA", bars)
+    body = client.get("/api/v1/analysis/AAA/indicators?indicators=hv,drawdown").json()["series"]
+    assert set(body) == {"date", "hv_20", "hv_60", "drawdown"}
+    assert body["hv_20"][19] is None and body["hv_20"][20] is not None  # 20 returns need 21 bars
+    assert body["hv_60"][-1] == pytest.approx(historical_vol(bars["close"], 60), rel=1e-9)
+    closes = bars["close"].to_numpy()
+    assert body["drawdown"][-1] == pytest.approx(closes[-1] / closes.max() - 1, rel=1e-9)
+    assert all(d <= 0 for d in body["drawdown"])
+    default = client.get("/api/v1/analysis/AAA/indicators").json()["series"]
+    assert "hv_20" not in default and "drawdown" not in default  # default output unchanged

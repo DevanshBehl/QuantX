@@ -14,7 +14,8 @@ import { colors, fonts } from '../theme/tokens'
 export interface Bar { date: string; open: number; high: number; low: number; close: number; volume: number }
 export type Series = Record<string, (number | null)[]>
 export type Overlay = 'sma' | 'ema' | 'bb'
-export interface Marker { date: string; label: string; severe: boolean }
+/** Alert arrows sit above the bar; trade entries below (up arrow) and exits above (down arrow). */
+export interface Marker { date: string; label: string; severe?: boolean; kind?: 'alert' | 'entry' | 'exit' }
 
 const OVERLAYS: Record<Overlay, { key: string; color: string; dashed?: boolean }[]> = {
   sma: [{ key: 'sma_20', color: '#60A5FA' }, { key: 'sma_50', color: '#A78BFA' }],
@@ -73,10 +74,14 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
     })
     candles.setData(bars.map((b) => ({ time: b.date as Time, open: b.open, high: b.high, low: b.low, close: b.close })))
     if (markers.length) {
-      createSeriesMarkers(candles, markers.map((m) => ({
-        time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const,
-        color: m.severe ? colors.negative : colors.warning, text: m.label,
-      })))
+      const sorted = [...markers].sort((a, b) => a.date.localeCompare(b.date)) // the library needs time order
+      createSeriesMarkers(candles, sorted.map((m) =>
+        m.kind === 'entry'
+          ? { time: m.date as Time, position: 'belowBar' as const, shape: 'arrowUp' as const, color: colors.info, text: m.label }
+          : m.kind === 'exit'
+            ? { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: colors.neutral, text: m.label }
+            : { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: m.severe ? colors.negative : colors.warning, text: m.label },
+      ))
     }
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' } })
     chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } })

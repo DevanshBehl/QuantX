@@ -55,8 +55,12 @@ const EVALUATION = {
 
 /** Fetch stub: the longest route key contained in the URL answers; anything else is offline. */
 function renderAt(path: string, routes: Record<string, unknown>) {
-  vi.stubGlobal('fetch', vi.fn((url: string) => {
-    const key = Object.keys(routes).filter((k) => url.includes(k)).sort((a, b) => b.length - a.length)[0]
+  vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+    // keys match a URL substring; a "POST " prefix matches only POST requests
+    const method = init?.method ?? 'GET'
+    const key = Object.keys(routes)
+      .filter((k) => (k.startsWith('POST ') ? method === 'POST' && url.includes(k.slice(5)) : method === 'GET' && url.includes(k)))
+      .sort((a, b) => b.length - a.length)[0]
     return key
       ? Promise.resolve(new Response(JSON.stringify(routes[key]), { status: 200, headers: { 'Content-Type': 'application/json' } }))
       : Promise.reject(new TypeError('offline'))
@@ -207,6 +211,105 @@ describe('Decision Intelligence thresholds', () => {
   it('draws the entry / stop / target ladder', async () => {
     renderAt('/app/decisions/SPY', { '/signals': SIGNALS, '/signals/SPY': signal('SPY', 'NO_TRADE', 0.4, 0.01, 10) })
     expect(await screen.findByRole('img', { name: 'Target 107.50, entry 100.00, stop 95.00' })).toBeInTheDocument()
+  })
+})
+
+const OVERVIEW = {
+  meta, universe_size: 26, data_as_of: '2026-12-17', signal_counts: { BUY: 0, SELL: 0, HOLD: 0, NO_TRADE: 26 },
+  top_alerts: [ALERT], alert_days: 30, latest_backtest: null, notes: [],
+  model_summary: { version: 'logreg-test', model_type: 'logreg', calibration_method: 'sigmoid', horizon: 5, is_reliable: false,
+    metrics_split: 'calib', metrics: { ece: 0.0635, log_loss_skill: 0.0111 } },
+}
+
+describe('Overview', () => {
+  it('summarizes coverage, decisions, model health and says when there is no backtest', async () => {
+    renderAt('/app', { '/overview': OVERVIEW, '/signals': SIGNALS, '/anomalies/scan': { meta, ...DETECTOR, min_category: 'MODERATE', lookback_days: 30, alerts: [ALERT] } })
+    expect(await screen.findByText('No completed run yet')).toBeInTheDocument()
+    expect(screen.getByText('Assets covered').closest('div')?.parentElement).toHaveTextContent('26')
+    expect(screen.getByText(/failed the reliability rule, so every decision is NO TRADE/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'AMC' })).toHaveAttribute('href', '/app/surveillance/AMC')
+    expect(screen.getByRole('link', { name: 'Run a backtest' })).toHaveAttribute('href', '/app/backtesting')
+    expect(await screen.findByText(/of 3 assets rose over the last five trading days/)).toBeInTheDocument()
+  })
+})
+
+const RISK = {
+  symbol: 'SPY', as_of: '2026-12-17', atr: 13.6, hv_20: 0.3, hv_60: 0.22, entry_ref: 719.14, stop_loss: 691.84, take_profit: 760.09,
+  risk_reward: 1.5, shares: 27, position_value: 19416.78, position_pct: 0.194, risk_amount: 737.07, max_drawdown_hist: -0.337,
+  note: 'Stops can gap through.', meta,
+}
+
+describe('Risk & Exposure', () => {
+  it('recalculates sizing with the entered parameters', async () => {
+    renderAt('/app/risk/SPY', { '/assets': ASSETS, '/risk/SPY': RISK, '/indicators': { meta, symbol: 'SPY', series: { date: ['2026-12-16', '2026-12-17'], hv_20: [0.29, 0.3], hv_60: [0.22, 0.22], atr_14: [13, 13.6], drawdown: [-0.08, -0.077] } } })
+    expect(await screen.findByText('$737')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText(/Risk per trade/), { target: { value: '2' } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Sizing inputs' })) // jsdom does not submit on button click
+    const urls = () => (fetch as unknown as { mock: { calls: [string][] } }).mock.calls.map((c) => c[0])
+    await vi.waitFor(() => expect(urls().some((u) => u.includes('/risk/SPY') && u.includes('risk_per_trade=0.02'))).toBe(true))
+    expect(await screen.findByText(/Now -7.7%/)).toBeInTheDocument()
+  })
+
+  it('evaluates a simulated portfolio and lists limit breaches', async () => {
+    renderAt('/app/risk/SPY', {
+      '/assets': ASSETS, '/risk/SPY': RISK, '/indicators': { meta, symbol: 'SPY', series: { date: [] } },
+      'POST /risk/portfolio': { exposure_by_asset: [{ symbol: 'SPY', weight: 0.72, unrealized_pnl: 11914 }], gross_exposure: 0.72, market_value: 71914,
+        cash: 28086, cash_pct: 0.28, open_risk: 14643, portfolio_vol: 0.2, current_drawdown: -0.05, max_drawdown_1y: -0.2,
+        limit_breaches: [{ limit: 'MAX_POSITION', symbol: 'SPY', value: 0.72, max: 0.2 }], meta },
+    })
+    fireEvent.click(await screen.findByRole('button', { name: 'Add position' }))
+    await within(screen.getByLabelText('Asset 1')).findByRole('option', { name: 'SPY' }) // asset list loaded
+    fireEvent.change(screen.getByLabelText('Asset 1'), { target: { value: 'SPY' } })
+    fireEvent.change(screen.getByLabelText('Quantity 1'), { target: { value: '100' } })
+    fireEvent.change(screen.getByLabelText('Entry price 1'), { target: { value: '600' } })
+    fireEvent.submit(screen.getByRole('form', { name: 'Simulated positions' }))
+    expect(await screen.findByText(/Position above the per-asset limit/)).toBeInTheDocument()
+    const call = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.find((c) => c[1]?.method === 'POST')!
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ equity: 100000, positions: [{ symbol: 'SPY', quantity: 100, entry_price: 600 }] })
+  })
+})
+
+const RUN = {
+  run_id: 7, name: 'SPY 2016–2022', status: 'done', includes_test_period: false, error: null, meta,
+  config: { symbols: ['SPY'], start: '2016-01-01', end: '2022-06-30', initial_capital: 100000, commission_bps: 10, slippage_bps: 5,
+    risk_per_trade: 0.01, k_sl: 2, k_tp: 3, reliability_gate: true, benchmark: 'buy_and_hold' },
+  metrics: { total_return: 0, sharpe: null, max_drawdown: 0, n_trades: 0, signal_counts: { BUY: 0, SELL: 0, HOLD: 0, NO_TRADE: 1600 },
+    cost_sensitivity: [], walk_forward_run: 'wf-test', model_version: 'logreg-test', data_snapshot_sha256: 'db51056fabcdef', n_trials: 28 },
+  benchmark_metrics: { total_return: 1.1, max_drawdown: -0.34, sharpe: 0.71 },
+  equity_curve: [{ date: '2016-01-04', equity: 100000, benchmark_equity: 100000, drawdown: 0, exposure: 0 }],
+}
+
+describe('Backtesting', () => {
+  it('validates the form and starts a run', async () => {
+    renderAt('/app/backtesting', { '/assets': ASSETS, '/backtests': [], 'POST /backtests': { run_id: 7, job_id: 3 }, '/backtests/7': RUN })
+    const form = await screen.findByRole('form', { name: 'New backtest' })
+    fireEvent.change(within(form).getByLabelText('End'), { target: { value: '2016-06-01' } })
+    expect(within(form).getByText(/at least one year/)).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Run backtest' })).toBeDisabled()
+    fireEvent.change(within(form).getByLabelText('End'), { target: { value: '2024-12-31' } })
+    expect(within(form).getByText(/into the locked test period/)).toBeInTheDocument()
+    fireEvent.change(within(form).getByLabelText('End'), { target: { value: '2022-06-30' } })
+    expect(within(form).getByRole('button', { name: 'Run backtest' })).toBeEnabled()
+    fireEvent.submit(form)
+    expect(await screen.findByText('SPY 2016–2022')).toBeInTheDocument() // navigated to the run
+    const post = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.find((c) => c[1]?.method === 'POST')!
+    const body = JSON.parse(String(post[1]!.body))
+    expect(body).toMatchObject({ start: '2016-01-01', end: '2022-06-30', reliability_gate: true, allow_short: false })
+  })
+
+  it('reports a no-trade run plainly, with provenance', async () => {
+    renderAt('/app/backtesting/7', { '/backtests': [], '/backtests/7': RUN, '/backtests/7/trades': { run_id: 7, page: 1, page_size: 25, total: 0, trades: [] } })
+    expect(await screen.findByText(/No trades: all 1600 decisions were NO TRADE/)).toBeInTheDocument()
+    expect(screen.getByText('COMPLETED')).toBeInTheDocument()
+    expect(screen.getByText('db51056f')).toBeInTheDocument()
+    expect(screen.getByText(/Reliability gate on/)).toBeInTheDocument()
+    expect(screen.getByText(/No random baseline/)).toBeInTheDocument()
+  })
+
+  it('shows why a run failed', async () => {
+    renderAt('/app/backtesting/8', { '/backtests': [], '/backtests/8': { ...RUN, run_id: 8, status: 'failed', error: 'No walk-forward predictions for these symbols and dates.' } })
+    expect(await screen.findByText('The run failed')).toBeInTheDocument()
+    expect(screen.getByText(/No walk-forward predictions/)).toBeInTheDocument()
   })
 })
 

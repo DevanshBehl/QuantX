@@ -22,14 +22,15 @@ function renderAt(path: string) {
 }
 
 describe('App shell', () => {
-  it('links to all 8 workspaces in the design order', () => {
-    renderAt('/')
+  it('links to all 8 workspaces in the design order', async () => {
+    renderAt('/app')
     expect(PAGES).toHaveLength(8)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const names = PAGES.map((p) => p.title)
     expect(names).toEqual(['Overview', 'Market Scanner', 'Asset Research', 'Market Surveillance',
       'Predictive Research', 'Decision Intelligence', 'Risk & Exposure', 'Backtesting'])
     for (const p of PAGES) expect(within(nav).getByRole('link', { name: p.title })).toHaveAttribute('href', p.path)
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
   })
 
   it('always shows the disclaimer', () => {
@@ -49,12 +50,35 @@ describe('App shell', () => {
     renderAt('/app/risk')
     expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Risk & Exposure')).toBeInTheDocument()
     renderAt('/nope')
-    expect(screen.getByText(/Page not found/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Page not found/)[0]).toBeInTheDocument()
   })
 
   it('shows offline status when the backend is unreachable', async () => {
-    renderAt('/')
+    renderAt('/app')
     expect(await screen.findByText('Backend offline')).toBeInTheDocument()
+  })
+})
+
+describe('Landing page', () => {
+  it('introduces the product, links into the app and states its limits', async () => {
+    renderAt('/')
+    expect(await screen.findByRole('heading', { level: 1, name: /See the signals/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Explore the Research Platform' })).toHaveAttribute('href', '/app')
+    expect(screen.getByRole('link', { name: 'Explore the Methodology' })).toHaveAttribute('href', '#methodology')
+    expect(screen.getByText('ILLUSTRATIVE')).toBeInTheDocument() // preview values are labelled
+    expect(screen.getAllByRole('note').some((n) => n.textContent?.includes('cannot establish intent'))).toBe(true)
+    for (const id of ['platform', 'methodology', 'research']) expect(document.getElementById(id)).not.toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull() // no app sidebar here
+  })
+
+  it('has a keyboard-accessible mobile menu', async () => {
+    renderAt('/')
+    const toggle = await screen.findByRole('button', { name: 'Open menu' })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(document.getElementById('mobile-menu')).not.toBeNull()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(screen.getByRole('button', { name: 'Open menu' })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

@@ -449,3 +449,19 @@ exact versions every result was produced with.
 **Why:** the plan requires pinned dependency versions for reproducibility. Ranges keep the
 package installable on other machines; the lock file reproduces the exact environment.
 
+### D54. Volatility and drawdown history come from the indicators endpoint
+
+**Choice:** `/analysis/{symbol}/indicators` gains two opt-in groups, `hv` (20- and 60-day
+annualized volatility) and `drawdown` (fall from the running highest close), computed with the
+risk module's own definitions. The default output is unchanged.
+**Why:** the Risk page needs these as time series, and recomputing them in the browser would
+create a second definition that could drift. A test checks the last value equals
+`historical_vol` exactly.
+
+### D55. A backtest records what produced its signals
+
+**Choice:** each stored run's metrics include the model version the walk-forward recipe came
+from, the data snapshot hash and the recipe, next to the walk-forward run name.
+**Why:** design.md asks every backtest to show its model version and data snapshot, and the
+plan's reproducibility requirement stores the snapshot hash with each backtest.
+

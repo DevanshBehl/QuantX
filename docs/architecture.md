@@ -97,18 +97,20 @@ Recharts for statistics).
 `services/apiClient.ts` converts the backend error envelope into an `ApiError`, so components
 never parse error JSON themselves. The 8 workspaces are declared in one list
 (`pages/registry.ts`, with design.md's names and order), and the sidebar, breadcrumb and router
-are all built from it. They live under `/app`; `/` is reserved for the public landing page.
+are all built from it. They live under `/app`; `/` is the public landing page (design.md §5). Each
+workspace is loaded on first visit (`React.lazy`), so the chart libraries are not part of the first download.
 
 | Workspace | Route | State |
 |---|---|---|
-| Overview | `/app` | Week 12 |
+| Landing page | `/` | built |
+| Overview | `/app` | built |
 | Market Scanner | `/app/scanner` | built |
 | Asset Research | `/app/assets/:symbol` | built |
 | Market Surveillance | `/app/surveillance/:symbol?` | built |
 | Predictive Research | `/app/predictions/:symbol?` | built |
 | Decision Intelligence | `/app/decisions/:symbol?` | built |
-| Risk & Exposure | `/app/risk` | Week 12 |
-| Backtesting | `/app/backtesting/:id?` | Week 12 |
+| Risk & Exposure | `/app/risk/:symbol?` | built |
+| Backtesting | `/app/backtesting/:id?` | built |
 
 Shared pieces: `components/layout` (sidebar, top bar, page header), `components/ui` (panel,
 status / decision / category / SAS badges, probability bar, metrics, loading / empty / error

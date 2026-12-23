@@ -1,24 +1,35 @@
-import type { ReactElement } from 'react'
+import { lazy, type ReactElement, Suspense } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router-dom'
 
 import { Sidebar } from './components/layout/Sidebar'
 import { TopBar } from './components/layout/TopBar'
 import { Disclaimer } from './components/ui/Disclaimer'
-import { AssetAnalysis } from './pages/AssetAnalysis'
-import { DecisionIntelligence } from './pages/DecisionIntelligence'
+import { Skeleton } from './components/ui/States'
 import { PlaceholderPage } from './pages/PlaceholderPage'
-import { PredictiveResearch } from './pages/PredictiveResearch'
 import { APP, PAGES } from './pages/registry'
-import { Scanner } from './pages/Scanner'
-import { Surveillance } from './pages/Surveillance'
 
-/** Workspaces that are built; the rest show their placeholder until their week. */
+// Each workspace loads on first visit, so the charts libraries are not in the first download.
+const named = <K extends string>(load: () => Promise<Record<K, () => ReactElement>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })))
+const Landing = named(() => import('./pages/landing/Landing'), 'Landing')
+const Overview = named(() => import('./pages/Overview'), 'Overview')
+const Scanner = named(() => import('./pages/Scanner'), 'Scanner')
+const AssetAnalysis = named(() => import('./pages/AssetAnalysis'), 'AssetAnalysis')
+const Surveillance = named(() => import('./pages/Surveillance'), 'Surveillance')
+const PredictiveResearch = named(() => import('./pages/PredictiveResearch'), 'PredictiveResearch')
+const DecisionIntelligence = named(() => import('./pages/DecisionIntelligence'), 'DecisionIntelligence')
+const RiskExposure = named(() => import('./pages/RiskExposure'), 'RiskExposure')
+const Backtesting = named(() => import('./pages/Backtesting'), 'Backtesting')
+
 const BUILT: Record<string, ReactElement> = {
+  [APP]: <Overview />,
   [`${APP}/scanner`]: <Scanner />,
   [`${APP}/assets/:symbol`]: <AssetAnalysis />,
   [`${APP}/surveillance/:symbol?`]: <Surveillance />,
   [`${APP}/predictions/:symbol?`]: <PredictiveResearch />,
   [`${APP}/decisions/:symbol?`]: <DecisionIntelligence />,
+  [`${APP}/risk/:symbol?`]: <RiskExposure />,
+  [`${APP}/backtesting/:id?`]: <Backtesting />,
 }
 
 function NotFound() {
@@ -29,31 +40,46 @@ function NotFound() {
   )
 }
 
-function AppShell({ children }: { children: ReactElement }) {
+const Loading = () => <div className="p-5"><Skeleton className="h-64" /></div>
+
+/** The research application frame: sidebar, top bar, workspace and the status footer. */
+function Shell({ children }: { children: ReactElement }) {
   return (
     <div className="flex h-full">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main className="flex-1 overflow-auto">{children}</main>
+        <main className="flex-1 overflow-auto">
+          <Suspense fallback={<Loading />}>{children}</Suspense>
+        </main>
         <Disclaimer />
       </div>
     </div>
   )
 }
 
+/** The workspaces, relative to /app. */
+function AppRoutes() {
+  return (
+    <Shell>
+            <Routes>
+              <Route path="assets" element={<Navigate to={`${APP}/assets/SPY`} replace />} />
+              {PAGES.map((p) => (
+                <Route key={p.route} path={p.route.slice(APP.length + 1) || undefined} index={p.route === APP}
+                  element={BUILT[p.route] ?? <PlaceholderPage page={p} />} />
+              ))}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+    </Shell>
+  )
+}
+
 export default function App() {
   return (
-    <AppShell>
-      <Routes>
-        {/* The public landing page takes "/" in Week 12; until then it opens the workspace. */}
-        <Route path="/" element={<Navigate to={APP} replace />} />
-        <Route path={`${APP}/assets`} element={<Navigate to={`${APP}/assets/SPY`} replace />} />
-        {PAGES.map((p) => (
-          <Route key={p.route} path={p.route} element={BUILT[p.route] ?? <PlaceholderPage page={p} />} />
-        ))}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </AppShell>
+    <Routes>
+      <Route path="/" element={<Suspense fallback={<Loading />}><Landing /></Suspense>} />
+      <Route path={`${APP}/*`} element={<AppRoutes />} />
+      <Route path="*" element={<Shell><NotFound /></Shell>} />
+    </Routes>
   )
 }

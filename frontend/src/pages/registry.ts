@@ -18,7 +18,7 @@ export interface PageDef {
 export const APP = '/app'
 
 export const PAGES: PageDef[] = [
-  { path: APP, route: APP, title: 'Overview', icon: 'overview', nature: 'historical', phase: 'Week 12',
+  { path: APP, route: APP, title: 'Overview', icon: 'overview', nature: 'historical', phase: 'built',
     subtitle: 'Data coverage, model state, alert counts and the latest backtest.' },
   { path: `${APP}/scanner`, route: `${APP}/scanner`, title: 'Market Scanner', icon: 'scanner', nature: 'model_estimate', phase: 'built',
     subtitle: 'Compare the asset universe and find assets worth investigating.' },
@@ -30,9 +30,9 @@ export const PAGES: PageDef[] = [
     subtitle: 'Direction probabilities and whether they can be trusted.' },
   { path: `${APP}/decisions`, route: `${APP}/decisions/:symbol?`, title: 'Decision Intelligence', icon: 'decisions', nature: 'model_estimate', phase: 'built',
     subtitle: 'What the decision engine concluded for each asset, and why.' },
-  { path: `${APP}/risk`, route: `${APP}/risk`, title: 'Risk & Exposure', icon: 'risk', nature: 'simulated', phase: 'Week 12',
+  { path: `${APP}/risk`, route: `${APP}/risk/:symbol?`, title: 'Risk & Exposure', icon: 'risk', nature: 'simulated', phase: 'built',
     subtitle: 'Volatility, stops and targets, position sizing and simulated exposure.' },
-  { path: `${APP}/backtesting`, route: `${APP}/backtesting/:id?`, title: 'Backtesting', icon: 'backtesting', nature: 'simulated', phase: 'Week 12',
+  { path: `${APP}/backtesting`, route: `${APP}/backtesting/:id?`, title: 'Backtesting', icon: 'backtesting', nature: 'simulated', phase: 'built',
     subtitle: 'Out-of-sample strategy runs against buy-and-hold, with costs.' },
 ]
 

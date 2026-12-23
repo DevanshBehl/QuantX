@@ -14,7 +14,7 @@ export function DataNatureBadge({ nature }: { nature: DataNature }) {
   const s = STYLES[nature]
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider ${s.className}`}
+      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider ${s.className}`}
     >
       {s.icon && <span aria-hidden="true">{s.icon}</span>}
       {s.label}

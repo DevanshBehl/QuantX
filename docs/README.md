@@ -36,4 +36,4 @@ documents and the plan disagree, these documents describe what the code actually
 | E | Trading decision engine | **Built**: rules, reason codes, explanations, expected return, thresholds chosen on validation |
 | F | Risk management | **Built**: volatility, ATR stops and targets, sizing, portfolio exposure / risk / limits |
 | G | Backtesting | **Built**: engine, walk-forward predictions, statistics (bootstrap CI, deflated Sharpe, costs, random baseline), backtest API; development-period results |
-| H | Dashboard | Design system from design.md; Scanner, Asset Research, Surveillance, Predictive Research and Decision Intelligence built; Overview, Risk, Backtesting and landing page in Week 12 |
+| H | Dashboard | **Built**: design system from design.md, public landing page and all 8 workspaces against the live API; lazy-loaded pages; checked at 1440, 1280 and 768 px |

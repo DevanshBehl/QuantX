@@ -1,0 +1,247 @@
+import { Link } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+
+import { SeriesChart } from '../charts/SeriesChart'
+import { axis, grid, tooltip } from '../charts/theme'
+import { PageHeader } from '../components/layout/PageHeader'
+import { CategoryBadge, DecisionBadge, ReliabilityBadge, SASBadge, StatusBadge, type Decision } from '../components/ui/Badges'
+import { Card } from '../components/ui/Card'
+import { DataNatureBadge } from '../components/ui/DataNatureBadge'
+import { Icon } from '../components/ui/Icon'
+import { ProbabilityBar } from '../components/ui/ProbabilityBar'
+import { Empty, ErrorState, Skeleton } from '../components/ui/States'
+import { useAnomalyScan, useBacktest, useOverview, useSignals } from '../hooks/useApi'
+import { num, pct } from '../lib/format'
+import { DEVELOPMENT_END } from '../lib/glossary'
+import { colors } from '../theme/tokens'
+import type { DataNature } from '../theme/tokens'
+import { APP, assetPath } from './registry'
+
+/** One cell of the metric strip: label, value, its data nature and where it comes from. */
+function Kpi({ label, nature, children, foot }: { label: string; nature: DataNature; children: React.ReactNode; foot?: React.ReactNode }) {
+  return (
+    <div className="min-w-0 border-border p-4 [&:not(:last-child)]:border-b sm:[&:not(:last-child)]:border-r xl:[&:not(:last-child)]:border-b-0">
+      <div className="flex items-center justify-between gap-2">
+        <p className="eyebrow">{label}</p>
+        <DataNatureBadge nature={nature} />
+      </div>
+      <div className="mt-2">{children}</div>
+      {foot && <div className="mt-1.5 text-[11px] text-text-faint">{foot}</div>}
+    </div>
+  )
+}
+
+function Breadth({ rows }: { rows: { symbol: string; r: number }[] }) {
+  const up = rows.filter((x) => x.r > 0).length
+  return (
+    <figure>
+      <div className="h-56" aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid {...grid} vertical={false} />
+            <XAxis dataKey="symbol" {...axis} interval={0} angle={-50} textAnchor="end" height={52} />
+            <YAxis {...axis} width={52} tickFormatter={(v: number) => pct(v, 0)} />
+            <Tooltip {...tooltip} formatter={(v) => [pct(Number(v), 2, true), '5-day return']} />
+            <ReferenceLine y={0} stroke={colors.borderStrong} />
+            <Bar dataKey="r" isAnimationActive={false}>
+              {rows.map((x) => <Cell key={x.symbol} fill={x.r >= 0 ? colors.positive : colors.negative} fillOpacity={0.75} />)}
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <figcaption className="mt-1 text-xs text-text-faint">
+        {up} of {rows.length} assets rose over the last five trading days
+        {rows.length > 0 && `; best ${rows[0]!.symbol} ${pct(rows[0]!.r, 1, true)}, worst ${rows.at(-1)!.symbol} ${pct(rows.at(-1)!.r, 1, true)}`}.
+      </figcaption>
+    </figure>
+  )
+}
+
+export function Overview() {
+  const overview = useOverview()
+  const signals = useSignals()
+  const scan = useAnomalyScan('moderate', 30)
+  const o = overview.data
+  const latest = o?.latest_backtest
+  const run = useBacktest(latest?.run_id)
+
+  const byCategory = (scan.data?.alerts ?? []).reduce<Record<string, number>>(
+    (m, a) => ({ ...m, [a.category]: (m[a.category] ?? 0) + 1 }), {},
+  )
+  const breadth = (signals.data?.signals ?? [])
+    .flatMap((s) => (s.change_5d === null || s.change_5d === undefined ? [] : [{ symbol: s.symbol, r: s.change_5d }]))
+    .sort((a, b) => b.r - a.r)
+  const model = o?.model_summary
+  const counts = o?.signal_counts
+
+  if (overview.isError) {
+    return <section className="space-y-4 p-5"><PageHeader title="Overview" /><ErrorState error={overview.error} /></section>
+  }
+
+  return (
+    <section className="space-y-4 p-5">
+      <PageHeader
+        title="Overview"
+        subtitle={<>The state of the research environment: data coverage, the active model, today's decisions and alerts, and the latest backtest. Daily data as of <span className="num">{o?.data_as_of ?? '…'}</span>.</>}
+      />
+
+      {!o ? <Skeleton className="h-32" /> : (
+        <div className="grid overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-2 xl:grid-cols-5">
+          <Kpi label="Assets covered" nature="historical" foot={<>Daily bars to <span className="num">{o.data_as_of ?? '–'}</span></>}>
+            <p className="num text-xl">{o.universe_size}</p>
+          </Kpi>
+          <Kpi label="Decisions today" nature="model_estimate" foot={counts ? 'Simulated decisions; nothing is executed.' : 'No active model.'}>
+            {counts ? (
+              <div className="flex flex-wrap gap-1.5">
+                {(['BUY', 'SELL', 'HOLD', 'NO_TRADE'] as const).map((d) => (
+                  <span key={d} className="inline-flex items-center gap-1"><DecisionBadge decision={d} /><span className="num text-sm">{counts[d] ?? 0}</span></span>
+                ))}
+              </div>
+            ) : <p className="text-sm text-text-faint">Not available</p>}
+          </Kpi>
+          <Kpi label="Alerts, last 30 days" nature="model_estimate" foot="Episodes at MODERATE or above. Not proof of manipulation.">
+            {scan.data ? (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="num text-xl">{scan.data.alerts.length}</span>
+                {(['CRITICAL', 'HIGH', 'MODERATE'] as const).map((c) => byCategory[c] ? <span key={c} className="inline-flex items-center gap-1"><CategoryBadge category={c} /><span className="num text-xs">{byCategory[c]}</span></span> : null)}
+              </div>
+            ) : <Skeleton className="h-6" />}
+          </Kpi>
+          <Kpi label="Active model" nature="model_estimate" foot={model ? <span className="num">{model.version}</span> : undefined}>
+            {model ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm">{model.model_type === 'xgb' ? 'XGBoost' : 'Logistic regression'}</span>
+                <ReliabilityBadge reliable={model.is_reliable} />
+              </div>
+            ) : <p className="text-sm text-text-faint">No active model</p>}
+          </Kpi>
+          <Kpi label="Latest backtest" nature="simulated" foot={latest ? <><span className="num">{latest.start} → {latest.end}</span>{latest.includes_test_period && ' · includes the test period'}</> : undefined}>
+            {latest ? (
+              <p className="num text-xl">
+                {pct(latest.total_return, 1, true)}
+                <span className="ml-2 text-xs text-text-faint">vs {pct(latest.benchmark_total_return, 1, true)} benchmark</span>
+              </p>
+            ) : <p className="text-sm text-text-faint">No completed run yet</p>}
+          </Kpi>
+        </div>
+      )}
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <Card title="Market breadth" nature="historical" description="Each asset's return over the last five trading days, from stored daily closes.">
+          {signals.isError ? <ErrorState error={signals.error} />
+            : !signals.data ? <Skeleton className="h-56" />
+            : breadth.length === 0 ? <Empty>No recent returns available.</Empty>
+            : <Breadth rows={breadth} />}
+        </Card>
+
+        <Card title="Model and data health" nature="model_estimate">
+          {!o ? <Skeleton className="h-40" /> : !model ? <Empty>No active model. Train and activate one first.</Empty> : (
+            <dl className="space-y-2.5 text-[13px]">
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Reliability</dt><dd><ReliabilityBadge reliable={model.is_reliable} /></dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Calibration</dt><dd>{model.calibration_method ?? 'none'}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Horizon</dt><dd className="num">{model.horizon} trading days</dd></div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-text-muted">ECE ({model.metrics_split === 'calib' ? 'calibration holdout' : model.metrics_split})</dt>
+                <dd className={`num ${model.metrics.ece !== undefined && model.metrics.ece > 0.05 ? 'text-warning' : ''}`}>{num(model.metrics.ece, 4)} <span className="text-text-faint">/ ≤ 0.05</span></dd>
+              </div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Skill vs climatology</dt><dd className="num">{num(model.metrics.log_loss_skill, 4)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Development data ends</dt><dd className="num">{DEVELOPMENT_END}</dd></div>
+              <p className="border-t border-border pt-2.5 text-xs text-text-faint">
+                {model.is_reliable
+                  ? 'The model passed the reliability rule, so its probabilities can drive decisions.'
+                  : 'The model failed the reliability rule, so every decision is NO TRADE.'}{' '}
+                <Link to={`${APP}/predictions`} className="text-accent hover:underline">Evaluation details</Link>
+              </p>
+              {o.notes.length > 0 && <ul className="text-xs text-warning">{o.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
+            </dl>
+          )}
+        </Card>
+      </div>
+
+      <div className="grid items-start gap-4 xl:grid-cols-2">
+        <Card title="Recent anomaly alerts" nature="model_estimate" description={`Highest-scoring episodes peaking in the last ${o?.alert_days ?? 30} days.`}
+          actions={<Link to={`${APP}/surveillance`} className="text-xs text-accent hover:underline">All alerts</Link>} flush>
+          {!o ? <div className="p-4"><Skeleton className="h-40" /></div>
+            : o.top_alerts.length === 0 ? <Empty>No alerts at MODERATE or above in this period.</Empty>
+            : (
+              <table className="w-full text-[13px]">
+                <thead className="text-left text-[11px] text-text-faint">
+                  <tr className="border-b border-border">
+                    <th scope="col" className="px-4 py-2 font-medium">Asset</th>
+                    <th scope="col" className="px-2 py-2 font-medium">Detected</th>
+                    <th scope="col" className="px-2 py-2 font-medium">SAS</th>
+                    <th scope="col" className="px-4 py-2 font-medium">Pattern</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {o.top_alerts.map((a) => (
+                    <tr key={`${a.symbol}${a.detection_date}`} className="border-b border-border/60">
+                      <td className="px-4 py-1.5 font-medium"><Link to={`${APP}/surveillance/${a.symbol}`} className="hover:text-accent">{a.symbol}</Link></td>
+                      <td className="num px-2 py-1.5 text-text-muted">{a.detection_date}</td>
+                      <td className="px-2 py-1.5"><SASBadge score={a.score} category={a.category} /></td>
+                      <td className="px-4 py-1.5 text-xs text-text-muted">{a.pattern_label === 'NONE' ? '–' : a.pattern_label.replaceAll('_', ' ').toLowerCase()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+        </Card>
+
+        <Card title="Signals" nature="model_estimate" description="Latest estimate and decision per asset, most likely UP first."
+          actions={<Link to={`${APP}/decisions`} className="text-xs text-accent hover:underline">Decision details</Link>} flush>
+          {signals.isError ? <div className="p-4"><ErrorState error={signals.error} /></div>
+            : !signals.data ? <div className="p-4"><Skeleton className="h-40" /></div>
+            : (
+              <div className="max-h-[360px] overflow-auto">
+                <table className="w-full whitespace-nowrap text-[13px]">
+                  <thead className="sticky top-0 bg-surface text-left text-[11px] text-text-faint">
+                    <tr className="border-b border-border">
+                      <th scope="col" className="px-4 py-2 font-medium">Asset</th>
+                      <th scope="col" className="px-2 py-2 font-medium">P(UP / SIDE / DOWN)</th>
+                      <th scope="col" className="px-4 py-2 font-medium">Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...signals.data.signals].sort((a, b) => b.probabilities.up - a.probabilities.up).map((s) => (
+                      <tr key={s.symbol} className="border-b border-border/60">
+                        <td className="px-4 py-1.5 font-medium"><Link to={assetPath(s.symbol)} className="hover:text-accent">{s.symbol}</Link></td>
+                        <td className="px-2 py-1.5"><ProbabilityBar p={s.probabilities} compact /></td>
+                        <td className="px-4 py-1.5"><DecisionBadge decision={s.decision as Decision} /></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+        </Card>
+      </div>
+
+      <Card title="Latest backtest" nature="simulated"
+        description={latest ? <>{latest.name} · <span className="num">{latest.start} → {latest.end}</span> · {latest.n_trades ?? 0} trades</> : 'Simulated strategy equity against its benchmark.'}
+        actions={<Link to={latest ? `${APP}/backtesting/${latest.run_id}` : `${APP}/backtesting`} className="text-xs text-accent hover:underline">{latest ? 'Open run' : 'Run a backtest'}</Link>}>
+        {!o ? <Skeleton className="h-40" />
+          : !latest ? (
+            <div className="flex items-center gap-2 py-6 text-sm text-text-faint">
+              <Icon name="backtesting" /> No completed backtest yet. Runs appear here once one finishes.
+            </div>
+          )
+          : run.isError ? <ErrorState error={run.error} />
+          : !run.data ? <Skeleton className="h-40" />
+          : (
+            <>
+              {latest.includes_test_period && <div className="mb-2"><StatusBadge status="TEST PERIOD" title={`This run reaches past ${DEVELOPMENT_END}, into the locked test period.`} /></div>}
+              <SeriesChart
+                height={180}
+                log
+                data={run.data.equity_curve.map((p) => ({ date: p.date, equity: p.equity, benchmark: p.benchmark_equity ?? null }))}
+                series={[{ key: 'equity', label: 'Strategy (simulated)', color: colors.info }, { key: 'benchmark', label: 'Benchmark', color: colors.neutral, dashed: true }]}
+                format={(v) => `$${Math.round(v / 1000)}k`}
+                summary={`Log scale. Strategy ${pct(latest.total_return, 1, true)} vs benchmark ${pct(latest.benchmark_total_return, 1, true)}; Sharpe ${num(latest.sharpe, 2)}, max drawdown ${pct(latest.max_drawdown, 1)}.`}
+              />
+            </>
+          )}
+        <p className="mt-2 text-[11px] text-text-faint">Simulated results on historical data; they do not predict future performance.</p>
+      </Card>
+    </section>
+  )
+}

@@ -1,7 +1,7 @@
 /** React Query hooks over `api`. Query keys start with the endpoint name. */
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, type Decision } from '../services/endpoints'
+import { api, type BacktestRequest, type Decision, type PortfolioIn } from '../services/endpoints'
 
 const MINUTE = 60_000
 
@@ -10,10 +10,10 @@ export const useAssets = () => useQuery({ queryKey: ['assets'], queryFn: () => a
 export const useOhlcv = (symbol: string, start?: string, end?: string) =>
   useQuery({ queryKey: ['ohlcv', symbol, start, end], queryFn: () => api.ohlcv(symbol, { start, end }), enabled: !!symbol })
 
-export const useIndicators = (symbol: string, start?: string, end?: string) =>
+export const useIndicators = (symbol: string, start?: string, end?: string, groups?: string) =>
   useQuery({
-    queryKey: ['indicators', symbol, start, end],
-    queryFn: () => api.indicators(symbol, { start, end }),
+    queryKey: ['indicators', symbol, start, end, groups],
+    queryFn: () => api.indicators(symbol, { start, end, indicators: groups }),
     enabled: !!symbol,
   })
 
@@ -45,8 +45,51 @@ export const useSignal = (symbol: string, overrides: ThresholdOverrides = {}) =>
 export const useSignals = (decision?: Decision) =>
   useQuery({ queryKey: ['signals', decision], queryFn: () => api.signals(decision) })
 
-export const useRisk = (symbol: string, equity = 100_000) =>
-  useQuery({ queryKey: ['risk', symbol, equity], queryFn: () => api.risk(symbol, { equity }), enabled: !!symbol })
+export interface RiskParams { equity?: number; risk_per_trade?: number; k_sl?: number; k_tp?: number }
+
+export const useRisk = (symbol: string, params: RiskParams = {}) =>
+  useQuery({ queryKey: ['risk', symbol, params], queryFn: () => api.risk(symbol, params), enabled: !!symbol })
+
+export const usePortfolio = () => useMutation({ mutationFn: (body: PortfolioIn) => api.portfolio(body) })
+
+export const useBacktests = () =>
+  useQuery({
+    queryKey: ['backtests'],
+    queryFn: () => api.backtests(),
+    // keep polling while any run is still queued or running
+    refetchInterval: (q) => (q.state.data?.some((r) => r.status === 'queued' || r.status === 'running') ? 2000 : false),
+  })
+
+export const useBacktest = (id: number | undefined) =>
+  useQuery({
+    queryKey: ['backtest', id],
+    queryFn: () => api.backtest(id!),
+    enabled: id !== undefined,
+    refetchInterval: (q) => (q.state.data && (q.state.data.status === 'queued' || q.state.data.status === 'running') ? 1500 : false),
+  })
+
+export const useBacktestTrades = (id: number | undefined, page: number, pageSize = 50) =>
+  useQuery({
+    queryKey: ['backtestTrades', id, page, pageSize],
+    queryFn: () => api.backtestTrades(id!, page, pageSize),
+    enabled: id !== undefined,
+  })
+
+export const useJob = (id: number | undefined) =>
+  useQuery({
+    queryKey: ['job', id],
+    queryFn: () => api.job(id!),
+    enabled: id !== undefined,
+    refetchInterval: (q) => (q.state.data && (q.state.data.status === 'done' || q.state.data.status === 'failed') ? false : 1000),
+  })
+
+export function useCreateBacktest() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: BacktestRequest) => api.createBacktest(body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['backtests'] }),
+  })
+}
 
 export const useModels = () => useQuery({ queryKey: ['models'], queryFn: () => api.models(), staleTime: 5 * MINUTE })
 

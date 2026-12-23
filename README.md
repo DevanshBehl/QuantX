@@ -37,7 +37,7 @@ The full specification is [`plan.md`](plan.md).
 | Features | **Done**: indicators, 32 scale-free features, vol-scaled labels (h = 5, k = 0.5), purged and embargoed splits, pooled dataset of ~106k usable rows; EDA ([notebook](ml/notebooks/01_eda.ipynb)) |
 | C · Direction prediction | **Built**: climatology, logistic regression and XGBoost, tuned by walk-forward CV, calibrated (sigmoid), saved and registered ([results](docs/models.md#calibration-and-abstention-week-7)); not yet reliable (ECE 0.064 > 0.05), so forecasts abstain |
 | B · Anomaly detection | **Built**: Layers 1–3, the 0–100 Suspicious Activity Score, alerts with explanations, evaluated on injected events: recall 0.94 at 0.47 alerts per asset-year ([evaluation](docs/detector.md#evaluation-week-7)) |
-| H · Dashboard | Research terminal styled after [design.md](design.md): collapsible sidebar, status footer, shared badges and panels. **Built:** Market Scanner, Asset Research, Market Surveillance (alerts with layer, feature and rule evidence), Predictive Research (reliability rule, metrics, reliability diagrams, confusion matrix, coverage, walk-forward history), Decision Intelligence (rationale and every BUY condition). Overview, Risk, Backtesting and the landing page in Week 12 |
+| H · Dashboard | Research terminal styled after [design.md](design.md): collapsible sidebar, status footer, shared badges and panels. **Built:** Market Scanner, Asset Research, Market Surveillance (alerts with layer, feature and rule evidence), Predictive Research (reliability rule, metrics, reliability diagrams, confusion matrix, coverage, walk-forward history), Decision Intelligence (rationale and every BUY condition), Overview (coverage, decisions, alerts, model health, breadth, latest backtest), Risk & Exposure (sizing calculator, volatility / ATR / drawdown history, simulated portfolio with limit checks), Backtesting (run form with job progress, equity vs benchmark, drawdown, statistics, cost sensitivity, trades on the price chart, trade log) and a public landing page at `/`. All 8 workspaces are built |
 | D · Calibration and abstention | **Built**: calibration on 2021–22, reliability rule, seven abstention reasons, coverage curve |
 | E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
 | API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models, backtests, prediction history, model evaluation and overview: all 23 planned endpoints (see `/docs`) |
@@ -70,7 +70,7 @@ cd frontend && npm install && cd ..
 ## Run
 
 ```bash
-scripts/dev.sh        # backend on http://localhost:8000, dashboard on http://localhost:5173/app
+scripts/dev.sh        # backend on http://localhost:8000, landing page on http://localhost:5173, workspaces under /app
 ```
 
 - API docs: http://localhost:8000/docs
