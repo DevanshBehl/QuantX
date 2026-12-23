@@ -6,7 +6,8 @@
 # Never touches the real database: it snapshots data/quantx.db into a temporary folder and starts
 # the API against that copy (QUANTX_DB_PATH), so runs created by the test disappear afterwards.
 # Needs an ingested database, an active model, walk-forward predictions and Google Chrome
-# (or set CHROME_PATH).
+# (or set CHROME_PATH). E2E_SCREENSHOTS=<folder> also saves a screenshot of every workspace
+# (the demo's backup slides, docs/final_report/screenshots).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DB="$ROOT/data/quantx.db"

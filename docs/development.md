@@ -46,6 +46,7 @@ with.
 | Walk-forward predictions (needed by backtests and `/predictions/{symbol}/history`) | `backend/.venv/bin/python ml/training/walk_forward.py` |
 | Backtest the development period | `backend/.venv/bin/python ml/evaluation/backtest_report.py` (~35 s) |
 | Measure the performance targets | `backend/.venv/bin/python scripts/benchmark.py` → docs/performance.md (~20 s) |
+| Fresh clone → data, models, walk-forward (~6 min) | `scripts/bootstrap.sh` (`--offline` replays the newest local snapshot instead of downloading) |
 | End-to-end run in a real browser | `scripts/e2e.sh` (~1 min; uses a copy of the database, needs Chrome; failure screenshots in `frontend/e2e/artifacts/`) |
 | Reproduce a model from its snapshot | `backend/.venv/bin/python scripts/reproduce.py [--version V]` (exit 0 = identical) |
 | Final evaluation, dry run (reads nothing from the test split) | `backend/.venv/bin/python ml/evaluation/evaluate_final.py` |

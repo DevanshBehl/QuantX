@@ -5,6 +5,12 @@ step with the code: when a module changes, its document changes in the same pull
 
 | Document | Read it for |
 |---|---|
+| [final_report/final_report.md](final_report/final_report.md) | The final report: objectives and outcomes, method, results, limitations, ethics |
+| [user_guide.md](user_guide.md) | Using the eight workspaces |
+| [model_card.md](model_card.md) | The direction model: intended use, data, metrics, the reliability verdict, limitations |
+| [detector_card.md](detector_card.md) | The anomaly detector: intended use, evaluation, limitations |
+| [case_studies.md](case_studies.md) | The seven CRITICAL episodes, against public sources |
+| [demo.md](demo.md) | The demonstration script and fallbacks (screenshots in `final_report/screenshots/`) |
 | [architecture.md](architecture.md) | The big picture: layers, modules, how a request flows, what is built so far |
 | [data_pipeline.md](data_pipeline.md) | Module A: where market data comes from, every cleaning rule and its reason, snapshots |
 | [data_analysis.md](data_analysis.md) | What the data shows (fat tails, volatility, correlations) and what that means for the models |

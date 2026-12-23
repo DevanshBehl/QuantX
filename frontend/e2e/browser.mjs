@@ -164,6 +164,33 @@ await check('backtesting: submit the form, follow the job, read the results', as
   await waitFor(text('COMPLETED') + ' && ' + text('Results by period'), 'completed run', 120000)
 })
 
+// Backup screenshots for the demo (plan §26): E2E_SCREENSHOTS=<folder> captures every workspace.
+const SHOTS = process.env.E2E_SCREENSHOTS
+if (SHOTS) {
+  mkdirSync(SHOTS, { recursive: true })
+  const pages = [
+    ['01-landing', '/', 'See the signals', 3200],
+    ['02-overview', '/app', 'Data health', 1900],
+    ['03-scanner', '/app/scanner', 'P(UP / SIDE / DOWN)', 1500],
+    ['04-asset-research-gme', '/app/assets/GME', 'Price, volume and indicators', 1300],
+    ['05-surveillance-gme-2021', '/app/surveillance/GME?date=2021-02-02', 'GME · 2021-02-02', 2400],
+    ['06-predictive-research', '/app/predictions/SPY', 'Reliability rule', 3200],
+    ['07-decision-intelligence', '/app/decisions/AMC', 'BUY conditions', 1400],
+    ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
+    ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
+  ]
+  for (const [name, path, marker, height] of pages) {
+    await check(`screenshot ${name}`, async () => {
+      await viewport(1440, height)
+      await go(path)
+      await waitFor(text(marker), `"${marker}"`, 45000)
+      await sleep(1500) // charts settle
+      const r = await send('Page.captureScreenshot', { format: 'png' })
+      writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(r.result.data, 'base64'))
+    })
+  }
+}
+
 ws.close(); chrome.kill()
 await sleep(300)
 rmSync(profile, { recursive: true, force: true })

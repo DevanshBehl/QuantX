@@ -1,0 +1,80 @@
+{
+  "created_at": "2026-12-23T07:35:56+00:00",
+  "git_commit": "ef1984a257d019f54c9ed1bba2ce351f8ee450ef+dirty",
+  "models": [
+    {
+      "version": "xgb-20261222-9807d7a-sigmoid",
+      "model_type": "xgb",
+      "calibration": "sigmoid",
+      "is_reliable": false,
+      "is_active": false,
+      "artifact_path": "ml/artifacts/xgb/xgb-20261222-9807d7a-sigmoid"
+    },
+    {
+      "version": "logreg-20261222-9807d7a-sigmoid",
+      "model_type": "logreg",
+      "calibration": "sigmoid",
+      "is_reliable": false,
+      "is_active": true,
+      "artifact_path": "ml/artifacts/logreg/logreg-20261222-9807d7a-sigmoid"
+    }
+  ],
+  "climatology": "class base rates of the train + validation labels (Laplace alpha = 1)",
+  "walk_forward_run": "wf-20261222-10904af",
+  "walk_forward_recipe": {
+    "model_type": "logreg",
+    "params": {
+      "C": 0.00031622776601683794
+    },
+    "calibration": "sigmoid",
+    "seed": 42
+  },
+  "data_snapshot_sha256": "db51056fb6bc87e1fc865e21b948603c7eeaab0aca42413b826cb84380104e49",
+  "splits": {
+    "train_end": "2018-12-31",
+    "val_end": "2020-12-31",
+    "calib_end": "2022-06-30",
+    "embargo_days": 5
+  },
+  "labels": {
+    "horizon": 5,
+    "threshold_mode": "vol_scaled",
+    "k": 0.5,
+    "fixed_threshold": 0.01
+  },
+  "decision_thresholds": {
+    "theta_buy": 0.45,
+    "theta_sell": 0.45,
+    "delta": 0.1,
+    "rho_min": 0.005,
+    "sas_veto": 65.0,
+    "sas_caution": 40.0,
+    "min_rr": 1.5
+  },
+  "abstention": {
+    "min_max_prob": 0.45,
+    "min_margin": 0.1,
+    "max_entropy": 0.95,
+    "min_history": 252
+  },
+  "costs": {
+    "commission_bps": 10.0,
+    "slippage_bps": 5.0,
+    "crypto_slippage_bps": 10.0
+  },
+  "risk": {
+    "k_sl": 2.0,
+    "k_tp": 3.0,
+    "risk_per_trade": 0.01,
+    "max_position_pct": 0.2,
+    "max_gross_exposure": 1.0,
+    "max_positions": 5
+  },
+  "detector_version": "detector-1.0",
+  "deflated_sharpe_trials": 28,
+  "backtests": [
+    "test period, gate on",
+    "test period, gate off",
+    "full out-of-sample span by period, gate off"
+  ]
+}

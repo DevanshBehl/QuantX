@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { PriceChart, type Marker } from '../charts/PriceChart'
 import { SasTimeline } from '../charts/SasTimeline'
@@ -159,7 +159,9 @@ export function Surveillance() {
   const navigate = useNavigate()
   const [minCat, setMinCat] = useState<MinCategory>('moderate')
   const [lookback, setLookback] = useState<number>(365)
-  const [selected, setSelected] = useState<string | null>(null)
+  // ?date=YYYY-MM-DD opens that alert (deep links, e.g. from the demo script)
+  const [params] = useSearchParams()
+  const [selected, setSelected] = useState<string | null>(sym && params.get('date') ? `${sym}|${params.get('date')}` : null)
 
   const assets = useAssets()
   const scan = useAnomalyScan(minCat, lookback)

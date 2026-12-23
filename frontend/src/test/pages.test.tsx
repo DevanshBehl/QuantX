@@ -134,6 +134,16 @@ describe('Market Surveillance', () => {
     expect(screen.queryByText(/confirmed manipulation/i)).toBeNull()
   })
 
+  it('opens the alert named in the URL', async () => {
+    const older = { ...ALERT, detection_date: '2020-06-01', score: 70, category: 'HIGH' }
+    renderAt('/app/surveillance/AMC?date=2020-06-01', {
+      '/assets': ASSETS,
+      '/anomalies/AMC': { meta, ...DETECTOR, symbol: 'AMC', scores: [], alerts: [ALERT, older] },
+    })
+    const evidence = await screen.findByRole('complementary', { name: 'Alert evidence' })
+    expect(await within(evidence).findByText('AMC · 2020-06-01')).toBeInTheDocument()
+  })
+
   it('says when there are no alerts', async () => {
     renderAt('/app/surveillance', { '/assets': ASSETS, '/anomalies/scan': { meta, ...DETECTOR, min_category: 'MODERATE', lookback_days: 365, alerts: [] } })
     expect(await screen.findByText(/No alerts at or above this category/)).toBeInTheDocument()

@@ -13,6 +13,11 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 
 | | |
 |---|---|
+| [Final report](docs/final_report/final_report.md) | What was built, how it was evaluated, the results and the limitations |
+| [User guide](docs/user_guide.md) | How to use the eight workspaces |
+| [Model card](docs/model_card.md) · [Detector card](docs/detector_card.md) | Intended use, data, metrics and limitations of the two models |
+| [Case studies](docs/case_studies.md) | The detector's most extreme real episodes, against public sources |
+| [Demo script](docs/demo.md) | The 15-minute demonstration, with backup screenshots |
 | [Architecture](docs/architecture.md) | How the system fits together |
 | [Data pipeline](docs/data_pipeline.md) | Where the data comes from and every rule applied to it |
 | [What the data shows](docs/data_analysis.md) | Key findings from the exploratory analysis |
@@ -61,12 +66,16 @@ uv pip install --python .venv -e '.[dev]'      # notebooks too: '.[dev,research]
 # exact versions the results were produced with (optional):
 # uv pip install --python .venv -r requirements.lock
 cd ..
-backend/.venv/bin/python scripts/init_db.py      # creates data/quantx.db
-backend/.venv/bin/python scripts/ingest.py       # downloads the asset universe (~2–5 min)
 
 # Frontend
 cd frontend && npm install && cd ..
+
+# Data, models and walk-forward predictions in one go (~6 min; --offline replays a local snapshot)
+scripts/bootstrap.sh
 ```
+
+`scripts/bootstrap.sh` runs the six steps in order (database, download, tuning, calibration,
+thresholds, walk-forward); each is also a command of its own ([development guide](docs/development.md)).
 
 ## Run
 
@@ -98,9 +107,9 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `frontend/` | React + TypeScript + Tailwind dashboard (Module H) |
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
-| `scripts/` | `init_db.py`, `ingest.py`, `export_openapi.py`, `dev.sh`, `check.sh` |
+| `scripts/` | `bootstrap.sh` (fresh clone → ready), `init_db.py`, `ingest.py`, `dev.sh`, `check.sh`, `e2e.sh` (real-browser checks), `reproduce.py`, `benchmark.py`, `export_openapi.py` |
 | `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation), `select_thresholds.py` (decision thresholds on validation) |
-| `tests/e2e/` | Cross-module end-to-end tests |
+| `frontend/e2e/` | Real-browser end-to-end checks (run by `scripts/e2e.sh`) |
 | `docs/` | Project documentation (see above) |
 
 Configuration can be overridden with environment variables. See [`.env.example`](.env.example).
