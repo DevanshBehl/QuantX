@@ -490,3 +490,17 @@ browser silently blocked the backtest form.
 requirement) or 90% on the whole package.
 **Why:** a requirement that is not enforced drifts.
 
+### D59. A later-listed asset's share waits in cash in the buy-and-hold benchmark
+
+**Choice:** in the equal-weight benchmark, an asset with no price yet at the start keeps its share
+of the capital as cash until its first open, when it is bought. Before, the benchmark curve began
+only on the first day every asset had a price.
+**Why:** with ETH and DOGE (first bars November 2017) in the universe, the old benchmark covered
+November 2017 onwards while the strategy covered January 2016 onwards, so the two were measured
+over different periods (development figure: +249% → corrected +632%). The bug was found while
+reading the final evaluation. It changes no model, threshold or strategy result. The test-period
+benchmark is identical under both versions (+93.5%), because every asset trades throughout the
+test period. The test split was not re-evaluated. The one affected figure in the generated
+`final_evaluation.md` (the 2016–2018 benchmark in its by-period table: −15.9%, correctly +76.3%)
+is left as generated and corrected in the final report, §6.3.
+

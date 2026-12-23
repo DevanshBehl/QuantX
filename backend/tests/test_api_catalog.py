@@ -178,6 +178,22 @@ def test_model_evaluation(client: TestClient, tmp_path: Path) -> None:
     assert fi["method"] == "mean_abs_coefficient" and fi["source_version"] == "logreg-x"
     assert [v["feature"] for v in fi["values"]] == ["hv_20", "rsi_14"]
 
+    assert body["test_metrics"] is None and body["test_evaluated_at"] is None  # not evaluated yet
+    with get_sessionmaker()() as s:
+        from app.prediction import registry  # noqa: PLC0415
+
+        registry.record_metrics(
+            s,
+            "logreg-x-sigmoid",
+            "test",
+            {"log_loss": 1.07, "ece": 0.02, "n": 9},
+            {"evaluated_at": "2026-12-23T07:35:56+00:00"},
+        )
+        s.commit()
+    body = client.get("/api/v1/models/logreg-x-sigmoid/evaluation").json()
+    assert body["test_metrics"] == {"log_loss": 1.07, "ece": 0.02}  # only known metric names kept
+    assert body["test_evaluated_at"] == "2026-12-23T07:35:56+00:00"
+
     raw = client.get("/api/v1/models/logreg-x/evaluation").json()  # never calibrated
     assert raw["reliability"] is None and raw["holdout_metrics"] == {} and raw["curves"] == {}
     assert (

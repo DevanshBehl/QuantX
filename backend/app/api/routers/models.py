@@ -104,6 +104,15 @@ def _importance(session: Session, v: ModelVersion, meta: dict[str, Any]) -> dict
     }
 
 
+def _test_time(session: Session, version_id: int) -> str | None:
+    row = session.scalars(
+        select(ModelMetric).where(
+            ModelMetric.model_version_id == version_id, ModelMetric.split == "test"
+        )
+    ).first()
+    return str((row.details or {}).get("evaluated_at")) if row is not None else None
+
+
 @router.get("/models/{version}/evaluation", response_model=ModelEvaluationOut)
 def get_evaluation(
     version: str,
@@ -158,5 +167,13 @@ def get_evaluation(
             "brier": _reference(holdout[method].get("brier"), holdout[method].get("brier_skill")),
         },
         feature_importance=_importance(session, v, meta),
+        test_metrics=(test := _metrics(session, v.id).get("test")),
+        climatology_test=None
+        if not test
+        else {
+            "log_loss": _reference(test.get("log_loss"), test.get("log_loss_skill")),
+            "brier": _reference(test.get("brier"), test.get("brier_skill")),
+        },
+        test_evaluated_at=_test_time(session, v.id),
         data_snapshot_sha256=v.data_snapshot_sha256,
     )

@@ -219,6 +219,33 @@ def test_open_positions_closed_at_end() -> None:
     assert res.equity["n_positions"].iloc[-1] == 0
 
 
+def test_buy_and_hold_with_a_later_listing() -> None:
+    """An asset listed after the start keeps its half as cash until its first open (D59); the
+    benchmark covers the whole period, not only the days when every asset has a price."""
+
+    def frame(start: str, closes: list[float]) -> pd.DataFrame:
+        return pd.DataFrame(
+            {
+                "date": pd.bdate_range(start, periods=len(closes)),
+                "open": closes,
+                "high": closes,
+                "low": closes,
+                "close": closes,
+                "volume": 1e6,
+            }
+        )
+
+    a = frame("2024-01-01", [100, 110, 120, 130, 140])  # Mon–Fri
+    b = frame("2024-01-04", [50, 60])  # listed on Thursday
+    eq = buy_and_hold({"A": a, "B": b}, FREE, "2024-01-01").set_index("date")["equity"]
+    assert eq.index[0] == pd.Timestamp("2024-01-01") and len(eq) == 5
+    # Mon–Wed: 500 shares of A plus B's 50,000 in cash
+    assert eq.loc["2024-01-03"] == pytest.approx(500 * 120 + 50_000)
+    # Thu: B bought at 50 → 1,000 shares; Fri: 500 × 140 + 1,000 × 60
+    assert eq.loc["2024-01-04"] == pytest.approx(500 * 130 + 1_000 * 50)
+    assert eq.iloc[-1] == pytest.approx(500 * 140 + 1_000 * 60)
+
+
 def test_buy_and_hold_matches_analytic_return() -> None:
     closes = [100, 105, 103, 110, 120]
     bars = pd.DataFrame(

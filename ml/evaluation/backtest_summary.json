@@ -66,6 +66,41 @@
           "n_trades": 0,
           "total_costs": 0.0
         }
+      ],
+      "periods": [
+        {
+          "period": "before validation",
+          "role": "out of sample for the models and the thresholds",
+          "start": "2016-01-01",
+          "end": "2018-12-31",
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "benchmark_total_return": 0.7627024886804916
+        },
+        {
+          "period": "validation",
+          "role": "thresholds were chosen here: in sample for the thresholds",
+          "start": "2019-01-01",
+          "end": "2020-12-31",
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "benchmark_total_return": 2.3029619339369454
+        },
+        {
+          "period": "calibration",
+          "role": "out of sample for the walk-forward models and the thresholds",
+          "start": "2021-01-01",
+          "end": "2022-06-30",
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "benchmark_total_return": 0.2580352167949209
+        }
       ]
     }
   },
@@ -153,16 +188,51 @@
           "strategy": -0.33470348548431866,
           "strategy_percentile": 0.32
         }
-      }
+      },
+      "periods": [
+        {
+          "period": "before validation",
+          "role": "out of sample for the models and the thresholds",
+          "start": "2016-01-01",
+          "end": "2018-12-31",
+          "total_return": -0.02074732327329709,
+          "sharpe": -0.14860906903821025,
+          "max_drawdown": -0.06471606168748212,
+          "n_trades": 22,
+          "benchmark_total_return": 0.7627024886804916
+        },
+        {
+          "period": "validation",
+          "role": "thresholds were chosen here: in sample for the thresholds",
+          "start": "2019-01-01",
+          "end": "2020-12-31",
+          "total_return": -0.0817059928436149,
+          "sharpe": -0.6221797730603613,
+          "max_drawdown": -0.16670986378706942,
+          "n_trades": 39,
+          "benchmark_total_return": 2.3029619339369454
+        },
+        {
+          "period": "calibration",
+          "role": "out of sample for the walk-forward models and the thresholds",
+          "start": "2021-01-01",
+          "end": "2022-06-30",
+          "total_return": 0.0,
+          "sharpe": NaN,
+          "max_drawdown": 0.0,
+          "n_trades": 0,
+          "benchmark_total_return": 0.2580352167949209
+        }
+      ]
     }
   },
   "benchmark": {
-    "total_return": 2.494511910404913,
-    "cagr": 0.3096694739252752,
-    "sharpe": 0.7496299328360779,
-    "sortino": 1.1137255350203292,
-    "volatility": 0.5945864978279909,
-    "max_drawdown": -0.7788504194342915
+    "total_return": 6.324456177060166,
+    "cagr": 0.3588188263794514,
+    "sharpe": 0.8564593777968464,
+    "sortino": 1.2743911532763892,
+    "volatility": 0.5081649855876821,
+    "max_drawdown": -0.7788504194342916
   },
   "spy": {
     "total_return": 1.109710871794781,

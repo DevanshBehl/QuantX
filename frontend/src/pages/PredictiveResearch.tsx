@@ -38,22 +38,32 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
   const rows = [
     ...evals.map((e) => {
       const m = e.holdout_metrics[e.calibration_method ?? 'none']
+      const t = e.test_metrics
       return { key: e.version, name: `${TYPE_LABEL[e.model_type] ?? e.model_type} (${METHOD_LABEL[e.calibration_method ?? 'none']})`, version: e.version,
-        ll: m?.log_loss, brier: m?.brier, skill: m?.log_loss_skill, ece: m?.ece, acc: m?.accuracy, reliable: e.is_reliable as boolean | null }
+        ll: m?.log_loss, brier: m?.brier, skill: m?.log_loss_skill, ece: m?.ece, acc: m?.accuracy, reliable: e.is_reliable as boolean | null,
+        tLl: t?.log_loss, tSkill: t?.log_loss_skill, tEce: t?.ece as number | null | undefined }
     }),
-    { key: 'clim', name: 'Climatology (training base rates)', version: 'baseline', ll: clim?.log_loss, brier: clim?.brier, skill: 0, ece: null, acc: null, reliable: null },
+    { key: 'clim', name: 'Climatology (training base rates)', version: 'baseline', ll: clim?.log_loss, brier: clim?.brier, skill: 0, ece: null, acc: null, reliable: null,
+      tLl: evals.find((e) => e.climatology_test)?.climatology_test?.log_loss, tSkill: evals.some((e) => e.test_metrics) ? 0 : undefined, tEce: null },
   ]
+  const tested = evals.find((e) => e.test_evaluated_at)?.test_evaluated_at
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[13px]">
         <caption className="mb-2 text-left text-xs text-text-faint">
           {period ? <>Same {period.rows.toLocaleString()} holdout rows, <span className="num">{period.start} → {period.end}</span>. </> : null}
           Climatology's log loss and Brier are recovered exactly from the stored skill scores; it has no ECE or accuracy to report.
+          {tested
+            ? <> Test columns: the locked test split (July 2022 onwards), evaluated once on <span className="num">{tested.slice(0, 10)}</span>; nothing was chosen after it.</>
+            : ' The locked test split has not been evaluated yet.'}
         </caption>
         <thead className="text-left text-[11px] text-text-faint">
           <tr className="border-b border-border">
             {['Model', 'Log loss', 'Brier', 'Skill vs climatology', 'ECE', 'Accuracy', 'Reliability'].map((h, i) => (
               <th key={h} scope="col" className={`py-2 font-medium ${i ? 'px-2' : 'pr-2'} ${i >= 1 && i <= 5 ? 'text-right' : ''}`}>{h}</th>
+            ))}
+            {tested && ['Test log loss', 'Test skill', 'Test ECE'].map((h) => (
+              <th key={h} scope="col" className="border-l border-border px-2 py-2 text-right font-medium text-info">{h}</th>
             ))}
           </tr>
         </thead>
@@ -71,6 +81,11 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
               <td className="num px-2 py-1.5 text-right">{r.ece === null ? 'n/a' : num(r.ece, 4)}</td>
               <td className="num px-2 py-1.5 text-right">{r.acc === null ? 'n/a' : num(r.acc, 3)}</td>
               <td className="px-2 py-1.5">{r.reliable === null ? <span className="text-xs text-text-faint">reference</span> : <ReliabilityBadge reliable={r.reliable} />}</td>
+              {tested && <>
+                <td className="num border-l border-border px-2 py-1.5 text-right">{num(r.tLl, 4)}</td>
+                <td className="num px-2 py-1.5 text-right">{num(r.tSkill, 4)}</td>
+                <td className="num px-2 py-1.5 text-right">{r.tEce === null ? 'n/a' : num(r.tEce, 4)}</td>
+              </>}
             </tr>
           ))}
         </tbody>
@@ -438,7 +453,9 @@ export function PredictiveResearch() {
                 </thead>
                 <tbody>
                   {models.data.map((m) => {
-                    const [split, mm] = Object.entries(m.metrics)[0] ?? ['–', {} as Record<string, number>]
+                    // the development split each version was judged on (the test split is shown in the comparison)
+                    const split = m.metrics.calib ? 'calib' : m.metrics.val ? 'val' : '–'
+                    const mm: Record<string, number> = m.metrics[split] ?? {}
                     return (
                       <tr key={m.version} className="border-b border-border/60">
                         <td className="num px-4 py-1.5">{m.version}</td>

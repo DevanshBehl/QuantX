@@ -5,11 +5,10 @@
 evaluated, what the results are, and where the system falls short. Detailed documents are linked
 throughout; numbers come from the generated reports in `ml/evaluation/`.
 
-> **Status of the locked test evaluation: not yet run.** Everything below is measured on the
-> development data (2010 to June 2022). The test period (July 2022 onwards) is evaluated once by
-> `ml/evaluation/evaluate_final.py`; its results will appear in
-> [`ml/evaluation/final/final_evaluation.md`](../../ml/evaluation/final/final_evaluation.md) and
-> in section 6 of this report.
+> **The locked test split was evaluated once**, on 23 December 2026, after its choices were
+> pre-registered ([`final_evaluation.md`](../../ml/evaluation/final/final_evaluation.md),
+> `preregistration.json`, `LOCK.json`). Section 5 reports the development data (2010 – June 2022);
+> section 6 reports the test period (July 2022 – December 2026).
 
 ## 1. Summary
 
@@ -26,13 +25,16 @@ Main findings:
    94% at the HIGH threshold with 0.47 alerts per asset-year on real data. On real data its most
    extreme episodes are the 2021 meme-stock events and genuine news, and none has a public finding
    of manipulation ([case studies](../case_studies.md)).
-2. **The direction model has a real but tiny edge and is not reliable.** Its skill over climatology
-   (the base rates) is about 1% of log loss. Its calibration error is 0.064 against a 0.05 limit,
-   mostly because 2022 was a falling market the training years did not resemble. The reliability
-   gate therefore blocks every decision: **the system as designed does not trade.**
-3. **The negative result holds up when the gate is switched off.** Over 6.5 out-of-sample years
-   (2016 to mid-2022) the same signals lose 10.1% while buying and holding the assets gains 249%.
-   The deflated Sharpe ratio is 0.001, and they do no better than random signals of the same size.
+2. **The direction model has a real but tiny edge, and on the test split it meets its formal
+   objective (O3).** XGBoost beats logistic regression and climatology on log loss, with calibration
+   error 0.013 (limit 0.05). Its skill over the base rates is still only 1.3% of log loss. Both
+   models still fail the full reliability rule, because their reliability curves leave the
+   bootstrap bands. The gate therefore blocks every decision: **the system as designed does not
+   trade**, in development or test.
+3. **The gate is right: the forecasts have no economic value.** With the gate switched off, the
+   signals lose 10.1% over 6.5 development years (buy-and-hold: +632%) and return +0.1% over 4.5
+   test years on 17 trades (buy-and-hold: +94%). The deflated Sharpe ratio is 0.001 and 0.022
+   respectively, and the test-period result sits at the median of random signals of the same size.
 4. **The engineering targets are met:** next-bar execution, costs, no look-ahead (tested), every
    performance target with a wide margin, bit-for-bit reproducible models, and a clean clone ready
    in about six minutes.
@@ -43,7 +45,7 @@ Main findings:
 |---|---|---|---|
 | O1 | Ingest and validate multi-asset daily data | ≥ 25 assets × ≥ 10 years; all stored rows pass validation | **Met for 24 of 26 assets**: 26 assets, 108,126 bars from 2010; ETH and DOGE start in Nov 2017 (Yahoo's history). Every stored bar passed validation; 3 unfinished-session bars rejected |
 | O2 | Explainable 0–100 suspicious-activity score | Recall ≥ 0.80 at ≤ 1 false alert per asset-year (synthetic events) | **Met**: recall 0.94 at 0.47 alerts per asset-year (threshold 65) |
-| O3 | Calibrated UP / DOWN / SIDEWAYS probabilities | XGBoost log loss < LR and < climatology on the test set; ECE ≤ 0.05 | **Pending the test evaluation.** On development data: **not met**. XGBoost trails logistic regression, both beat climatology narrowly, and calibrated ECE is 0.064 / 0.070 |
+| O3 | Calibrated UP / DOWN / SIDEWAYS probabilities | XGBoost log loss < LR and < climatology on the test set; ECE ≤ 0.05 | **Met on the test set**: log loss 1.0735 (XGBoost) < 1.0765 (LR) < 1.0879 (climatology); ECE 0.013. Not met on the development holdout (ECE 0.064 / 0.070). The full reliability rule still fails (curves outside bands) |
 | O4 | Explainable decisions | Every decision has probabilities, net return, stop, target, R:R, manipulation risk, explanation | **Met** (API schema and tests; Decision Intelligence workspace) |
 | O5 | Model-independent risk management | Sizing, stops, exposure limits without the model | **Met** (`app/risk`, tested; Risk & Exposure workspace) |
 | O6 | Realistic backtests | Next-bar execution, costs, slippage, 8 metrics + buy-and-hold | **Met**: plus bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, results by period |
@@ -126,8 +128,8 @@ Only the combination meets both targets. The seven CRITICAL episodes are discuss
 
 | | As designed | Research: gate off | Buy and hold (equal weight) | Buy and hold SPY |
 |---|---|---|---|---|
-| Total return | 0.0% (no trades) | −10.1% | +249.4% | +111.0% |
-| Sharpe | n/a | −0.33 (95% CI −1.13 to 0.66) | 0.75 | 0.71 |
+| Total return | 0.0% (no trades) | −10.1% | +632.5% | +111.0% |
+| Sharpe | n/a | −0.33 (95% CI −1.13 to 0.66) | 0.86 | 0.71 |
 | Max drawdown | 0.0% | −18.4% | −77.9% | −33.7% |
 | Trades | 0 | 61 | | |
 
@@ -136,11 +138,16 @@ same size, and it still loses 6.8% with zero trading costs. Most of the losses c
 (22 of 61 exits). The thresholds were chosen on 2020, inside this period, which flatters the
 variant if anything ([backtest.md](../../ml/evaluation/backtest.md)).
 
+*Correction (D59).* The first version of this table gave equal-weight buy-and-hold as +249%.
+The benchmark then started only once every asset had a price (November 2017, when ETH and DOGE
+begin), so it covered a shorter period than the strategy. Fixed so that a later listing's share
+waits in cash: +632%. The strategy's own numbers and the test-period results are unaffected.
+
 ### 5.4 Engineering
 
 | Check | Result |
 |---|---|
-| Tests | 356 backend and 37 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| Tests | 357 backend and 37 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
 | End to end | A pipeline test through the API, and 21 real-browser checks of every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
@@ -149,11 +156,59 @@ variant if anything ([backtest.md](../../ml/evaluation/backtest.md)).
 
 ## 6. Results on the locked test split
 
-*Pending.* Run `backend/.venv/bin/python ml/evaluation/evaluate_final.py --confirm` once. It
-records what is evaluated before reading the test rows, then reports objective O3, the
-reliability rule on test data, the walk-forward forecasts, test-period backtests with deflated
-Sharpe and cost sensitivity, and the detector's alert rate
-([models.md](../models.md#the-final-evaluation-on-the-locked-test-split-week-13)).
+30,433 labelled asset-days, 26 assets, 8 July 2022 – 12 December 2026. Every model, threshold and
+setting was frozen and recorded before the split was read, and it was read once (D56).
+
+### 6.1 Probability quality
+
+| | Log loss | Skill vs climatology | Brier | ECE | Accuracy | ROC-AUC |
+|---|---|---|---|---|---|---|
+| Climatology (train + validation base rates) | 1.0879 | 0 | 0.6593 | 0.000 | 0.402 | 0.500 |
+| Logistic regression, sigmoid (active) | 1.0765 | 0.0105 | 0.6512 | 0.026 | 0.416 | 0.564 |
+| **XGBoost, sigmoid** | **1.0735** | **0.0132** | **0.6489** | **0.013** | **0.418** | **0.566** |
+
+**Objective O3 is met:** XGBoost's log loss is below both logistic regression's and
+climatology's, and its calibration error is within 0.05. Both models are better calibrated on
+the test years than on the 2022 calibration holdout, which supports the explanation that the
+first half of 2022 was an unusual regime.
+
+**The reliability rule still fails** for both models. ECE and skill pass, but some reliability bins
+lie outside their bootstrap bands; with 30,000 rows the bands are narrow enough to catch small
+systematic errors. Every decision would therefore still be NO TRADE. The probability rules alone
+would keep 12.8% of XGBoost's rows (accuracy 0.54) and 2.3% of logistic regression's (0.68),
+against 0.42 overall.
+
+Logistic regression stays the active model. It was chosen on the calibration holdout, and
+switching to XGBoost because it did better on the test split would be selecting on the test set.
+
+### 6.2 Walk-forward forecasts by year
+
+Skill over climatology: +0.5% (second half of 2022), −2.3% (2023), +1.2% (2024), +2.1% (2025),
++0.6% (2026). The edge is unstable from year to year, which is consistent with no fold passing
+the reliability rule.
+
+### 6.3 Backtests (8 July 2022 – 17 December 2026, 26 assets)
+
+| | As designed | Research: gate off | Buy and hold (equal weight) | Buy and hold SPY |
+|---|---|---|---|---|
+| Total return | 0.0% (no trades) | +0.1% | +93.5% | +95.4% |
+| Sharpe | n/a | 0.02 (95% CI −0.58 to 0.73) | 0.78 | 1.00 |
+| Max drawdown | 0.0% | −2.9% | −30.1% | −18.7% |
+| Trades | 0 | 17 | | |
+
+The research variant is flat: its deflated Sharpe ratio is 0.022, it beats 47% of 100 random
+signal sets with the same number of BUYs, and costs decide its sign (+0.7% at zero cost, −1.4%
+at 50 bps per side). Over the whole out-of-sample span the variant returns −2.1% (2016–2018),
+−8.2% (2019–2020), 0.0% (2021 – June 2022, no trades) and +0.1% (test period). (In the
+generated report's by-period table, the 2016–2018 benchmark reads −15.9%; with the D59 fix it is
++76.3%. No other figure is affected.)
+
+### 6.4 Anomaly detector
+
+The share of days at HIGH or above is 0.42% in development and 0.27% in the test period; at
+CRITICAL it is 0.01% in both. The alert rate is stable (slightly lower), with three CRITICAL days
+in the test period (GameStop, May 2024). There are no manipulation labels, so this checks
+stability, not accuracy.
 
 ## 7. Discussion
 

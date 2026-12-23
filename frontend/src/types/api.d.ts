@@ -1148,6 +1148,7 @@ export interface components {
             /** Classes */
             classes: string[];
             climatology_holdout: components["schemas"]["ClimatologyScores"] | null;
+            climatology_test?: components["schemas"]["ClimatologyScores"] | null;
             /** Coverage Curve */
             coverage_curve: components["schemas"]["CoveragePoint"][];
             /** Curves */
@@ -1174,6 +1175,12 @@ export interface components {
             /** Model Type */
             model_type: string;
             reliability: components["schemas"]["ReliabilityCheck"] | null;
+            /** Test Evaluated At */
+            test_evaluated_at?: string | null;
+            /** Test Metrics */
+            test_metrics?: {
+                [key: string]: number;
+            } | null;
             /** Trained On */
             trained_on: string | null;
             training_period: components["schemas"]["EvaluationPeriod"] | null;

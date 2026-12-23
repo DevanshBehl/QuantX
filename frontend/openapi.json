@@ -2097,6 +2097,16 @@
               }
             ]
           },
+          "climatology_test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClimatologyScores"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "coverage_curve": {
             "items": {
               "$ref": "#/components/schemas/CoveragePoint"
@@ -2170,6 +2180,31 @@
                 "type": "null"
               }
             ]
+          },
+          "test_evaluated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Evaluated At"
+          },
+          "test_metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Metrics"
           },
           "trained_on": {
             "anyOf": [

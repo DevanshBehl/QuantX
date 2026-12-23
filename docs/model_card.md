@@ -8,7 +8,7 @@ plan's requirements (plan §22: intended use, data, metrics, limitations).
 |---|---|
 | Active version | `logreg-20261222-9807d7a-sigmoid` (logistic regression, sigmoid calibration) |
 | Compared against | `xgb-20261222-9807d7a-sigmoid` (XGBoost, sigmoid calibration) and climatology (the class base rates) |
-| Reliability state | **Unreliable**: fails the reliability rule, so every decision it feeds is NO TRADE |
+| Reliability state | **Unreliable**: fails the reliability rule on the calibration holdout and on the test split, so every decision it feeds is NO TRADE |
 | Data | Snapshot `db51056f…` (2026-12-18): 26 assets, daily bars from 2010 |
 | Reproducible | Yes, bit for bit: `scripts/reproduce.py` (identical probabilities and metrics) |
 | Code | `backend/app/prediction/`, `ml/training/`; details in [models.md](models.md) |
@@ -65,9 +65,18 @@ logistic regression has C = 0.000316 (strong regularization); XGBoost uses 60 tr
 | Logistic regression, sigmoid | 1.1018 | 0.0111 | 0.064 | 0.377 |
 | XGBoost, sigmoid | 1.1038 | 0.0093 | 0.070 | 0.382 |
 
-**Locked test split:** evaluated once by `ml/evaluation/evaluate_final.py`; results in
-[`ml/evaluation/final/final_evaluation.md`](../ml/evaluation/final/final_evaluation.md) once it
-has been run. *Status: not yet run.*
+**Locked test split** (30,433 asset-days, July 2022 – December 2026; evaluated once, on
+23 December 2026, after pre-registration; [full report](../ml/evaluation/final/final_evaluation.md)):
+
+| | Log loss | Skill vs climatology | ECE | Accuracy | Reliable on test |
+|---|---|---|---|---|---|
+| Climatology | 1.0879 | 0 | 0.000 | 0.402 | |
+| Logistic regression, sigmoid (active) | 1.0765 | 0.0105 | 0.026 | 0.416 | no (curves outside bands) |
+| XGBoost, sigmoid | **1.0735** | **0.0132** | **0.013** | **0.418** | no (curves outside bands) |
+
+Objective O3 (XGBoost beats logistic regression and climatology, ECE ≤ 0.05) is **met** on the
+test split. The active model was not changed afterwards: choosing XGBoost now would be selecting
+on the test set.
 
 ## The reliability rule, and why the model fails it
 

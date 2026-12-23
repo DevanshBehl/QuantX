@@ -139,4 +139,7 @@ class ModelEvaluationOut(BaseModel):
     coverage_curve: list[CoveragePoint]
     climatology_holdout: ClimatologyScores | None
     feature_importance: FeatureImportance | None
+    test_metrics: dict[str, float] | None = None  # the one locked-test evaluation, once it ran
+    test_evaluated_at: str | None = None
+    climatology_test: ClimatologyScores | None = None
     data_snapshot_sha256: str

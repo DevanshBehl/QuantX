@@ -51,6 +51,8 @@ const EVALUATION = {
   coverage_curve: [{ threshold: 0.33, coverage: 1, rows: 2362, accuracy: 0.377 }], data_snapshot_sha256: 'd'.repeat(64),
   climatology_holdout: { log_loss: 1.1142, brier: 0.6754 },
   feature_importance: { method: 'mean_abs_coefficient', source_version: 'logreg-base', values: [{ feature: 'hv_20', share: 0.2 }, { feature: 'atr_pct_14', share: 0.1 }] },
+  test_metrics: { log_loss: 1.0765, log_loss_skill: 0.0105, ece: 0.0258 }, test_evaluated_at: '2026-12-23T07:35:56+00:00',
+  climatology_test: { log_loss: 1.0879, brier: 0.6593 },
 }
 
 /** Fetch stub: the longest route key contained in the URL answers; anything else is offline. */
@@ -173,6 +175,9 @@ describe('Predictive Research', () => {
     const comparison = screen.getByRole('region', { name: 'Model comparison' })
     expect(within(comparison).getByText('Climatology (training base rates)')).toBeInTheDocument()
     expect(within(comparison).getByText('1.1142')).toBeInTheDocument()
+    expect(within(comparison).getByRole('columnheader', { name: 'Test log loss' })).toBeInTheDocument()
+    expect(within(comparison).getByText('1.0879')).toBeInTheDocument() // climatology on the test split
+    expect(within(comparison).getByText(/evaluated once on/)).toBeInTheDocument()
     const importance = screen.getByRole('region', { name: 'Feature importance' })
     expect(within(importance).getByText('hv_20')).toBeInTheDocument()
     expect(within(importance).getByText(/Mean \|coefficient\|/)).toBeInTheDocument()

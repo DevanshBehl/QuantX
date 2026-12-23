@@ -408,14 +408,15 @@ def buy_and_hold(
     asset_types: dict[str, str] | None = None,
 ) -> pd.DataFrame:
     """Equal-weight buy-and-hold benchmark: capital split equally, each asset bought at its first
-    open on or after `start` (slippage and commission on entry), held to the end.
+    open on or after `start` (slippage and commission on entry), held to the end. An asset that
+    starts trading later (a later listing) keeps its share as cash until its first open (D59).
 
     Returns date, equity over the union of the assets' dates in [start, end]."""
     s = settings
     types = asset_types or {}
     lo, hi = pd.Timestamp(start), pd.Timestamp(end) if end is not None else None
     budget = s.initial_capital / max(len(bars), 1)
-    cash, qty, frames = s.initial_capital, {}, {}
+    parts = []
     for sym, b in sorted(bars.items()):
         b = b.assign(date=pd.to_datetime(b["date"])).sort_values("date")
         b = b.loc[(b["date"] >= lo) & ((b["date"] <= hi) if hi is not None else True)]
@@ -424,13 +425,14 @@ def buy_and_hold(
         a_type = types.get(sym, "equity")
         price = float(b["open"].iloc[0]) * (1 + s.slippage(a_type))
         q = _round(budget / (price * (1 + s.commission)), a_type == "crypto")
-        cash -= q * price * (1 + s.commission)
-        qty[sym] = q
-        frames[sym] = b.set_index("date")["close"]
-    if not frames:
+        left = budget - q * price * (1 + s.commission)  # rounding remainder stays as cash
+        parts.append((b["date"].iloc[0], (b.set_index("date")["close"] * q + left).rename(sym)))
+    if not parts:
         return pd.DataFrame(columns=["date", "equity"])
-    closes = pd.concat(frames, axis=1, sort=True).ffill()
-    # start once every asset has been bought (crypto may have bars on a weekend before stocks)
-    closes = closes.loc[closes.notna().all(axis=1)]
-    value = sum(closes[sym] * q for sym, q in qty.items())
-    return pd.DataFrame({"date": closes.index, "equity": np.asarray(cash + value, "float64")})
+    holdings = pd.concat([p for _, p in parts], axis=1, sort=True).ffill()
+    # before an asset's first bar its budget is cash; budgets of assets with no bars stay cash
+    for k, (first, _) in enumerate(parts):
+        holdings.loc[holdings.index < first, holdings.columns[k]] = budget
+    idle = s.initial_capital - budget * len(parts)
+    equity = holdings.sum(axis=1) + idle
+    return pd.DataFrame({"date": holdings.index, "equity": equity.to_numpy("float64")})

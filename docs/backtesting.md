@@ -125,8 +125,8 @@ model from trading.
 A **research variant** with the reliability gate switched off (everything else unchanged: the
 manipulation veto, the other abstention reasons, thresholds, costs and limits) shows what the
 signals would have done. Over 6.5 years (2016 to mid-2022) and 26 assets it made 61 trades and
-lost 10.1% (Sharpe −0.33, CI −1.13 to 0.66), while equal-weight buy-and-hold returned +249% and
-SPY +111%. Its deflated Sharpe is 0.001, and it beats only 28% of random signal sets of the
+lost 10.1% (Sharpe −0.33, CI −1.13 to 0.66), while equal-weight buy-and-hold returned +632%
+(+249% before the D59 correction) and SPY +111%. Its deflated Sharpe is 0.001, and it beats only 28% of random signal sets of the
 same size. Even without costs it loses 6.8%. Stops (22 of 61 exits) did most of the damage.
 Note that the thresholds were chosen on 2020, inside this period, which flatters the variant if
 anything.
