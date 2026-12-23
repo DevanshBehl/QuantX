@@ -3,7 +3,7 @@ import { Icon } from './Icon'
 
 /** Loading, empty and error states, so every panel fails the same readable way (design.md §12). */
 export function Skeleton({ className = 'h-40' }: { className?: string }) {
-  return <div role="status" aria-label="Loading" className={`animate-pulse rounded-md bg-surface-2 ${className}`} />
+  return <div role="status" aria-label="Loading" className={`skeleton rounded-md ${className}`} />
 }
 
 const NEXT: Record<string, string> = {
@@ -29,5 +29,10 @@ export function ErrorState({ error }: { error: unknown }) {
 }
 
 export function Empty({ children }: { children: string }) {
-  return <p className="py-8 text-center text-sm text-text-faint">{children}</p>
+  return (
+    <div className="flex flex-col items-center gap-2 px-5 py-10 text-center text-sm text-text-faint animate-fade">
+      <Icon name="info" className="size-5 text-text-faint/70" />
+      <p className="max-w-md">{children}</p>
+    </div>
+  )
 }

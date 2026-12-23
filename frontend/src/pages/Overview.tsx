@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { SeriesChart } from '../charts/SeriesChart'
-import { axis, grid, tooltip } from '../charts/theme'
+import { Legend } from '../charts/Legend'
+import { animate, axis, axisTitle, grid, tooltip } from '../charts/theme'
+import { Page } from '../components/layout/Page'
 import { PageHeader } from '../components/layout/PageHeader'
 import { CategoryBadge, DecisionBadge, ReliabilityBadge, SASBadge, StatusBadge, type Decision } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
@@ -12,7 +14,7 @@ import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
 import { useAnomalyScan, useBacktest, useOverview, useSignals } from '../hooks/useApi'
 import { num, pct } from '../lib/format'
-import { DEVELOPMENT_END } from '../lib/glossary'
+import { DEVELOPMENT_END, PATTERN_SHORT, TERMS } from '../lib/glossary'
 import { colors } from '../theme/tokens'
 import type { DataNature } from '../theme/tokens'
 import { APP, assetPath } from './registry'
@@ -34,16 +36,17 @@ function Kpi({ label, nature, children, foot }: { label: string; nature: DataNat
 function Breadth({ rows }: { rows: { symbol: string; r: number }[] }) {
   const up = rows.filter((x) => x.r > 0).length
   return (
-    <figure>
+    <figure className="space-y-2">
+      <Legend items={[{ label: 'Rose over 5 days', color: colors.positive, kind: 'bar' }, { label: 'Fell over 5 days', color: colors.negative, kind: 'bar' }]} />
       <div className="h-56" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...grid} vertical={false} />
             <XAxis dataKey="symbol" {...axis} interval={0} angle={-50} textAnchor="end" height={52} />
-            <YAxis {...axis} width={52} tickFormatter={(v: number) => pct(v, 0)} />
+            <YAxis {...axis} width={60} tickFormatter={(v: number) => pct(v, 0)} label={axisTitle('5-day return', 'insideLeft')} />
             <Tooltip {...tooltip} formatter={(v) => [pct(Number(v), 2, true), '5-day return']} />
             <ReferenceLine y={0} stroke={colors.borderStrong} />
-            <Bar dataKey="r" isAnimationActive={false}>
+            <Bar dataKey="r" name="5-day return" radius={[2, 2, 0, 0]} {...animate}>
               {rows.map((x) => <Cell key={x.symbol} fill={x.r >= 0 ? colors.positive : colors.negative} fillOpacity={0.75} />)}
             </Bar>
           </BarChart>
@@ -75,11 +78,11 @@ export function Overview() {
   const counts = o?.signal_counts
 
   if (overview.isError) {
-    return <section className="space-y-4 p-5"><PageHeader title="Overview" /><ErrorState error={overview.error} /></section>
+    return <Page><PageHeader title="Overview" /><ErrorState error={overview.error} /></Page>
   }
 
   return (
-    <section className="space-y-4 p-5">
+    <Page>
       <PageHeader
         title="Overview"
         subtitle={<>The state of the research environment: data coverage, the active model, today's decisions and alerts, and the latest backtest. Daily data as of <span className="num">{o?.data_as_of ?? '…'}</span>.</>}
@@ -88,7 +91,7 @@ export function Overview() {
       {!o ? <Skeleton className="h-32" /> : (
         <div className="grid overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-2 xl:grid-cols-5">
           <Kpi label="Assets covered" nature="historical" foot={<>Daily bars to <span className="num">{o.data_as_of ?? '–'}</span></>}>
-            <p className="num text-xl">{o.universe_size}</p>
+            <p className="num text-2xl font-semibold">{o.universe_size}</p>
           </Kpi>
           <Kpi label="Decisions today" nature="model_estimate" foot={counts ? 'Simulated decisions; nothing is executed.' : 'No active model.'}>
             {counts ? (
@@ -99,7 +102,7 @@ export function Overview() {
               </div>
             ) : <p className="text-sm text-text-faint">Not available</p>}
           </Kpi>
-          <Kpi label="Alerts, last 30 days" nature="model_estimate" foot="Episodes at MODERATE or above. Not proof of manipulation.">
+          <Kpi label="Alerts, last 30 days" nature="model_estimate" foot="Episodes at moderate or above (score 40+). Not proof of manipulation.">
             {scan.data ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="num text-xl">{scan.data.alerts.length}</span>
@@ -126,7 +129,7 @@ export function Overview() {
         </div>
       )}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card title="Market breadth" nature="historical" description="Each asset's return over the last five trading days, from stored daily closes.">
           {signals.isError ? <ErrorState error={signals.error} />
             : !signals.data ? <Skeleton className="h-56" />
@@ -134,7 +137,7 @@ export function Overview() {
             : <Breadth rows={breadth} />}
         </Card>
 
-        <div className="space-y-4">
+        <div className="space-y-5">
         <Card title="Data health" nature="historical" description="Latest ingest report of every asset, added up.">
           {!o ? <Skeleton className="h-32" /> : !o.data_quality ? <Empty>No ingest reports yet.</Empty> : (
             <dl className="space-y-2 text-[13px]">
@@ -160,7 +163,7 @@ export function Overview() {
             </dl>
           )}
         </Card>
-        <Card title="Model health" nature="model_estimate">
+        <Card title="Model health" nature="model_estimate" info={TERMS.reliability}>
           {!o ? <Skeleton className="h-40" /> : !model ? <Empty>No active model. Train and activate one first.</Empty> : (
             <dl className="space-y-2.5 text-[13px]">
               <div className="flex justify-between gap-2"><dt className="text-text-muted">Reliability</dt><dd><ReliabilityBadge reliable={model.is_reliable} /></dd></div>
@@ -185,29 +188,29 @@ export function Overview() {
         </div>
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
-        <Card title="Recent anomaly alerts" nature="model_estimate" description={`Highest-scoring episodes peaking in the last ${o?.alert_days ?? 30} days.`}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
+        <Card title="Recent anomaly alerts" nature="model_estimate" info={TERMS.sas} description={`Highest-scoring episodes peaking in the last ${o?.alert_days ?? 30} days.`}
           actions={<Link to={`${APP}/surveillance`} className="text-xs text-accent hover:underline">All alerts</Link>} flush>
           {!o ? <div className="p-4"><Skeleton className="h-40" /></div>
             : o.top_alerts.length === 0 ? <Empty>No alerts at MODERATE or above in this period.</Empty>
             : (
               <div className="overflow-x-auto">
               <table className="w-full whitespace-nowrap text-[13px]">
-                <thead className="text-left text-[11px] text-text-faint">
+                <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
                   <tr className="border-b border-border">
-                    <th scope="col" className="px-4 py-2 font-medium">Asset</th>
-                    <th scope="col" className="px-2 py-2 font-medium">Detected</th>
-                    <th scope="col" className="px-2 py-2 font-medium">SAS</th>
-                    <th scope="col" className="px-4 py-2 font-medium">Pattern</th>
+                    <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Asset</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Peak day</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Anomaly score</th>
+                    <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Pattern</th>
                   </tr>
                 </thead>
                 <tbody>
                   {o.top_alerts.map((a) => (
-                    <tr key={`${a.symbol}${a.detection_date}`} className="border-b border-border/60">
-                      <td className="px-4 py-1.5 font-medium"><Link to={`${APP}/surveillance/${a.symbol}`} className="hover:text-accent">{a.symbol}</Link></td>
-                      <td className="num px-2 py-1.5 text-text-muted">{a.detection_date}</td>
-                      <td className="px-2 py-1.5"><SASBadge score={a.score} category={a.category} /></td>
-                      <td className="px-4 py-1.5 text-xs text-text-muted">{a.pattern_label === 'NONE' ? '–' : a.pattern_label.replaceAll('_', ' ').toLowerCase()}</td>
+                    <tr key={`${a.symbol}${a.detection_date}`} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
+                      <td className="py-2 pl-5 pr-3 font-medium"><Link to={`${APP}/surveillance/${a.symbol}`} className="hover:text-accent">{a.symbol}</Link></td>
+                      <td className="num px-3 py-2 text-text-muted">{a.detection_date}</td>
+                      <td className="px-3 py-2"><SASBadge score={a.score} category={a.category} /></td>
+                      <td className="px-3 py-2 pr-5 text-xs text-text-muted">{PATTERN_SHORT[a.pattern_label] ?? a.pattern_label}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -216,26 +219,26 @@ export function Overview() {
             )}
         </Card>
 
-        <Card title="Signals" nature="model_estimate" description="Latest estimate and decision per asset, most likely UP first."
+        <Card title="Signals" nature="model_estimate" info={TERMS.probability} description="Latest estimate and decision for each asset, highest probability of up first."
           actions={<Link to={`${APP}/decisions`} className="text-xs text-accent hover:underline">Decision details</Link>} flush>
           {signals.isError ? <div className="p-4"><ErrorState error={signals.error} /></div>
             : !signals.data ? <div className="p-4"><Skeleton className="h-40" /></div>
             : (
               <div className="max-h-[360px] overflow-auto">
                 <table className="w-full whitespace-nowrap text-[13px]">
-                  <thead className="sticky top-0 bg-surface text-left text-[11px] text-text-faint">
+                  <thead className="sticky top-0 bg-surface text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
                     <tr className="border-b border-border">
-                      <th scope="col" className="px-4 py-2 font-medium">Asset</th>
-                      <th scope="col" className="px-2 py-2 font-medium">P(UP / SIDE / DOWN)</th>
-                      <th scope="col" className="px-4 py-2 font-medium">Decision</th>
+                      <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Asset</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">Direction probabilities, next 5 days</th>
+                      <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Decision</th>
                     </tr>
                   </thead>
                   <tbody>
                     {[...signals.data.signals].sort((a, b) => b.probabilities.up - a.probabilities.up).map((s) => (
-                      <tr key={s.symbol} className="border-b border-border/60">
-                        <td className="px-4 py-1.5 font-medium"><Link to={assetPath(s.symbol)} className="hover:text-accent">{s.symbol}</Link></td>
-                        <td className="px-2 py-1.5"><ProbabilityBar p={s.probabilities} compact /></td>
-                        <td className="px-4 py-1.5"><DecisionBadge decision={s.decision as Decision} /></td>
+                      <tr key={s.symbol} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
+                        <td className="py-2 pl-5 pr-3 font-medium"><Link to={assetPath(s.symbol)} className="hover:text-accent">{s.symbol}</Link></td>
+                        <td className="px-3 py-2"><ProbabilityBar p={s.probabilities} compact /></td>
+                        <td className="px-3 py-2 pr-5"><DecisionBadge decision={s.decision as Decision} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -263,7 +266,8 @@ export function Overview() {
                 height={180}
                 log
                 data={run.data.equity_curve.map((p) => ({ date: p.date, equity: p.equity, benchmark: p.benchmark_equity ?? null }))}
-                series={[{ key: 'equity', label: 'Strategy (simulated)', color: colors.info }, { key: 'benchmark', label: 'Benchmark', color: colors.neutral, dashed: true }]}
+                series={[{ key: 'equity', label: 'Strategy (simulated)', color: colors.info }, { key: 'benchmark', label: 'Buy-and-hold benchmark', color: colors.neutral, dashed: true }]}
+                yLabel="Portfolio value (log scale)"
                 format={(v) => `$${Math.round(v / 1000)}k`}
                 summary={`Log scale. Strategy ${pct(latest.total_return, 1, true)} vs benchmark ${pct(latest.benchmark_total_return, 1, true)}; Sharpe ${num(latest.sharpe, 2)}, max drawdown ${pct(latest.max_drawdown, 1)}.`}
               />
@@ -271,6 +275,6 @@ export function Overview() {
           )}
         <p className="mt-2 text-[11px] text-text-faint">Simulated results on historical data; they do not predict future performance.</p>
       </Card>
-    </section>
+    </Page>
   )
 }

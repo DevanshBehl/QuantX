@@ -504,3 +504,25 @@ test period. The test split was not re-evaluated. The one affected figure in the
 `final_evaluation.md` (the 2016–2018 benchmark in its by-period table: −15.9%, correctly +76.3%)
 is left as generated and corrected in the final report, §6.3.
 
+
+### D60. One UI system: plain names, a legend on every chart, and restrained motion
+
+**Choice:** after the final evaluation, the dashboard was reworked for consistency:
+- **Shared building blocks.** `Page`, `Card`, `Table`, `Segmented`, `Toggle`, `Button`, `Field`
+  and `InfoTip` replace per-page markup: one set of paddings (cards p-5, tables pl-5/px-3), one
+  header style and one gap scale (gap-5).
+- **Plain names.** `lib/glossary.ts` supplies plain names for every code a user can see: reasons,
+  rules, patterns, features, exit reasons and thresholds. Symbols such as θ, P(UP), "bps / side"
+  and "R" are written out in words. Reason codes remain only as hover titles.
+- **Chart legends.** Every chart with more than one series has a legend (`charts/Legend.tsx`) and
+  axis titles. Each series has a fixed colour (`theme/tokens.ts` → `series`).
+- **Motion.** Entry, stagger, grow, slide-in and shimmer animations, plus scroll reveals and
+  count-ups on the landing page. Each is CSS-only or a small hook (`lib/motion.ts`), and all of
+  them switch off under `prefers-reduced-motion`.
+- **Landing page.** The page at `/` gained the project's motivation, key facts, its eight modules,
+  the final findings and the tech stack.
+
+**Why:** the user review found inconsistent spacing and colour, unexplained abbreviations and
+unlabelled multi-line charts. design.md §10 asks for every number to be understandable without
+the documentation. No data, model or result changed. The landing page's findings repeat figures
+already reported in the final report (§6).

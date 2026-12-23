@@ -2,10 +2,15 @@ import type { ReactNode } from 'react'
 
 import type { DataNature } from '../../theme/tokens'
 import { DataNatureBadge } from './DataNatureBadge'
+import { InfoTip } from './InfoTip'
 
-/** A panel: title, optional context line, data-nature badge and controls (design.md §8). */
-export function Card({ title, description, nature, actions, children, className = '', flush = false }: {
+/**
+ * A panel: title, optional explanation (i), one-line context, data-nature badge and controls.
+ * One padding scale everywhere: header px-5 py-3.5, body p-5 (design.md §3, §8).
+ */
+export function Card({ title, info, description, nature, actions, children, className = '', flush = false }: {
   title?: string
+  info?: string
   description?: ReactNode
   nature?: DataNature
   actions?: ReactNode
@@ -14,20 +19,24 @@ export function Card({ title, description, nature, actions, children, className 
   flush?: boolean
 }) {
   return (
-    <section className={`min-w-0 rounded-lg border border-border bg-surface ${className}`} aria-label={title}>
+    <section
+      className={`min-w-0 rounded-lg border border-border bg-surface transition-[border-color,box-shadow] duration-200 hover:border-border-strong/80 hover:shadow-[0_8px_24px_-16px_rgb(0_0_0/0.8)] ${className}`}
+      aria-label={title}
+    >
       {(title || actions) && (
-        <header className="flex flex-wrap items-start justify-between gap-2 border-b border-border px-4 py-2.5">
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b border-border px-5 py-3.5">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              {title && <h2 className="text-[13px] font-semibold">{title}</h2>}
+            <div className="flex flex-wrap items-center gap-2">
+              {title && <h2 className="text-sm font-semibold tracking-tight">{title}</h2>}
+              {info && <InfoTip text={info} label={`About ${title}`} />}
               {nature && <DataNatureBadge nature={nature} />}
             </div>
-            {description && <p className="mt-0.5 text-xs text-text-faint">{description}</p>}
+            {description && <p className="mt-1 text-xs leading-relaxed text-text-faint">{description}</p>}
           </div>
-          {actions}
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={flush ? '' : 'p-4'}>{children}</div>
+      <div className={flush ? '' : 'p-5'}>{children}</div>
     </section>
   )
 }

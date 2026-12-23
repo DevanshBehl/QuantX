@@ -28,3 +28,28 @@ export const fonts = {
 } as const
 
 export type DataNature = 'historical' | 'model_estimate' | 'simulated'
+
+/**
+ * One colour per meaning, used by every chart and its legend (so "Up", "Strategy" or "SMA 20" is
+ * the same colour everywhere).
+ */
+export const series = {
+  up: colors.positive,
+  down: colors.negative,
+  sideways: colors.neutral,
+  strategy: colors.info,
+  benchmark: colors.neutral,
+  sma20: '#60A5FA',
+  sma50: '#A78BFA',
+  ema12: '#FBBF24',
+  ema26: '#F472B6',
+  bollinger: '#94A3A8',
+  rsi: colors.warning,
+  macd: '#60A5FA',
+  macdSignal: '#FBBF24',
+  vol20: colors.warning,
+  vol60: colors.info,
+  atr: colors.neutral,
+  drawdown: colors.negative,
+  anomaly: colors.warning,
+} as const

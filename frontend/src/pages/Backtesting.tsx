@@ -3,7 +3,9 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { PriceChart, type Marker } from '../charts/PriceChart'
 import { SeriesChart } from '../charts/SeriesChart'
+import { Page } from '../components/layout/Page'
 import { PageHeader } from '../components/layout/PageHeader'
+import { Segmented } from '../components/ui/Controls'
 import { StatusBadge, type Status } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
@@ -11,11 +13,12 @@ import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
 import { useAssets, useBacktest, useBacktests, useBacktestTrades, useCreateBacktest, useJob, useOhlcv } from '../hooks/useApi'
 import { num, pct, price } from '../lib/format'
-import { DEVELOPMENT_END } from '../lib/glossary'
+import { DEVELOPMENT_END, exitReason, TERMS } from '../lib/glossary'
 import type { BacktestResult } from '../services/endpoints'
-import { colors } from '../theme/tokens'
+import { series as palette } from '../theme/tokens'
 import { APP } from './registry'
 
+const EXIT_SHORT: Record<string, string> = { sl: 'Stop-loss', tp: 'Target', time: 'Time exit', signal: 'Sell signal', end: 'End' }
 const RUN_STATUS: Record<string, Status> = { queued: 'QUEUED', running: 'RUNNING', done: 'COMPLETED', failed: 'FAILED' }
 const NO_DATES: string[] = []
 const NO_SERIES = {}
@@ -85,8 +88,8 @@ function RunForm() {
           <label className="text-xs text-text-muted">Start<input type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">End<input type="date" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Capital ($)<input type="number" min={1} value={f.capital} onChange={(e) => setF({ ...f, capital: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Commission (bps / side)<input type="number" min={0} max={100} value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Slippage (bps / side)<input type="number" min={0} max={100} value={f.slippage} onChange={(e) => setF({ ...f, slippage: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Commission (basis points each way)<input type="number" min={0} max={100} value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Slippage (basis points each way)<input type="number" min={0} max={100} value={f.slippage} onChange={(e) => setF({ ...f, slippage: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Risk per trade (%)<input type="number" min={0.1} max={5} step="any" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Stop (× ATR)<input type="number" min={0.1} max={10} step="any" value={f.k_sl} onChange={(e) => setF({ ...f, k_sl: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Target (× ATR)<input type="number" min={0.1} max={20} step="any" value={f.k_tp} onChange={(e) => setF({ ...f, k_tp: e.target.value })} className={input} /></label>
@@ -129,19 +132,19 @@ function RunForm() {
 
 const ROWS: { k: string; label: string; f: (v: number | null) => string; bench?: boolean }[] = [
   { k: 'total_return', label: 'Total return', f: (v) => pct(v, 1, true), bench: true },
-  { k: 'cagr', label: 'CAGR', f: (v) => pct(v, 1, true), bench: true },
-  { k: 'sharpe', label: 'Sharpe', f: (v) => num(v, 2), bench: true },
-  { k: 'sortino', label: 'Sortino', f: (v) => num(v, 2), bench: true },
-  { k: 'volatility', label: 'Volatility (ann.)', f: (v) => pct(v, 1), bench: true },
-  { k: 'max_drawdown', label: 'Max drawdown', f: (v) => pct(v, 1), bench: true },
+  { k: 'cagr', label: 'Annual growth rate (CAGR)', f: (v) => pct(v, 1, true), bench: true },
+  { k: 'sharpe', label: 'Sharpe ratio', f: (v) => num(v, 2), bench: true },
+  { k: 'sortino', label: 'Sortino ratio', f: (v) => num(v, 2), bench: true },
+  { k: 'volatility', label: 'Volatility (annualised)', f: (v) => pct(v, 1), bench: true },
+  { k: 'max_drawdown', label: 'Deepest drawdown', f: (v) => pct(v, 1), bench: true },
   { k: 'n_trades', label: 'Trades', f: (v) => num(v, 0) },
   { k: 'win_rate', label: 'Win rate', f: (v) => pct(v, 1) },
   { k: 'profit_factor', label: 'Profit factor', f: (v) => num(v, 2) },
   { k: 'avg_trade_return', label: 'Average trade return', f: (v) => pct(v, 2, true) },
-  { k: 'avg_bars_held', label: 'Average bars held', f: (v) => num(v, 1) },
-  { k: 'exposure', label: 'Days invested', f: (v) => pct(v, 1) },
+  { k: 'avg_bars_held', label: 'Average days held', f: (v) => num(v, 1) },
+  { k: 'exposure', label: 'Share of days invested', f: (v) => pct(v, 1) },
   { k: 'total_costs', label: 'Costs paid', f: (v) => (v === null ? '–' : `$${num(v, 0)}`) },
-  { k: 'turnover', label: 'Turnover (× capital)', f: (v) => num(v, 1) },
+  { k: 'turnover', label: 'Turnover (× starting capital)', f: (v) => num(v, 1) },
 ]
 
 function TradeChart({ run }: { run: BacktestResult }) {
@@ -155,14 +158,14 @@ function TradeChart({ run }: { run: BacktestResult }) {
   const bars = useOhlcv(sym ?? '', start, end)
   const markers = useMemo<Marker[]>(
     () => (all.data?.trades ?? []).filter((t) => t.symbol === sym).flatMap((t) => [
-      { date: t.entry_date, label: 'B', kind: 'entry' as const },
-      ...(t.exit_date ? [{ date: t.exit_date, label: t.exit_reason ?? 'end', kind: 'exit' as const }] : []),
+      { date: t.entry_date, label: 'Buy', kind: 'entry' as const },
+      ...(t.exit_date ? [{ date: t.exit_date, label: EXIT_SHORT[t.exit_reason ?? 'end'] ?? 'Exit', kind: 'exit' as const }] : []),
     ]),
     [all.data, sym],
   )
   if (!sym) return null
   return (
-    <Card title="Trades on the price chart" nature="simulated" description="Up arrows: entries (next-day open). Down arrows: exits, labelled sl (stop), tp (target), time, signal or end."
+    <Card title="Trades on the price chart" nature="simulated" description="Each simulated trade: a buy at the next day's open, and its exit labelled with the reason."
       actions={
         <label className="flex items-center gap-1.5 text-xs text-text-faint">Asset
           <select value={sym} onChange={(e) => setPick(e.target.value)}>
@@ -195,26 +198,26 @@ function TradeLog({ id }: { id: number }) {
         : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] whitespace-nowrap text-[13px]">
-              <thead className="text-left text-[11px] text-text-faint">
+              <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
                 <tr className="border-b border-border">
-                  {['Asset', 'Entry', 'Entry price', 'Exit', 'Exit price', 'Quantity', 'Costs', 'P&L', 'Return', 'Exit reason'].map((h, i) => (
-                    <th key={h} scope="col" className={`py-2 font-medium ${i === 0 ? 'px-4' : 'px-2'} ${[2, 4, 5, 6, 7, 8].includes(i) ? 'text-right' : ''}`}>{h}</th>
+                  {['Asset', 'Bought', 'Buy price', 'Sold', 'Sell price', 'Quantity', 'Costs', 'Profit / loss', 'Return', 'Exit reason'].map((h, i) => (
+                    <th key={h} scope="col" className={`py-2.5 font-medium ${i === 0 ? 'pl-5 pr-3' : 'px-3'} ${[2, 4, 5, 6, 7, 8].includes(i) ? 'text-right' : ''}`}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {q.data.trades.map((t, i) => (
-                  <tr key={i} className="border-b border-border/60">
-                    <td className="px-4 py-1.5 font-medium">{t.symbol}</td>
-                    <td className="num px-2 py-1.5 text-text-muted">{t.entry_date}</td>
-                    <td className="num px-2 py-1.5 text-right">{price(t.entry_price)}</td>
-                    <td className="num px-2 py-1.5 text-text-muted">{t.exit_date ?? 'open'}</td>
-                    <td className="num px-2 py-1.5 text-right">{price(t.exit_price)}</td>
-                    <td className="num px-2 py-1.5 text-right">{num(t.quantity, t.quantity % 1 ? 4 : 0)}</td>
-                    <td className="num px-2 py-1.5 text-right text-text-muted">{num(t.costs, 2)}</td>
+                  <tr key={i} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
+                    <td className="py-2 pl-5 pr-3 font-medium">{t.symbol}</td>
+                    <td className="num px-3 py-2 text-text-muted">{t.entry_date}</td>
+                    <td className="num px-3 py-2 text-right">{price(t.entry_price)}</td>
+                    <td className="num px-3 py-2 text-text-muted">{t.exit_date ?? 'open'}</td>
+                    <td className="num px-3 py-2 text-right">{price(t.exit_price)}</td>
+                    <td className="num px-3 py-2 text-right">{num(t.quantity, t.quantity % 1 ? 4 : 0)}</td>
+                    <td className="num px-3 py-2 text-right text-text-muted">{num(t.costs, 2)}</td>
                     <td className={`num px-2 py-1.5 text-right ${(t.pnl ?? 0) >= 0 ? 'text-positive' : 'text-negative'}`}>{num(t.pnl, 0)}</td>
                     <td className={`num px-2 py-1.5 text-right ${(t.return_pct ?? 0) >= 0 ? 'text-positive' : 'text-negative'}`}>{pct(t.return_pct, 2, true)}</td>
-                    <td className="px-2 py-1.5 text-xs text-text-muted">{t.exit_reason ?? 'end of run'}</td>
+                    <td className="px-3 py-2 pr-5 text-xs text-text-muted">{exitReason(t.exit_reason)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -268,7 +271,7 @@ function Detail({ id }: { id: number }) {
           <div><dt className="text-text-faint">Model</dt><dd className="num truncate">{String(m.model_version ?? 'Not available')}</dd></div>
           <div><dt className="text-text-faint">Data snapshot</dt><dd className="num">{typeof m.data_snapshot_sha256 === 'string' ? m.data_snapshot_sha256.slice(0, 8) : 'Not available'}</dd></div>
           <div><dt className="text-text-faint">Predictions</dt><dd className="num">{String(m.walk_forward_run ?? '–')} (walk-forward)</dd></div>
-          <div><dt className="text-text-faint">Costs</dt><dd className="num">{String(cfg.commission_bps)} + {String(cfg.slippage_bps)} bps / side</dd></div>
+          <div><dt className="text-text-faint">Costs</dt><dd className="num">{String(cfg.commission_bps)} + {String(cfg.slippage_bps)} basis points each way</dd></div>
           <div><dt className="text-text-faint">Sizing</dt><dd className="num">{pct(Number(cfg.risk_per_trade), 1)} risk · stop {String(cfg.k_sl)}× / target {String(cfg.k_tp)}× ATR</dd></div>
           <div><dt className="text-text-faint">Execution</dt><dd>Next bar's open · long only · ${num(Number(cfg.initial_capital), 0)}</dd></div>
         </dl>
@@ -304,37 +307,33 @@ function Detail({ id }: { id: number }) {
                 : 'This run lost money. A negative backtest is a valid research result and is reported as is.'}
             </p>
           )}
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
             <Card title="Equity vs benchmark" nature="simulated" description={`$${num(Number(cfg.initial_capital), 0)} start; benchmark: ${cfg.benchmark === 'SPY' ? 'buy and hold SPY' : 'equal-weight buy and hold of the same assets'}.`}
               actions={
-                <div role="group" aria-label="Scale" className="flex gap-1">
-                  {(['Linear', 'Log'] as const).map((s) => (
-                    <button key={s} type="button" aria-pressed={log === (s === 'Log')} onClick={() => setLog(s === 'Log')}
-                      className={`rounded-[5px] border px-2 py-0.5 text-xs ${log === (s === 'Log') ? 'border-accent text-accent' : 'border-border text-text-muted hover:text-text'}`}>{s}</button>
-                  ))}
-                </div>
+                <Segmented label="Scale" value={log ? 'log' : 'linear'} onChange={(v) => setLog(v === 'log')}
+                  options={[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log scale', title: 'Equal distances mean equal percentage changes' }]} />
               }>
-              <SeriesChart data={rows} log={log} format={(v) => `$${num(v / 1000, 0)}k`}
-                series={[{ key: 'equity', label: 'Strategy (simulated)', color: colors.info }, { key: 'benchmark', label: 'Benchmark', color: colors.neutral, dashed: true }]}
+              <SeriesChart data={rows} log={log} format={(v) => `$${num(v / 1000, 0)}k`} yLabel={log ? 'Portfolio value (log scale)' : 'Portfolio value'}
+                series={[{ key: 'equity', label: 'Strategy (simulated)', color: palette.strategy }, { key: 'benchmark', label: 'Buy-and-hold benchmark', color: palette.benchmark, dashed: true }]}
                 summary={`Strategy ${pct(tr, 1, true)}, benchmark ${pct(n(b, 'total_return'), 1, true)} over ${curve.length} days.`} />
               <div className="mt-4 border-t border-border pt-3">
-                <p className="mb-1 text-xs font-medium text-text-muted">Drawdown (underwater)</p>
-                <SeriesChart data={rows} height={150} format={(v) => pct(v, 0)} domain={['auto', 0]}
-                  series={[{ key: 'dd', label: 'Strategy', color: colors.negative, kind: 'area' }, { key: 'bdd', label: 'Benchmark', color: colors.neutral, dashed: true }]}
+                <p className="mb-2 text-xs font-medium text-text">Drawdown: how far below its previous high</p>
+                <SeriesChart data={rows} height={160} format={(v) => pct(v, 0)} domain={['auto', 0]} yLabel="Below the high"
+                  series={[{ key: 'dd', label: 'Strategy drawdown', color: palette.drawdown, kind: 'area' }, { key: 'bdd', label: 'Benchmark drawdown', color: palette.benchmark, dashed: true }]}
                   summary={`Max drawdown: strategy ${pct(n(m, 'max_drawdown'), 1)}, benchmark ${pct(n(b, 'max_drawdown'), 1)}.`} />
               </div>
             </Card>
             <Card title="Metrics" nature="simulated" flush>
               <table className="w-full text-[13px]">
-                <thead className="text-left text-[11px] text-text-faint">
-                  <tr className="border-b border-border"><th scope="col" className="px-4 py-2 font-medium">Metric</th><th scope="col" className="px-2 py-2 text-right font-medium">Strategy</th><th scope="col" className="px-4 py-2 text-right font-medium">Benchmark</th></tr>
+                <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                  <tr className="border-b border-border"><th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Metric</th><th scope="col" className="px-3 py-2.5 text-right font-medium">Strategy</th><th scope="col" className="py-2.5 pl-3 pr-5 text-right font-medium">Benchmark</th></tr>
                 </thead>
                 <tbody>
                   {ROWS.map((r) => (
-                    <tr key={r.k} className="border-b border-border/60">
-                      <th scope="row" className="px-4 py-1.5 text-left font-normal text-text-muted">{r.label}</th>
-                      <td className="num px-2 py-1.5 text-right">{r.f(n(m, r.k))}</td>
-                      <td className="num px-4 py-1.5 text-right text-text-muted">{r.bench ? r.f(n(b, r.k)) : ''}</td>
+                    <tr key={r.k} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
+                      <th scope="row" className="py-2 pl-5 pr-3 text-left font-normal text-text-muted">{r.label}</th>
+                      <td className="num px-3 py-2 text-right">{r.f(n(m, r.k))}</td>
+                      <td className="num py-2 pl-3 pr-5 text-right text-text-muted">{r.bench ? r.f(n(b, r.k)) : ''}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -342,8 +341,8 @@ function Detail({ id }: { id: number }) {
             </Card>
           </div>
 
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <Card title="Is it better than chance?" nature="simulated" description="Uncertainty in the Sharpe ratio and comparison with random signals.">
+          <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+            <Card title="Is it better than chance?" nature="simulated" info={TERMS.deflatedSharpe} description="Uncertainty in the Sharpe ratio and comparison with random signals.">
               <MetricGrid cols={2}>
                 <MetricValue label="Sharpe, 95% CI (block bootstrap)" value={ci ? `${num(ci[0], 2)} to ${num(ci[1], 2)}` : 'n/a'} />
                 <MetricValue label="Sharpe standard error (Lo 2002)" value={num(n(m, 'sharpe_se_lo2002'), 2)} />
@@ -361,11 +360,11 @@ function Detail({ id }: { id: number }) {
                 ) : <p>No random baseline: the run made no trades to compare.</p>}
               </div>
             </Card>
-            <Card title="Cost sensitivity" nature="simulated" description="The same signals re-run at other commission levels (no extra slippage).">
+            <Card title="Cost sensitivity" nature="simulated" info={TERMS.costSensitivity} description="The same signals re-run at other commission levels (no extra slippage).">
               {costs.length === 0 ? <Empty>Not computed for this run.</Empty> : (
                 <table className="w-full text-[13px]">
-                  <thead className="text-left text-[11px] text-text-faint">
-                    <tr className="border-b border-border">{['bps / side', 'Total return', 'Sharpe', 'Max drawdown', 'Costs'].map((h, i) => <th key={h} scope="col" className={`py-1.5 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr>
+                  <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                    <tr className="border-b border-border">{['Cost each way (basis points)', 'Total return', 'Sharpe ratio', 'Deepest drawdown', 'Costs paid'].map((h, i) => <th key={h} scope="col" className={`py-1.5 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr>
                   </thead>
                   <tbody>
                     {costs.map((c) => (
@@ -392,10 +391,10 @@ function Detail({ id }: { id: number }) {
               description="The run split at the project's data splits. Every forecast is out of sample for its model; the thresholds were chosen on the validation years, so those results are in sample for the thresholds. Returns chain: each period starts where the previous ended.">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
-                  <thead className="text-left text-[11px] text-text-faint">
+                  <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
                     <tr className="border-b border-border">
                       {['Period', 'Dates', 'Return', 'Benchmark', 'Sharpe', 'Max drawdown', 'Trades'].map((h, i) => (
-                        <th key={h} scope="col" className={`py-2 font-medium ${i === 0 ? 'px-4' : 'px-2'} ${i >= 2 ? 'text-right' : ''}`}>{h}</th>
+                        <th key={h} scope="col" className={`py-2.5 font-medium ${i === 0 ? 'pl-5 pr-3' : 'px-3'} ${i >= 2 ? 'text-right' : ''}`}>{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -408,12 +407,12 @@ function Detail({ id }: { id: number }) {
                           {p.period === 'test' && <span className="ml-1.5"><StatusBadge status="TEST PERIOD" /></span>}
                           <span className="block text-[11px] font-normal normal-case text-text-faint">{String(p.role)}</span>
                         </th>
-                        <td className="num px-2 py-1.5 text-text-muted">{String(p.start)} → {String(p.end)}</td>
-                        <td className="num px-2 py-1.5 text-right">{pct(n(p, 'total_return'), 1, true)}</td>
-                        <td className="num px-2 py-1.5 text-right text-text-muted">{pct(n(p, 'benchmark_total_return'), 1, true)}</td>
-                        <td className="num px-2 py-1.5 text-right">{num(n(p, 'sharpe'), 2)}</td>
-                        <td className="num px-2 py-1.5 text-right">{pct(n(p, 'max_drawdown'), 1)}</td>
-                        <td className="num px-2 py-1.5 text-right">{num(n(p, 'n_trades'), 0)}</td>
+                        <td className="num px-3 py-2 text-text-muted">{String(p.start)} → {String(p.end)}</td>
+                        <td className="num px-3 py-2 text-right">{pct(n(p, 'total_return'), 1, true)}</td>
+                        <td className="num px-3 py-2 text-right text-text-muted">{pct(n(p, 'benchmark_total_return'), 1, true)}</td>
+                        <td className="num px-3 py-2 text-right">{num(n(p, 'sharpe'), 2)}</td>
+                        <td className="num px-3 py-2 text-right">{pct(n(p, 'max_drawdown'), 1)}</td>
+                        <td className="num px-3 py-2 text-right">{num(n(p, 'n_trades'), 0)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -437,10 +436,10 @@ export function Backtesting() {
   const runId = id === undefined ? undefined : Number(id)
   const runs = useBacktests()
   return (
-    <section className="space-y-4 p-5">
+    <Page>
       <PageHeader title="Backtesting" nature="simulated"
         subtitle="Historical simulations of the full system on out-of-sample predictions, with costs, against buy-and-hold. Simulated results, not investment performance." />
-      <div className="grid items-start gap-4 2xl:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 2xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card title="Runs" flush actions={runId !== undefined ? <Link to={`${APP}/backtesting`} className="text-xs text-accent hover:underline">New run</Link> : undefined}>
           {runs.isError ? <div className="p-4"><ErrorState error={runs.error} /></div>
             : !runs.data ? <div className="p-4"><Skeleton className="h-40" /></div>
@@ -467,6 +466,6 @@ export function Backtesting() {
         </Card>
         <div className="min-w-0">{runId === undefined || Number.isNaN(runId) ? <RunForm /> : <Detail key={runId} id={runId} />}</div>
       </div>
-    </section>
+    </Page>
   )
 }

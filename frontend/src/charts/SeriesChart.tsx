@@ -1,6 +1,7 @@
-import { Area, CartesianGrid, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { axis, grid, legend, tooltip } from './theme'
+import { Legend } from './Legend'
+import { animate, axis, axisTitle, grid, tooltip } from './theme'
 
 export interface SeriesDef {
   key: string
@@ -13,10 +14,10 @@ export interface SeriesDef {
 export type Row = { date: string } & Record<string, number | null | string>
 
 /**
- * Dated series on one panel (Recharts). Missing values are gaps, never zeros. `summary` is the
- * text alternative shown under the chart for screen readers and as a caption.
+ * Dated series on one panel (Recharts). Every series is named in the legend; missing values are
+ * gaps, never zeros. `summary` is the caption and text alternative.
  */
-export function SeriesChart({ data, series, format, height = 220, domain, zero = false, log = false, summary }: {
+export function SeriesChart({ data, series, format, height = 220, domain, zero = false, log = false, yLabel, summary }: {
   data: Row[]
   series: SeriesDef[]
   format: (v: number) => string
@@ -24,33 +25,34 @@ export function SeriesChart({ data, series, format, height = 220, domain, zero =
   domain?: [number | 'auto' | 'dataMin' | 'dataMax', number | 'auto' | 'dataMin' | 'dataMax']
   zero?: boolean
   log?: boolean // logarithmic y axis (positive values only), for growth curves of very different size
+  yLabel?: string
   summary: string
 }) {
   return (
-    <figure>
+    <figure className="space-y-2">
+      <Legend items={series.map((s) => ({ label: s.label, color: s.color, kind: s.kind === 'area' ? 'area' : s.dashed ? 'dashed' : 'line' }))} />
       <div style={{ height }} aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: 6, right: 8, bottom: 0, left: yLabel ? 8 : 0 }}>
             <CartesianGrid {...grid} vertical={false} />
             <XAxis dataKey="date" {...axis} minTickGap={56} />
             <YAxis {...axis} width={64} tickFormatter={(v: number) => format(v)} domain={domain ?? ['auto', 'auto']}
-              scale={log ? 'log' : 'auto'} allowDataOverflow={false} />
+              scale={log ? 'log' : 'auto'} allowDataOverflow={false} label={yLabel ? axisTitle(yLabel, 'insideLeft') : undefined} />
             <Tooltip {...tooltip} formatter={(v, name) => [v === null || v === undefined ? 'n/a' : format(Number(v)), String(name)]} />
-            {series.length > 1 && <Legend {...legend} verticalAlign="top" height={20} />}
             {zero && <ReferenceLine y={0} stroke="#39454B" />}
             {series.map((s) =>
               s.kind === 'area' ? (
                 <Area key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.2}
-                  fill={s.color} fillOpacity={0.15} isAnimationActive={false} connectNulls={false} dot={false} />
+                  fill={s.color} fillOpacity={0.15} connectNulls={false} dot={false} {...animate} />
               ) : (
-                <Line key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.4}
-                  strokeDasharray={s.dashed ? '4 3' : undefined} isAnimationActive={false} connectNulls={false} dot={false} />
+                <Line key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.5}
+                  strokeDasharray={s.dashed ? '4 3' : undefined} connectNulls={false} dot={false} activeDot={{ r: 3 }} {...animate} />
               ),
             )}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
-      <figcaption className="mt-1 text-xs text-text-faint">{summary}</figcaption>
+      <figcaption className="text-xs text-text-faint">{summary}</figcaption>
     </figure>
   )
 }

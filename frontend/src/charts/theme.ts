@@ -13,13 +13,27 @@ export const tooltip = {
   contentStyle: {
     background: colors.surface2,
     border: `1px solid ${colors.borderStrong}`,
-    borderRadius: 6,
+    borderRadius: 8,
     fontSize: 12,
-    fontFamily: fonts.mono,
+    fontFamily: fonts.sans,
     color: colors.text,
+    boxShadow: '0 12px 32px -12px rgb(0 0 0 / 0.8)',
+    padding: '8px 10px',
   },
-  labelStyle: { color: colors.textMuted },
-  cursor: { stroke: colors.borderStrong },
+  labelStyle: { color: colors.textMuted, fontFamily: fonts.mono, marginBottom: 4 },
+  itemStyle: { padding: '1px 0' },
+  cursor: { stroke: colors.borderStrong, strokeDasharray: '3 3' },
 } as const
 
-export const legend = { wrapperStyle: { fontSize: 11, color: colors.textMuted } } as const
+/** An axis title (Recharts label prop). */
+export const axisTitle = (value: string, position: 'insideBottom' | 'insideLeft' = 'insideBottom') =>
+  position === 'insideLeft'
+    ? { value, angle: -90, position, offset: 12, fill: colors.textFaint, fontSize: 11, style: { textAnchor: 'middle' as const } }
+    : { value, position, offset: -2, fill: colors.textFaint, fontSize: 11 }
+
+/** Charts draw in once, briefly; under prefers-reduced-motion they appear at once. */
+export const animate = {
+  isAnimationActive: typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  animationDuration: 600,
+  animationEasing: 'ease-out' as const,
+}

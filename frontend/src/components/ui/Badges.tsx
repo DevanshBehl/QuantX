@@ -82,8 +82,13 @@ const CATEGORY_TONE: Record<Category, Tone> = {
   LOW: 'neutral', MODERATE: 'warning', HIGH: 'high', CRITICAL: 'negative',
 }
 
+const CATEGORY_TEXT: Record<Category, string> = {
+  LOW: 'Score below 40: ordinary activity', MODERATE: 'Score 40–64: somewhat unusual',
+  HIGH: 'Score 65–84: highly unusual (blocks simulated trades)', CRITICAL: 'Score 85+: extremely unusual',
+}
+
 export function CategoryBadge({ category }: { category: Category }) {
-  return <Badge tone={CATEGORY_TONE[category]}>{category}</Badge>
+  return <Badge tone={CATEGORY_TONE[category]} title={CATEGORY_TEXT[category]}>{category}</Badge>
 }
 
 /** Suspicious Activity Score with its category. Missing scores say so instead of showing 0. */
@@ -92,10 +97,10 @@ export function SASBadge({ score, category }: { score: number | null | undefined
     return <span className="text-xs text-text-faint">Not available</span>
   }
   return (
-    <span className="inline-flex items-center gap-2">
+    <span className="inline-flex items-center gap-2" title={`Anomaly score ${score.toFixed(0)} of 100 (${category.toLowerCase()})`}>
       <span className="num w-7 text-right text-xs">{score.toFixed(0)}</span>
-      <span className="h-1.5 w-12 overflow-hidden rounded-sm bg-surface-2" aria-hidden="true">
-        <span className={`block h-full ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
+      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <span className={`block h-full animate-grow-x rounded-full ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
       </span>
       <CategoryBadge category={category} />
     </span>

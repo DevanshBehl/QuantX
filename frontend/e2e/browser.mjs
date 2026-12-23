@@ -69,6 +69,11 @@ const click = (tag, label) => js(`(() => { const b = [...document.querySelectorA
 const noSideScroll = () => js(`(() => { const m = document.querySelector('main') ?? document.scrollingElement;
   return m.scrollWidth <= m.clientWidth + 1 })()`)
 
+// names the deepest elements that stick out past the right edge, to say what to fix
+const widest = () => js(`(() => { const w = (document.querySelector('main') ?? document.documentElement).getBoundingClientRect().right
+  const out = [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > w + 1 && ![...e.children].some((c) => c.getBoundingClientRect().right > w + 1))
+  return out.slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + String(e.className).split(' ').slice(0, 4).join('.') + ' "' + e.textContent.slice(0, 30) + '" ' + Math.round(e.getBoundingClientRect().right)).join(' | ') || 'none found' })()`)
+
 const results = []
 async function check(name, fn) {
   const before = errors.length
@@ -95,11 +100,11 @@ await check('landing page: CTA opens the research workspace', async () => {
 
 const WORKSPACES = [
   ['/app', 'Data health'],
-  ['/app/scanner', 'P(UP / SIDE / DOWN)'],
+  ['/app/scanner', 'Market Scanner'],
   ['/app/assets/SPY', 'Price, volume and indicators'],
   ['/app/surveillance', 'Alerts across the universe'],
   ['/app/predictions/SPY', 'Reliability rule'],
-  ['/app/decisions/SPY', 'BUY conditions'],
+  ['/app/decisions/SPY', 'Buy conditions'],
   ['/app/risk/SPY', 'Position sizing'],
   ['/app/backtesting', 'New backtest'],
 ]
@@ -110,7 +115,7 @@ for (const width of [1280, 768]) {
       await go(path)
       await waitFor(text(marker), `"${marker}"`, 45000)
       await sleep(300)
-      if (!(await noSideScroll())) throw new Error('the page scrolls sideways')
+      if (!(await noSideScroll())) throw new Error(`the page scrolls sideways; widest: ${await widest()}`)
     })
   }
 }
@@ -121,14 +126,14 @@ await check('scanner: sorting by a column reorders rows', async () => {
   await waitFor(`document.querySelectorAll('tbody tr').length > 1`, 'scanner rows')
   const first = () => js(`document.querySelector('tbody tr td').innerText`)
   const before = await first()
-  await js(`[...document.querySelectorAll('th button')].find((b) => b.textContent.startsWith('Symbol')).click(), true`)
+  await js(`[...document.querySelectorAll('th button')].find((b) => b.textContent.startsWith('Asset')).click(), true`)
   await sleep(200)
   if ((await first()) === before) throw new Error('order did not change')
 })
 
 await check('decision intelligence: exploratory thresholds recompute one decision', async () => {
   await go('/app/decisions/SPY')
-  await waitFor(text('BUY conditions'), 'decision detail')
+  await waitFor(text('Buy conditions'), 'decision detail')
   await click('button', 'Thresholds')
   await waitFor(`!!document.querySelector('[role=dialog]')`, 'drawer')
   await setValue('[role=dialog] input', '0.3')
@@ -171,11 +176,11 @@ if (SHOTS) {
   const pages = [
     ['01-landing', '/', 'See the signals', 3200],
     ['02-overview', '/app', 'Data health', 1900],
-    ['03-scanner', '/app/scanner', 'P(UP / SIDE / DOWN)', 1500],
+    ['03-scanner', '/app/scanner', 'Market Scanner', 1500],
     ['04-asset-research-gme', '/app/assets/GME', 'Price, volume and indicators', 1300],
     ['05-surveillance-gme-2021', '/app/surveillance/GME?date=2021-02-02', 'GME · 2021-02-02', 2400],
     ['06-predictive-research', '/app/predictions/SPY', 'Reliability rule', 3200],
-    ['07-decision-intelligence', '/app/decisions/AMC', 'BUY conditions', 1400],
+    ['07-decision-intelligence', '/app/decisions/AMC', 'Buy conditions', 1400],
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
     ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
   ]

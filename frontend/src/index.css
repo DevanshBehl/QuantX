@@ -70,7 +70,59 @@
   color: var(--color-text-faint);
 }
 
+/* ---------------------------------------------------------------- motion
+ * Short, purposeful animation (120–600 ms): content entering, values growing into place, panels
+ * sliding in. Everything is disabled under prefers-reduced-motion (bottom of this file). */
+@keyframes qx-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes qx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes qx-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes qx-slide-left { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+@keyframes qx-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes qx-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes qx-drift { from { background-position: 0 0; } to { background-position: 64px 64px; } }
+@keyframes qx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes qx-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.6; } }
+@keyframes qx-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* content enters: page sections, cards (stagger with style={{ animationDelay }}) */
+@utility animate-enter { animation: qx-enter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@utility animate-fade { animation: qx-fade 240ms ease-out both; }
+/* bars grow from the left to their value */
+@utility animate-grow-x { transform-origin: left; animation: qx-grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@utility animate-slide-left { animation: qx-slide-left 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* status dots breathe while something is live or running */
+@utility animate-breathe { animation: qx-pulse-dot 1.8s ease-in-out infinite; }
+/* loading placeholder: a soft moving sheen */
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-surface-2) 0%, #1f262b 50%, var(--color-surface-2) 100%);
+  background-size: 200% 100%;
+  animation: qx-shimmer 1.6s linear infinite;
+}
+/* the landing page's background grid drifts very slowly */
+@utility animate-drift { animation: qx-drift 18s linear infinite; }
+/* the landing page's product preview floats gently; its glow breathes */
+@utility animate-float { animation: qx-float 7s ease-in-out infinite; }
+@utility animate-glow { animation: qx-glow 6s ease-in-out infinite; }
+/* the pipeline line draws from left to right when revealed */
+@utility animate-draw { transform-origin: left; animation: qx-draw 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+/* scroll-reveal (landing page): .reveal elements fade up when they enter the viewport */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+.reveal.is-visible { opacity: 1; transform: none; }
+
+/* every interactive element responds the same way */
+@layer base {
+  a, button, select, input, [role='button'] { transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 120ms, opacity 150ms; }
+  button:not(:disabled):active, [role='button']:active { transform: scale(0.97); }
+  input:hover, select:hover { border-color: var(--color-border-strong); }
+  input:focus, select:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgb(16 185 129 / 0.15); }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
   *,
   *::before,
   *::after {

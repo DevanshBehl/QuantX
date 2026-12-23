@@ -3,7 +3,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 import { SeriesChart } from '../charts/SeriesChart'
 import { PageHeader } from '../components/layout/PageHeader'
+import { Page } from '../components/layout/Page'
 import { Badge } from '../components/ui/Badges'
+import { Button, Field, InlineField, Segmented } from '../components/ui/Controls'
 import { Card } from '../components/ui/Card'
 import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
@@ -12,25 +14,23 @@ import { Empty, ErrorState, Skeleton } from '../components/ui/States'
 import { type RiskParams, useAssets, useIndicators, usePortfolio, useRisk } from '../hooks/useApi'
 import { num, pct, price, signClass, yearsBefore } from '../lib/format'
 import type { Portfolio } from '../services/endpoints'
-import { colors } from '../theme/tokens'
+import { TERMS } from '../lib/glossary'
+import { series as palette } from '../theme/tokens'
 import { APP } from './registry'
 
-const RANGES = [{ label: '1Y', years: 1 }, { label: '3Y', years: 3 }, { label: '5Y', years: 5 }, { label: 'All', years: 0 }] as const
+const RANGES = [
+  { value: '1Y', label: '1 year', years: 1 },
+  { value: '3Y', label: '3 years', years: 3 },
+  { value: '5Y', label: '5 years', years: 5 },
+  { value: 'All', label: 'All', years: 0 },
+] as const
+type Range = (typeof RANGES)[number]['value']
 const LIMIT_TEXT: Record<string, string> = {
   MAX_POSITION: 'Position above the per-asset limit',
   MAX_GROSS: 'Gross exposure above the limit (no leverage)',
   MAX_POSITIONS: 'More open positions than allowed',
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <label className="block text-xs">
-      <span className="text-text-muted">{label}</span>
-      {children}
-      {hint && <span className="mt-0.5 block text-[11px] text-text-faint">{hint}</span>}
-    </label>
-  )
-}
 
 function Sizing({ symbol }: { symbol: string }) {
   const [form, setForm] = useState({ equity: '100000', risk: '1', k_sl: '2', k_tp: '3' })
@@ -45,12 +45,12 @@ function Sizing({ symbol }: { symbol: string }) {
   return (
     <Card title="Position sizing" nature="simulated" description="Fixed-fractional sizing on ATR stops for a hypothetical long entry at the last close.">
       <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Sizing inputs">
-        <Field label="Equity ($)"><input type="number" min={1} step="any" value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Risk per trade (%)" hint="0.1 to 5"><input type="number" min={0.1} max={5} step="any" value={form.risk} onChange={(e) => setForm({ ...form, risk: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Stop (× ATR)"><input type="number" min={0.1} max={10} step="any" value={form.k_sl} onChange={(e) => setForm({ ...form, k_sl: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Target (× ATR)"><input type="number" min={0.1} max={20} step="any" value={form.k_tp} onChange={(e) => setForm({ ...form, k_tp: e.target.value })} className="num mt-1 w-full" /></Field>
+        <Field label="Equity ($)"><input type="number" min={1} step="any" value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num h-8 w-full" /></Field>
+        <Field label="Risk per trade (%)" hint="0.1 to 5"><input type="number" min={0.1} max={5} step="any" value={form.risk} onChange={(e) => setForm({ ...form, risk: e.target.value })} className="num h-8 w-full" /></Field>
+        <Field label="Stop (× ATR)"><input type="number" min={0.1} max={10} step="any" value={form.k_sl} onChange={(e) => setForm({ ...form, k_sl: e.target.value })} className="num h-8 w-full" /></Field>
+        <Field label="Target (× ATR)"><input type="number" min={0.1} max={20} step="any" value={form.k_tp} onChange={(e) => setForm({ ...form, k_tp: e.target.value })} className="num h-8 w-full" /></Field>
         <div className="col-span-2 sm:col-span-4">
-          <button type="submit" disabled={!valid} className="rounded-[5px] bg-accent px-3 py-1.5 text-xs font-medium text-bg hover:bg-accent/90 disabled:opacity-40">Calculate</button>
+          <Button type="submit" variant="primary" disabled={!valid}>Calculate</Button>
         </div>
       </form>
       <div className="mt-4 border-t border-border pt-4">
@@ -96,9 +96,8 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
       description="Enter hypothetical holdings to see exposure, open risk and limit checks. This is not a brokerage account and nothing is stored.">
       <form onSubmit={evaluate} aria-label="Simulated positions">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Account equity ($)"><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num mt-1 w-36" /></Field>
-          <button type="button" onClick={() => setRows([...rows, { symbol: '', quantity: '', entry: '' }])} disabled={rows.length >= 50}
-            className="rounded-[5px] border border-border px-3 py-1.5 text-xs text-text-muted hover:text-text">Add position</button>
+          <Field label="Account equity ($)"><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num h-8 w-36" /></Field>
+          <Button onClick={() => setRows([...rows, { symbol: '', quantity: '', entry: '' }])} disabled={rows.length >= 50}>Add position</Button>
         </div>
         {rows.length === 0 ? <p className="mt-3 text-xs text-text-faint">No positions yet. Add one to start; an empty portfolio is all cash.</p> : (
           <table className="mt-3 w-full text-[13px]">
@@ -125,10 +124,9 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
           </table>
         )}
         {duplicate && <p className="mt-2 text-xs text-negative">Each asset may appear only once.</p>}
-        <button type="submit" disabled={duplicate || !(Number(equity) > 0) || mutation.isPending}
-          className="mt-3 rounded-[5px] bg-accent px-3 py-1.5 text-xs font-medium text-bg hover:bg-accent/90 disabled:opacity-40">
+        <Button type="submit" variant="primary" className="mt-4" disabled={duplicate || !(Number(equity) > 0) || mutation.isPending}>
           {mutation.isPending ? 'Evaluating…' : 'Evaluate portfolio'}
-        </button>
+        </Button>
       </form>
 
       {mutation.isError && <div className="mt-4"><ErrorState error={mutation.error} /></div>}
@@ -181,10 +179,10 @@ export function RiskExposure() {
   const { symbol = 'SPY' } = useParams()
   const sym = symbol.toUpperCase()
   const navigate = useNavigate()
-  const [range, setRange] = useState<(typeof RANGES)[number]['label']>('3Y')
+  const [range, setRange] = useState<Range>('3Y')
   const assets = useAssets()
   const asset = assets.data?.find((a) => a.symbol === sym)
-  const years = RANGES.find((r) => r.label === range)?.years ?? 3
+  const years = RANGES.find((r) => r.value === range)?.years ?? 3
   const start = asset?.last_date && years ? yearsBefore(asset.last_date, years) : undefined
   const ind = useIndicators(sym, start, undefined, 'hv,atr,drawdown')
   const rows = useMemo(() => {
@@ -204,58 +202,59 @@ export function RiskExposure() {
   const last = rows.at(-1)
 
   return (
-    <section className="space-y-4 p-5">
+    <Page>
       <PageHeader title="Risk & Exposure" nature="simulated"
-        subtitle="Model-independent risk: volatility, ATR stops and targets, position sizing, drawdowns and a simulated portfolio's exposure.">
-        <label className="flex items-center gap-1.5 text-xs text-text-faint">
-          Asset
-          <select value={sym} onChange={(e) => navigate(`${APP}/risk/${e.target.value}`)}>
-            {(assets.data ?? [{ symbol: sym }]).map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}</option>)}
+        subtitle="Risk measured without the model: volatility, stop-loss and take-profit levels, position sizing, drawdowns and the exposure of a simulated portfolio.">
+        <InlineField label="Asset">
+          <select aria-label="Asset" value={sym} onChange={(e) => navigate(`${APP}/risk/${e.target.value}`)} className="h-8">
+            {(assets.data ?? [{ symbol: sym, name: '' }]).map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}{a.name ? ` · ${a.name}` : ''}</option>)}
           </select>
-        </label>
-        <div role="group" aria-label="History range" className="flex gap-1">
-          {RANGES.map((r) => (
-            <button key={r.label} type="button" aria-pressed={range === r.label} onClick={() => setRange(r.label)}
-              className={`rounded-[5px] border px-2 py-0.5 text-xs ${range === r.label ? 'border-accent text-accent' : 'border-border text-text-muted hover:text-text'}`}>{r.label}</button>
-          ))}
-        </div>
+        </InlineField>
+        <Segmented label="History range" options={RANGES} value={range} onChange={setRange} />
       </PageHeader>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Sizing key={sym} symbol={sym} />
-        <Card title="Assumptions" description="How these numbers are computed.">
-          <ul className="space-y-2 text-xs leading-relaxed text-text-muted">
-            <li><span className="text-text">Volatility</span> is the standard deviation of daily log returns, annualized with √{crypto ? '365 (crypto trades every day)' : '252 trading days'}.</li>
-            <li><span className="text-text">ATR (14)</span> is the 14-day average true range, in price units.</li>
-            <li><span className="text-text">Stop</span> = entry − k × ATR and <span className="text-text">target</span> = entry + k × ATR; long positions only.</li>
-            <li><span className="text-text">Size</span> = equity × risk per trade ÷ (entry − stop), capped by the per-asset limit and rounded down {crypto ? '(fractional units for crypto)' : '(whole shares)'}.</li>
-            <li><span className="text-text">Drawdown</span> is the fall from the highest close since the first stored bar.</li>
-            <li>Gaps can jump past a stop: a simulated exit then fills at the next open, which can be worse.</li>
+        <Card title="How these numbers are computed">
+          <ul className="space-y-3 text-xs leading-relaxed text-text-muted">
+            {[
+              ['Volatility', `the standard deviation of daily log returns, annualised with √${crypto ? '365 (crypto trades every day)' : '252 trading days'}.`],
+              ['Average true range (ATR)', 'the typical daily price range over 14 days, in price units.'],
+              ['Stop-loss and target', 'the entry minus or plus a multiple of the ATR. Long positions only.'],
+              ['Position size', `equity × risk per trade ÷ (entry − stop), capped by the per-asset limit and rounded down ${crypto ? '(fractional units for crypto)' : '(whole shares)'}.`],
+              ['Drawdown', 'the fall from the highest close since the first stored day.'],
+              ['Gaps', 'a price can jump past a stop overnight; a simulated exit then fills at the next open, which can be worse.'],
+            ].map(([t, d]) => (
+              <li key={t} className="flex gap-2.5">
+                <span className="mt-1.5 size-1 shrink-0 rounded-full bg-accent" />
+                <span><span className="font-medium text-text">{t}</span>: {d}</span>
+              </li>
+            ))}
           </ul>
         </Card>
       </div>
 
       {ind.isError ? <ErrorState error={ind.error} /> : !ind.data ? <Skeleton className="h-64" /> : rows.length === 0 ? <Card><Empty>No history in this range.</Empty></Card> : (
-        <div className="grid gap-4 xl:grid-cols-3">
-          <Card title="Volatility" nature="historical" description={`Annualized, 20- and 60-day windows (√${crypto ? 365 : 252}).`}>
-            <SeriesChart data={rows} format={(v) => pct(v, 0)} domain={[0, 'auto']}
-              series={[{ key: 'hv_20', label: '20-day', color: colors.warning }, { key: 'hv_60', label: '60-day', color: colors.info }]}
-              summary={`Latest 20-day ${pct(last?.hv_20, 1)}, 60-day ${pct(last?.hv_60, 1)}.`} />
+        <div className="grid gap-5 xl:grid-cols-3">
+          <Card title="Volatility (annualised)" nature="historical" info={TERMS.volatility} description="Over the last 20 and 60 trading days.">
+            <SeriesChart data={rows} format={(v) => pct(v, 0)} domain={[0, 'auto']} yLabel="Annualised volatility"
+              series={[{ key: 'hv_20', label: '20-day volatility', color: palette.vol20 }, { key: 'hv_60', label: '60-day volatility', color: palette.vol60 }]}
+              summary={`Latest: 20-day ${pct(last?.hv_20, 1)}, 60-day ${pct(last?.hv_60, 1)}.`} />
           </Card>
-          <Card title="ATR (14)" nature="historical" description="Average true range in price units: the stop and target distance unit.">
-            <SeriesChart data={rows} format={(v) => price(v)} domain={[0, 'auto']}
-              series={[{ key: 'atr', label: 'ATR (14)', color: colors.neutral }]}
-              summary={`Latest ATR ${price(last?.atr)}.`} />
+          <Card title="Average true range (14 days)" nature="historical" info={TERMS.atr} description="In price units: the unit stops and targets are measured in.">
+            <SeriesChart data={rows} format={(v) => price(v)} domain={[0, 'auto']} yLabel="Price units"
+              series={[{ key: 'atr', label: 'Average true range', color: palette.atr }]}
+              summary={`Latest: ${price(last?.atr)}.`} />
           </Card>
-          <Card title="Drawdown" nature="historical" description="Fall from the running highest close.">
-            <SeriesChart data={rows} format={(v) => pct(v, 0)} domain={['auto', 0]}
-              series={[{ key: 'dd', label: 'Drawdown', color: colors.negative, kind: 'area' }]}
-              summary={`Now ${pct(last?.dd, 1)}; deepest in range ${pct(worst, 1)}.`} />
+          <Card title="Drawdown" nature="historical" info={TERMS.drawdown} description="How far the price is below its highest close so far.">
+            <SeriesChart data={rows} format={(v) => pct(v, 0)} domain={['auto', 0]} yLabel="Below the high"
+              series={[{ key: 'dd', label: 'Drawdown from the high', color: palette.drawdown, kind: 'area' }]}
+              summary={`Now ${pct(last?.dd, 1)}; deepest in this range ${pct(worst, 1)}.`} />
           </Card>
         </div>
       )}
 
       <PortfolioPanel symbols={(assets.data ?? []).map((a) => a.symbol)} />
-    </section>
+    </Page>
   )
 }
