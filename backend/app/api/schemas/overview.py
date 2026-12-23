@@ -34,6 +34,20 @@ class LatestBacktest(BaseModel):
     includes_test_period: bool
 
 
+class DataQualitySummary(BaseModel):
+    """The latest ingest report of every asset, added up (Module A)."""
+
+    assets_reported: int
+    rows_stored: int
+    rejected: int
+    duplicates: int
+    gaps: int
+    flagged_bars: int  # stored bars carrying a quality flag (kept, but marked)
+    last_ingest: datetime | None
+    snapshots: list[str]  # distinct snapshot hashes of those reports
+    stale_assets: list[str]  # last bar more than STALE_DAYS before the newest bar in the database
+
+
 class OverviewOut(BaseModel):
     meta: Meta
     universe_size: int
@@ -43,4 +57,5 @@ class OverviewOut(BaseModel):
     alert_days: int
     model_summary: ModelSummary | None
     latest_backtest: LatestBacktest | None
+    data_quality: DataQualitySummary | None
     notes: list[str]  # why a part is missing, in plain words

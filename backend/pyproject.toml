@@ -61,3 +61,6 @@ filterwarnings = ["error::DeprecationWarning:app.*"]
 [tool.coverage.run]
 source = ["app"]
 branch = true
+
+[tool.coverage.report]
+fail_under = 90  # whole package; core modules are held to the plan's 80% in scripts/check.sh

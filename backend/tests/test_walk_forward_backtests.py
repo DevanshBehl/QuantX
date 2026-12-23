@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -26,7 +27,7 @@ from app.features.feature_pipeline import build_dataset
 from app.prediction.walk_forward import Recipe, reasons_list, walk_forward
 from app.prediction.wf_store import latest_run, load_run, save_run
 from app.services import anomaly_service, live_service
-from app.services.backtest_service import Spec, run_backtest, signals_from_predictions
+from app.services.backtest_service import Spec, periods, run_backtest, signals_from_predictions
 from tests.helpers import make_bars
 from tests.test_api_market import store
 
@@ -177,6 +178,11 @@ def test_gate_controls_trading(data: SnapshotData, wf: tuple[pd.DataFrame, list]
     assert costs[0] == 0 and costs == sorted(costs)
     assert out.stats["random_baseline"]["seeds"] == 5
     assert out.benchmark["date"].min() >= pd.Timestamp("2019-01-01")
+    # results split at the project's split boundaries; chained returns compound to the total
+    parts = out.stats["periods"]
+    assert [p["period"] for p in parts] == ["validation"]  # 2019–2020 lies inside validation
+    assert parts[0]["total_return"] == pytest.approx(out.metrics["total_return"], rel=1e-9)
+    assert parts[0]["n_trades"] == out.metrics["n_trades"]
 
 
 # ---------------------------------------------------------------- API
@@ -251,3 +257,28 @@ def test_prediction_history(api: TestClient) -> None:
     assert pts[0]["realized"] in ("UP", "DOWN", "SIDEWAYS")
     for q in pts:
         assert (q["predicted_class"] is None) == (q["status"] == "ABSTAIN")
+
+
+def test_periods_chain_to_the_total() -> None:
+    """Splitting at the split boundaries loses nothing: period returns compound to the total."""
+    cfg = get_config()
+    dates = pd.bdate_range("2018-06-01", "2023-06-30")
+    rng = np.random.default_rng(3)
+    equity = 100_000 * np.cumprod(1 + rng.normal(0.0003, 0.01, len(dates)))
+    eq = pd.DataFrame({"date": dates, "equity": equity})
+    trades = pd.DataFrame(
+        {"entry_date": pd.to_datetime(["2018-07-02", "2019-03-01", "2021-05-03", "2023-01-03"])}
+    )
+    result = SimpleNamespace(equity=eq, trades=trades)
+    parts = periods(result, eq.assign(equity=equity * 1.1), cfg)  # type: ignore[arg-type]
+    assert [p["period"] for p in parts] == [
+        "before validation",
+        "validation",
+        "calibration",
+        "test",
+    ]
+    total = np.prod([1 + p["total_return"] for p in parts]) - 1
+    assert total == pytest.approx(equity[-1] / equity[0] - 1, rel=1e-9)
+    assert [p["n_trades"] for p in parts] == [1, 1, 1, 1]
+    assert parts[1]["start"] >= "2019-01-01" and parts[1]["end"] <= "2020-12-31"
+    assert "in sample for the thresholds" in parts[1]["role"]

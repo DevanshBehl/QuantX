@@ -25,7 +25,7 @@ import pandas as pd
 from sqlalchemy.orm import Session
 
 from app.backtesting.engine import Result, Settings, buy_and_hold, run
-from app.backtesting.metrics import equity_metrics, periods_per_year, summarize
+from app.backtesting.metrics import equity_metrics, periods_per_year, sharpe, summarize
 from app.backtesting.stats import (
     COST_LEVELS_BPS,
     bootstrap_sharpe_ci,
@@ -40,7 +40,7 @@ from app.decision.batch import make_inputs
 from app.decision.engine import Thresholds, decide
 from app.decision.expected_return import ClassReturns
 from app.prediction.walk_forward import reasons_list
-from app.risk.measures import drawdown
+from app.risk.measures import drawdown, max_drawdown
 
 # Strategy configurations tried before a reported backtest: the 27-point threshold grid
 # (D35) plus the plan defaults. Used by the deflated Sharpe ratio.
@@ -161,7 +161,86 @@ def run_backtest(
     )
     if extras:
         outcome.stats = statistics(result, metrics, signals, p, spec, simulate)
+        outcome.stats["periods"] = periods(result, bench, cfg)
     return outcome
+
+
+# Which data each period is, from the point of view of a walk-forward backtest. Every forecast is
+# out of sample for the model that made it; what changes is whether the decision thresholds were
+# chosen on that period (validation, D35) and whether it is the locked test period (D44).
+PERIOD_ROLES = (
+    ("before validation", "out of sample for the models and the thresholds"),
+    ("validation", "thresholds were chosen here: in sample for the thresholds"),
+    ("calibration", "out of sample for the walk-forward models and the thresholds"),
+    ("test", "locked test period, for the final evaluation only"),
+)
+
+
+def _between(dates: pd.Series | pd.Index, lo: pd.Timestamp | None, hi: pd.Timestamp | None) -> Any:
+    """Mask of dates in (lo, hi]; an open end when lo or hi is None."""
+    mask = np.ones(len(dates), dtype=bool)
+    values = pd.DatetimeIndex(dates)
+    if lo is not None:
+        mask &= values > lo
+    if hi is not None:
+        mask &= values <= hi
+    return mask
+
+
+def _chained_return(
+    series: pd.Series, lo: pd.Timestamp | None, hi: pd.Timestamp | None
+) -> tuple[float, pd.Series]:
+    """Return over (lo, hi], measured from the last value at or before lo (or the first value)."""
+    part = series.loc[_between(series.index, lo, hi)]
+    if part.empty:
+        return float("nan"), part
+    before = series.loc[series.index <= lo] if lo is not None else series.iloc[:0]
+    start = float(before.iloc[-1]) if len(before) else float(part.iloc[0])
+    return float(part.iloc[-1] / start - 1), pd.concat(
+        [pd.Series([start]), part.reset_index(drop=True)]
+    )
+
+
+def periods(result: Result, benchmark: pd.DataFrame, cfg: AppConfig) -> list[dict[str, Any]]:
+    """The run's results split at the project's split boundaries (design.md §6.8: separate
+    in-sample, validation and out-of-sample results). Returns are chained: each period starts
+    from the previous period's last value, so the periods compound to the total."""
+    sp = cfg.splits
+    cuts = [
+        None,
+        pd.Timestamp(sp.train_end),
+        pd.Timestamp(sp.val_end),
+        pd.Timestamp(sp.calib_end),
+        None,
+    ]
+    eq = result.equity.set_index("date")["equity"]
+    bench = benchmark.set_index("date")["equity"] if len(benchmark) else pd.Series(dtype=float)
+    out = []
+    for (name, role), lo, hi in zip(PERIOD_ROLES, cuts[:-1], cuts[1:], strict=True):
+        ret, path = _chained_return(eq, lo, hi)
+        if path.empty:
+            continue
+        part = eq.loc[_between(eq.index, lo, hi)]
+        b_ret, _ = _chained_return(bench, lo, hi)
+        entries = (
+            result.trades["entry_date"] if len(result.trades) else pd.Series(dtype="datetime64[ns]")
+        )
+        out.append(
+            {
+                "period": name,
+                "role": role,
+                "start": part.index[0].date().isoformat(),
+                "end": part.index[-1].date().isoformat(),
+                "total_return": ret,
+                "sharpe": sharpe(daily_returns(path), periods_per_year(part.index.to_series()))
+                if len(part) > 2
+                else float("nan"),
+                "max_drawdown": max_drawdown(path.to_numpy()),
+                "n_trades": int(_between(entries, lo, hi).sum()),
+                "benchmark_total_return": b_ret,
+            }
+        )
+    return out
 
 
 def decision_counts_frame(signals: pd.DataFrame) -> dict[str, int]:
@@ -360,6 +439,7 @@ def run_job(
             if req["benchmark"] == "SPY":
                 outcome.benchmark = bh({"SPY": bars["SPY"]}, settings, lo, hi, types)
                 outcome.benchmark_metrics = equity_metrics(outcome.benchmark)
+                outcome.stats["periods"] = periods(outcome.result, outcome.benchmark, cfg)
             mark(progress=0.9)
             save(s, run_row, outcome)
         mark(status="done", progress=1.0, result_ref=f"backtest_runs/{run_id}")

@@ -19,10 +19,10 @@ from app.api.routers.anomalies import _threshold
 from app.api.routers.models import _metrics
 from app.api.schemas.common import Meta
 from app.api.schemas.market import AlertOut
-from app.api.schemas.overview import LatestBacktest, ModelSummary, OverviewOut
+from app.api.schemas.overview import DataQualitySummary, LatestBacktest, ModelSummary, OverviewOut
 from app.core.config import AppConfig
 from app.core.exceptions import InsufficientData, ModelUnavailable
-from app.database.models import Asset, BacktestRun, OhlcvBar
+from app.database.models import Asset, BacktestRun, DataQualityReport, OhlcvBar
 from app.database.session import get_session
 from app.decision.engine import decision_counts
 from app.manipulation.scoring import DETECTOR_VERSION
@@ -31,6 +31,43 @@ from app.services import live_service
 from app.services.anomaly_service import alerts, scored
 
 router = APIRouter(tags=["overview"])
+
+STALE_DAYS = 5  # a long weekend plus a holiday; crypto trades every day
+
+
+def _quality(session: Session, as_of: date | None) -> DataQualitySummary | None:
+    latest = (
+        select(func.max(DataQualityReport.id))
+        .group_by(DataQualityReport.asset_id)
+        .scalar_subquery()
+    )
+    reports = session.scalars(
+        select(DataQualityReport).where(DataQualityReport.id.in_(latest))
+    ).all()
+    if not reports:
+        return None
+    symbols = {a: sym for a, sym in session.execute(select(Asset.id, Asset.symbol))}
+    newest = select(OhlcvBar.asset_id, func.max(OhlcvBar.date)).group_by(OhlcvBar.asset_id)
+    last_bar = {a: d for a, d in session.execute(newest)}
+    stale = sorted(
+        symbols[a]
+        for a, d in last_bar.items()
+        if as_of is not None and d is not None and (as_of - d).days > STALE_DAYS
+    )
+    flagged = session.scalar(
+        select(func.count()).select_from(OhlcvBar).where(OhlcvBar.quality_flags != 0)
+    )
+    return DataQualitySummary(
+        assets_reported=len(reports),
+        rows_stored=sum(r.rows_stored for r in reports),
+        rejected=sum(r.rejected for r in reports),
+        duplicates=sum(r.duplicates for r in reports),
+        gaps=sum(r.gaps for r in reports),
+        flagged_bars=flagged or 0,
+        last_ingest=max(r.run_at for r in reports),
+        snapshots=sorted({r.snapshot_sha256 for r in reports if r.snapshot_sha256}),
+        stale_assets=stale,
+    )
 
 
 @router.get("/overview", response_model=OverviewOut)
@@ -114,5 +151,6 @@ def get_overview(
         alert_days=alert_days,
         model_summary=model,
         latest_backtest=latest,
+        data_quality=_quality(session, as_of),
         notes=notes,
     )

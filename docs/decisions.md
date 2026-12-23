@@ -465,3 +465,28 @@ from, the data snapshot hash and the recipe, next to the walk-forward run name.
 **Why:** design.md asks every backtest to show its model version and data snapshot, and the
 plan's reproducibility requirement stores the snapshot hash with each backtest.
 
+### D56. The test split is unlocked once, after a pre-registration
+
+**Choice:** the final evaluation writes what it will evaluate (models, thresholds, costs, risk,
+walk-forward run, snapshot hash, commit) and a lock file before it reads a test row. A second run
+is refused unless acknowledged, and every run is recorded in the lock.
+**Why:** the test split is only an honest estimate if nothing was chosen after looking at it.
+Writing the choices down first makes that checkable; the lock makes a repeat visible.
+
+### D57. End-to-end checks run against a copy of the database
+
+**Choice:** `scripts/e2e.sh` snapshots `data/quantx.db` into a temporary folder, starts the API on
+that copy and serves the production build, then drives a real headless Chrome through every
+workspace. Browser tests use the DevTools Protocol directly (Node's built-in WebSocket) instead of
+adding Playwright.
+**Why:** the backtest flow writes runs, which must not appear in the real database. No new
+dependency is needed, and the same check runs wherever Chrome is installed. It caught a real bug
+the unit tests could not: number inputs whose `step` made their own default value invalid, so the
+browser silently blocked the backtest form.
+
+### D58. A coverage gate in the checks
+
+**Choice:** `scripts/check.sh` fails below 80% coverage on the core modules (the plan's
+requirement) or 90% on the whole package.
+**Why:** a requirement that is not enforced drifts.
+

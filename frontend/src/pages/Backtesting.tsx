@@ -87,9 +87,9 @@ function RunForm() {
           <label className="text-xs text-text-muted">Capital ($)<input type="number" min={1} value={f.capital} onChange={(e) => setF({ ...f, capital: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Commission (bps / side)<input type="number" min={0} max={100} value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Slippage (bps / side)<input type="number" min={0} max={100} value={f.slippage} onChange={(e) => setF({ ...f, slippage: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Risk per trade (%)<input type="number" min={0.1} max={5} step={0.1} value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Stop (× ATR)<input type="number" min={0.1} max={10} step={0.5} value={f.k_sl} onChange={(e) => setF({ ...f, k_sl: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Target (× ATR)<input type="number" min={0.1} max={20} step={0.5} value={f.k_tp} onChange={(e) => setF({ ...f, k_tp: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Risk per trade (%)<input type="number" min={0.1} max={5} step="any" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Stop (× ATR)<input type="number" min={0.1} max={10} step="any" value={f.k_sl} onChange={(e) => setF({ ...f, k_sl: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Target (× ATR)<input type="number" min={0.1} max={20} step="any" value={f.k_tp} onChange={(e) => setF({ ...f, k_tp: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Benchmark
             <select value={f.benchmark} onChange={(e) => setF({ ...f, benchmark: e.target.value as 'buy_and_hold' | 'SPY' })} className="mt-1 w-full">
               <option value="buy_and_hold">Buy and hold, same assets</option>
@@ -251,6 +251,7 @@ function Detail({ id }: { id: number }) {
   const counts = (m.signal_counts as Record<string, number> | undefined) ?? {}
   const skipped = (m.skipped_orders as Record<string, number> | undefined) ?? {}
   const tr = n(m, 'total_return')
+  const parts = (m.periods as M[] | undefined) ?? []
 
   return (
     <div className="space-y-4">
@@ -386,6 +387,41 @@ function Detail({ id }: { id: number }) {
             </Card>
           </div>
 
+          {parts.length > 0 && (
+            <Card title="Results by period" nature="simulated" flush
+              description="The run split at the project's data splits. Every forecast is out of sample for its model; the thresholds were chosen on the validation years, so those results are in sample for the thresholds. Returns chain: each period starts where the previous ended.">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
+                  <thead className="text-left text-[11px] text-text-faint">
+                    <tr className="border-b border-border">
+                      {['Period', 'Dates', 'Return', 'Benchmark', 'Sharpe', 'Max drawdown', 'Trades'].map((h, i) => (
+                        <th key={h} scope="col" className={`py-2 font-medium ${i === 0 ? 'px-4' : 'px-2'} ${i >= 2 ? 'text-right' : ''}`}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {parts.map((p) => (
+                      <tr key={String(p.period)} className="border-b border-border/60">
+                        <th scope="row" className="px-4 py-2 text-left font-medium">
+                          {String(p.period)}
+                          {p.period === 'validation' && <span className="ml-1.5"><StatusBadge status="IN-SAMPLE" title="The decision thresholds were chosen on this period." /></span>}
+                          {p.period === 'test' && <span className="ml-1.5"><StatusBadge status="TEST PERIOD" /></span>}
+                          <span className="block text-[11px] font-normal normal-case text-text-faint">{String(p.role)}</span>
+                        </th>
+                        <td className="num px-2 py-1.5 text-text-muted">{String(p.start)} → {String(p.end)}</td>
+                        <td className="num px-2 py-1.5 text-right">{pct(n(p, 'total_return'), 1, true)}</td>
+                        <td className="num px-2 py-1.5 text-right text-text-muted">{pct(n(p, 'benchmark_total_return'), 1, true)}</td>
+                        <td className="num px-2 py-1.5 text-right">{num(n(p, 'sharpe'), 2)}</td>
+                        <td className="num px-2 py-1.5 text-right">{pct(n(p, 'max_drawdown'), 1)}</td>
+                        <td className="num px-2 py-1.5 text-right">{num(n(p, 'n_trades'), 0)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
           <TradeChart run={run} />
           <TradeLog id={run.run_id} />
         </>
@@ -404,13 +440,13 @@ export function Backtesting() {
     <section className="space-y-4 p-5">
       <PageHeader title="Backtesting" nature="simulated"
         subtitle="Historical simulations of the full system on out-of-sample predictions, with costs, against buy-and-hold. Simulated results, not investment performance." />
-      <div className="grid items-start gap-4 xl:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 2xl:grid-cols-[280px_minmax(0,1fr)]">
         <Card title="Runs" flush actions={runId !== undefined ? <Link to={`${APP}/backtesting`} className="text-xs text-accent hover:underline">New run</Link> : undefined}>
           {runs.isError ? <div className="p-4"><ErrorState error={runs.error} /></div>
             : !runs.data ? <div className="p-4"><Skeleton className="h-40" /></div>
             : runs.data.length === 0 ? <Empty>No runs yet.</Empty>
             : (
-              <ul className="max-h-56 overflow-auto py-1 xl:max-h-[760px]" aria-label="Backtest runs">
+              <ul className="max-h-48 overflow-auto py-1 2xl:max-h-[760px]" aria-label="Backtest runs">
                 {runs.data.map((r) => (
                   <li key={r.run_id}>
                     <Link to={`${APP}/backtesting/${r.run_id}`} aria-current={r.run_id === runId ? 'page' : undefined}

@@ -42,6 +42,7 @@ The full specification is [`plan.md`](plan.md).
 | E · Decision engine | **Built**: rules in plan order, reason codes, explanations; thresholds chosen on validation (θ 0.45, δ 0.10, ρ_min 0.5%) ([engine](docs/decision_engine.md)) |
 | API | Health, assets, ingest jobs, data quality, OHLCV, indicators, anomalies, predictions, signals (per asset and scanner), risk (per asset and portfolio), models, backtests, prediction history, model evaluation and overview: all 23 planned endpoints (see `/docs`) |
 | F · Risk | **Built**: ATR stops and targets, fixed-fractional sizing, portfolio exposure, open risk, volatility, limits ([risk](docs/backtesting.md)) |
+| Testing and reproducibility | Unit and API tests (coverage gate: core ≥ 80%), an E2E pipeline test, real-browser E2E checks of every workspace (`scripts/e2e.sh`), and `scripts/reproduce.py`, which rebuilds the active models bit for bit from their snapshot |
 | G · Backtesting | **Built**: event-driven engine, walk-forward predictions, bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, backtest API. As designed the system makes no trades (no fold is reliable); over 6.5 out-of-sample years (2016 to mid-2022) the gate-off research variant loses 10.1% vs +249% buy-and-hold ([results](docs/backtesting.md#results-on-the-development-period-week-10)) |
 
 ## Requirements

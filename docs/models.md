@@ -244,3 +244,27 @@ calibrated on the year before the one it predicts, and used to predict that year
 (`ml/training/walk_forward.py`; details in [backtesting.md](backtesting.md#walk-forward-predictions-plan-162-week-10)).
 On the development folds (2016–2022) the holdout skill over climatology is −2.1% to 2.7% and
 the ECE 0.02–0.08; no fold passes the reliability rule ([folds](../ml/evaluation/walk_forward.md)).
+
+## Reproducing a model (objective O8)
+
+`scripts/reproduce.py` rebuilds a registered model from scratch: it finds the data snapshot by
+the hash the model recorded, refuses if the configured labels or splits have changed, refits the
+base model on the same train + validation rows with the recorded parameters and seed, and
+recalibrates it exactly as `ml/training/calibrate_models.py` did. Both the logistic regression
+and the XGBoost model reproduce **bit for bit**: identical probabilities on every row, identical
+calibration-holdout metrics for every method, the same chosen method and reliability verdict.
+
+## The final evaluation on the locked test split (Week 13)
+
+`ml/evaluation/evaluate_final.py` is the only code that reads the test split
+(`select(..., confirm_final=True)`), and it reads it once:
+
+1. A dry run (no flag) prints the pre-registration: every model, threshold, cost, risk setting
+   and the walk-forward run that will be evaluated. Nothing is read from the test split.
+2. `--confirm` writes that record and a lock file to `ml/evaluation/final/` **before** reading
+   any test row, then scores every calibrated model and the walk-forward forecasts on the test
+   rows against climatology (objective O3), backtests the test period, and compares the
+   detector's alert rate with the development period.
+3. A second run is refused. `--acknowledge-rerun` overrides this, and the lock file keeps a
+   record of every run, so a repeated evaluation is visible rather than hidden (D56).
+

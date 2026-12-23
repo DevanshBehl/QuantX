@@ -34,3 +34,6 @@ ml/artifacts/**/*.json
 .idea/
 .vscode/
 ml/artifacts/**/*.csv.gz
+
+# end-to-end failure screenshots
+frontend/e2e/artifacts/

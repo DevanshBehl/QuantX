@@ -217,6 +217,8 @@ describe('Decision Intelligence thresholds', () => {
 const OVERVIEW = {
   meta, universe_size: 26, data_as_of: '2026-12-17', signal_counts: { BUY: 0, SELL: 0, HOLD: 0, NO_TRADE: 26 },
   top_alerts: [ALERT], alert_days: 30, latest_backtest: null, notes: [],
+  data_quality: { assets_reported: 26, rows_stored: 108126, rejected: 3, duplicates: 0, gaps: 0, flagged_bars: 15,
+    last_ingest: '2026-12-18T09:31:18', snapshots: ['db51056fabc'], stale_assets: ['ETH-USD'] },
   model_summary: { version: 'logreg-test', model_type: 'logreg', calibration_method: 'sigmoid', horizon: 5, is_reliable: false,
     metrics_split: 'calib', metrics: { ece: 0.0635, log_loss_skill: 0.0111 } },
 }
@@ -230,6 +232,10 @@ describe('Overview', () => {
     expect(screen.getByRole('link', { name: 'AMC' })).toHaveAttribute('href', '/app/surveillance/AMC')
     expect(screen.getByRole('link', { name: 'Run a backtest' })).toHaveAttribute('href', '/app/backtesting')
     expect(await screen.findByText(/of 3 assets rose over the last five trading days/)).toBeInTheDocument()
+    const data = screen.getByRole('region', { name: 'Data health' })
+    expect(within(data).getByText('108,126')).toBeInTheDocument()
+    expect(within(data).getByText('STALE DATA')).toBeInTheDocument()
+    expect(within(data).getByText('ETH-USD')).toBeInTheDocument()
   })
 })
 
@@ -264,6 +270,7 @@ describe('Risk & Exposure', () => {
     fireEvent.change(screen.getByLabelText('Entry price 1'), { target: { value: '600' } })
     fireEvent.submit(screen.getByRole('form', { name: 'Simulated positions' }))
     expect(await screen.findByText(/Position above the per-asset limit/)).toBeInTheDocument()
+    expect(screen.getByText('Open positions').nextElementSibling).toHaveTextContent('1')
     const call = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.find((c) => c[1]?.method === 'POST')!
     expect(JSON.parse(String(call[1]!.body))).toEqual({ equity: 100000, positions: [{ symbol: 'SPY', quantity: 100, entry_price: 600 }] })
   })
@@ -274,7 +281,11 @@ const RUN = {
   config: { symbols: ['SPY'], start: '2016-01-01', end: '2022-06-30', initial_capital: 100000, commission_bps: 10, slippage_bps: 5,
     risk_per_trade: 0.01, k_sl: 2, k_tp: 3, reliability_gate: true, benchmark: 'buy_and_hold' },
   metrics: { total_return: 0, sharpe: null, max_drawdown: 0, n_trades: 0, signal_counts: { BUY: 0, SELL: 0, HOLD: 0, NO_TRADE: 1600 },
-    cost_sensitivity: [], walk_forward_run: 'wf-test', model_version: 'logreg-test', data_snapshot_sha256: 'db51056fabcdef', n_trials: 28 },
+    cost_sensitivity: [], walk_forward_run: 'wf-test',
+    periods: [
+      { period: 'before validation', role: 'out of sample for the models and the thresholds', start: '2016-01-04', end: '2018-12-31', total_return: 0, sharpe: null, max_drawdown: 0, n_trades: 0, benchmark_total_return: 0.3 },
+      { period: 'validation', role: 'thresholds were chosen here: in sample for the thresholds', start: '2019-01-02', end: '2020-12-31', total_return: 0, sharpe: null, max_drawdown: 0, n_trades: 0, benchmark_total_return: 0.5 },
+    ], model_version: 'logreg-test', data_snapshot_sha256: 'db51056fabcdef', n_trials: 28 },
   benchmark_metrics: { total_return: 1.1, max_drawdown: -0.34, sharpe: 0.71 },
   equity_curve: [{ date: '2016-01-04', equity: 100000, benchmark_equity: 100000, drawdown: 0, exposure: 0 }],
 }
@@ -304,6 +315,9 @@ describe('Backtesting', () => {
     expect(screen.getByText('db51056f')).toBeInTheDocument()
     expect(screen.getByText(/Reliability gate on/)).toBeInTheDocument()
     expect(screen.getByText(/No random baseline/)).toBeInTheDocument()
+    const byPeriod = screen.getByRole('region', { name: 'Results by period' })
+    expect(within(byPeriod).getAllByRole('row')).toHaveLength(3)
+    expect(within(byPeriod).getByText('IN-SAMPLE')).toBeInTheDocument() // the validation years
   })
 
   it('shows why a run failed', async () => {

@@ -885,6 +885,74 @@
         "title": "DataQualityOut",
         "type": "object"
       },
+      "DataQualitySummary": {
+        "description": "The latest ingest report of every asset, added up (Module A).",
+        "properties": {
+          "assets_reported": {
+            "title": "Assets Reported",
+            "type": "integer"
+          },
+          "duplicates": {
+            "title": "Duplicates",
+            "type": "integer"
+          },
+          "flagged_bars": {
+            "title": "Flagged Bars",
+            "type": "integer"
+          },
+          "gaps": {
+            "title": "Gaps",
+            "type": "integer"
+          },
+          "last_ingest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ingest"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "rows_stored": {
+            "title": "Rows Stored",
+            "type": "integer"
+          },
+          "snapshots": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Snapshots",
+            "type": "array"
+          },
+          "stale_assets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Stale Assets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "assets_reported",
+          "rows_stored",
+          "rejected",
+          "duplicates",
+          "gaps",
+          "flagged_bars",
+          "last_ingest",
+          "snapshots",
+          "stale_assets"
+        ],
+        "title": "DataQualitySummary",
+        "type": "object"
+      },
       "Episode": {
         "properties": {
           "days": {
@@ -2350,6 +2418,16 @@
             ],
             "title": "Data As Of"
           },
+          "data_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataQualitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "latest_backtest": {
             "anyOf": [
               {
@@ -2415,6 +2493,7 @@
           "alert_days",
           "model_summary",
           "latest_backtest",
+          "data_quality",
           "notes"
         ],
         "title": "OverviewOut",

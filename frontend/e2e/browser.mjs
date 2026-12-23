@@ -1,0 +1,172 @@
+// End-to-end checks in a real (headless) Chrome, driven through the DevTools Protocol.
+//
+//   node e2e/browser.mjs            (normally started by scripts/e2e.sh, which provides the servers)
+//
+// Environment: E2E_BASE_URL (the built frontend), CHROME_PATH (optional), E2E_ARTIFACTS (where
+// failure screenshots go). Exits 1 if any check fails. Uses Node's built-in fetch and WebSocket
+// only, so it needs no extra dependencies.
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const BASE = process.env.E2E_BASE_URL ?? 'http://localhost:4174'
+const OUT = process.env.E2E_ARTIFACTS ?? join(tmpdir(), 'quantx-e2e')
+const CANDIDATES = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+].filter(Boolean)
+const CHROME = CANDIDATES.find((p) => existsSync(p))
+if (!CHROME) { console.error('No Chrome found; set CHROME_PATH.'); process.exit(2) }
+mkdirSync(OUT, { recursive: true })
+
+const PORT = 9300 + Math.floor(Math.random() * 600)
+const profile = mkdtempSync(join(tmpdir(), 'quantx-chrome-'))
+const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run',
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--window-size=1280,1000', 'about:blank'], { stdio: 'ignore' })
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+let page
+for (let i = 0; i < 100 && !page; i++) {
+  try { page = (await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()).find((t) => t.type === 'page') } catch { await sleep(150) }
+}
+if (!page) { console.error('Chrome did not start'); chrome.kill(); process.exit(2) }
+const ws = new WebSocket(page.webSocketDebuggerUrl)
+await new Promise((r) => ws.addEventListener('open', r))
+let seq = 0
+const pending = new Map()
+const errors = [] // uncaught exceptions and console.error calls in the page
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(e.data)
+  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id) }
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails?.exception?.description ?? 'exception')
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '))
+})
+const send = (method, params = {}) => new Promise((r) => { const i = ++seq; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })) })
+const js = async (expr) => {
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })
+  if (r.result?.exceptionDetails) throw new Error(`page script failed: ${expr.slice(0, 90)}`)
+  return r.result?.result?.value
+}
+const waitFor = async (expr, label, ms = 30000) => {
+  const t = Date.now()
+  while (Date.now() - t < ms) { if (await js(expr).catch(() => false)) return; await sleep(200) }
+  throw new Error(`timed out (${ms / 1000}s) waiting for ${label}`)
+}
+const viewport = (width, height = 1000) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+const go = async (path) => { await send('Page.navigate', { url: BASE + path }); await sleep(400) }
+const text = (s) => `document.body.innerText.includes(${JSON.stringify(s)})`
+const setValue = (selector, value) => js(`(() => {
+  const el = document.querySelector(${JSON.stringify(selector)}); if (!el) throw new Error('missing')
+  const proto = el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, ${JSON.stringify(value)})
+  el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); return true })()`)
+const click = (tag, label) => js(`(() => { const b = [...document.querySelectorAll(${JSON.stringify(tag)})]
+  .find((e) => e.textContent.trim() === ${JSON.stringify(label)}); if (!b) throw new Error('missing'); b.click(); return true })()`)
+// the page must not scroll sideways: wide tables scroll inside their own panels instead
+const noSideScroll = () => js(`(() => { const m = document.querySelector('main') ?? document.scrollingElement;
+  return m.scrollWidth <= m.clientWidth + 1 })()`)
+
+const results = []
+async function check(name, fn) {
+  const before = errors.length
+  try {
+    await fn()
+    if (errors.length > before) throw new Error(`page errors: ${errors.slice(before).join(' | ').slice(0, 300)}`)
+    results.push(['PASS', name]); console.log('PASS', name)
+  } catch (e) {
+    results.push(['FAIL', name, e.message]); console.log('FAIL', name, '-', e.message)
+    const r = await send('Page.captureScreenshot', { format: 'png' })
+    if (r.result?.data) writeFileSync(join(OUT, `${name.replace(/[^a-z0-9]+/gi, '-')}.png`), Buffer.from(r.result.data, 'base64'))
+  }
+}
+
+await send('Page.enable'); await send('Runtime.enable')
+await viewport(1280)
+
+await check('landing page: CTA opens the research workspace', async () => {
+  await go('/')
+  await waitFor(text('See the signals'), 'hero')
+  await js(`[...document.querySelectorAll('a')].find((a) => a.textContent.trim() === 'Explore the Research Platform').click(), true`)
+  await waitFor(`location.pathname === '/app' && ${text('Data health')}`, 'overview after CTA')
+})
+
+const WORKSPACES = [
+  ['/app', 'Data health'],
+  ['/app/scanner', 'P(UP / SIDE / DOWN)'],
+  ['/app/assets/SPY', 'Price, volume and indicators'],
+  ['/app/surveillance', 'Alerts across the universe'],
+  ['/app/predictions/SPY', 'Reliability rule'],
+  ['/app/decisions/SPY', 'BUY conditions'],
+  ['/app/risk/SPY', 'Position sizing'],
+  ['/app/backtesting', 'New backtest'],
+]
+for (const width of [1280, 768]) {
+  for (const [path, marker] of WORKSPACES) {
+    await check(`${path} renders at ${width} px without sideways scrolling`, async () => {
+      await viewport(width)
+      await go(path)
+      await waitFor(text(marker), `"${marker}"`, 45000)
+      await sleep(300)
+      if (!(await noSideScroll())) throw new Error('the page scrolls sideways')
+    })
+  }
+}
+await viewport(1280)
+
+await check('scanner: sorting by a column reorders rows', async () => {
+  await go('/app/scanner')
+  await waitFor(`document.querySelectorAll('tbody tr').length > 1`, 'scanner rows')
+  const first = () => js(`document.querySelector('tbody tr td').innerText`)
+  const before = await first()
+  await js(`[...document.querySelectorAll('th button')].find((b) => b.textContent.startsWith('Symbol')).click(), true`)
+  await sleep(200)
+  if ((await first()) === before) throw new Error('order did not change')
+})
+
+await check('decision intelligence: exploratory thresholds recompute one decision', async () => {
+  await go('/app/decisions/SPY')
+  await waitFor(text('BUY conditions'), 'decision detail')
+  await click('button', 'Thresholds')
+  await waitFor(`!!document.querySelector('[role=dialog]')`, 'drawer')
+  await setValue('[role=dialog] input', '0.3')
+  await click('button', 'Recompute decision')
+  await waitFor(text('Exploring thresholds.'), 'exploration banner')
+  await click('button', 'Reset to frozen')
+  await waitFor(`!${text('Exploring thresholds.')}`, 'banner gone')
+})
+
+await check('risk: sizing and a simulated portfolio through the real buttons', async () => {
+  await go('/app/risk/SPY')
+  await waitFor(text('Amount at risk'), 'sizing result')
+  await setValue('form[aria-label="Sizing inputs"] label:nth-of-type(3) input', '4')
+  await click('button', 'Calculate')
+  await waitFor(`!!document.querySelector('[aria-label^="Target"]')`, 'ladder')
+  await click('button', 'Add position')
+  await waitFor(`[...document.querySelectorAll('select[aria-label="Asset 1"] option')].length > 1`, 'asset options')
+  await setValue('select[aria-label="Asset 1"]', 'SPY')
+  await setValue('input[aria-label="Quantity 1"]', '10')
+  await setValue('input[aria-label="Entry price 1"]', '500')
+  await click('button', 'Evaluate portfolio')
+  await waitFor(text('Open positions') + ' && ' + text('Gross exposure'), 'portfolio result')
+})
+
+await check('backtesting: submit the form, follow the job, read the results', async () => {
+  await go('/app/backtesting')
+  await waitFor(`!!document.querySelector('form[aria-label="New backtest"] input[type=checkbox]')`, 'form')
+  await click('button', 'None')
+  await js(`[...document.querySelectorAll('form[aria-label="New backtest"] label')].find((l) => l.textContent.trim() === 'SPY').querySelector('input').click(), true`)
+  await setValue('form[aria-label="New backtest"] input[maxlength="200"]', 'e2e')
+  await click('button', 'Run backtest') // a real click: the browser validates and submits the form
+  await waitFor(`/\\/app\\/backtesting\\/\\d+$/.test(location.pathname)`, 'navigation to the run', 15000)
+  await waitFor(text('COMPLETED') + ' && ' + text('Results by period'), 'completed run', 120000)
+})
+
+ws.close(); chrome.kill()
+await sleep(300)
+rmSync(profile, { recursive: true, force: true })
+const failed = results.filter((r) => r[0] === 'FAIL')
+console.log(`\n${results.length - failed.length} passed, ${failed.length} failed${failed.length ? ` (screenshots in ${OUT})` : ''}`)
+process.exit(failed.length ? 1 : 0)

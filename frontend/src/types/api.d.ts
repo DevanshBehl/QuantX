@@ -757,6 +757,30 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
+        /**
+         * DataQualitySummary
+         * @description The latest ingest report of every asset, added up (Module A).
+         */
+        DataQualitySummary: {
+            /** Assets Reported */
+            assets_reported: number;
+            /** Duplicates */
+            duplicates: number;
+            /** Flagged Bars */
+            flagged_bars: number;
+            /** Gaps */
+            gaps: number;
+            /** Last Ingest */
+            last_ingest: string | null;
+            /** Rejected */
+            rejected: number;
+            /** Rows Stored */
+            rows_stored: number;
+            /** Snapshots */
+            snapshots: string[];
+            /** Stale Assets */
+            stale_assets: string[];
+        };
         /** Episode */
         Episode: {
             /** Days */
@@ -1224,6 +1248,7 @@ export interface components {
             alert_days: number;
             /** Data As Of */
             data_as_of: string | null;
+            data_quality: components["schemas"]["DataQualitySummary"] | null;
             latest_backtest: components["schemas"]["LatestBacktest"] | null;
             meta: components["schemas"]["Meta"];
             model_summary: components["schemas"]["ModelSummary"] | null;

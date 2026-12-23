@@ -140,6 +140,7 @@ backend/app/
   decision/      engine (rules, reasons, explanations), expected_return, batch
   risk/          levels (stops, targets), measures (volatility, drawdown, shares), portfolio (limits)
   backtesting/   engine (event loop, buy-and-hold benchmark), metrics, stats (bootstrap CI, deflated Sharpe, random baseline)
+  evaluation/    final (the one-time locked test evaluation: lock, models, walk-forward, detector)
 frontend/src/    components (layout, ui), pages (one per workspace + registry), charts, hooks,
                  services (API client), lib (format, glossary, status), theme
 config/          default.yaml: every tunable parameter

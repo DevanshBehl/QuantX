@@ -46,6 +46,10 @@ with.
 | Walk-forward predictions (needed by backtests and `/predictions/{symbol}/history`) | `backend/.venv/bin/python ml/training/walk_forward.py` |
 | Backtest the development period | `backend/.venv/bin/python ml/evaluation/backtest_report.py` (~35 s) |
 | Measure the performance targets | `backend/.venv/bin/python scripts/benchmark.py` → docs/performance.md (~20 s) |
+| End-to-end run in a real browser | `scripts/e2e.sh` (~1 min; uses a copy of the database, needs Chrome; failure screenshots in `frontend/e2e/artifacts/`) |
+| Reproduce a model from its snapshot | `backend/.venv/bin/python scripts/reproduce.py [--version V]` (exit 0 = identical) |
+| Final evaluation, dry run (reads nothing from the test split) | `backend/.venv/bin/python ml/evaluation/evaluate_final.py` |
+| Final evaluation, the one real run | `... evaluate_final.py --confirm` → `ml/evaluation/final/` (refuses a second run) |
 | Regenerate the frontend's API types after a backend change | `backend/.venv/bin/python scripts/export_openapi.py && (cd frontend && npm run gen:api)` |
 | Open the notebooks | `backend/.venv/bin/jupyter lab ml/notebooks` |
 | Re-run a notebook in place | `backend/.venv/bin/jupyter nbconvert --to notebook --execute --inplace ml/notebooks/01_eda.ipynb` |
@@ -81,10 +85,15 @@ with.
 | `test_api_trading.py` | Predictions (sum to 1, abstention, in-sample flag, horizon mismatch, no active model → 503); signals (unreliable model → NO TRADE, scanner counts, threshold overrides); risk levels and sizing bounds; portfolio exposure, cash, breaches, validation; overview with and without an active model |
 | `test_walk_forward_backtests.py` | Walk-forward folds use only earlier data and sum to 1; unreliable folds abstain; run files round trip; Sharpe CI contains the estimate, Lo SE by hand, deflated Sharpe falls with more trials; random signals keep BUY counts; the reliability gate stops trading; backtest API (202 → job done, results, paged trades, 404, validation, failure message); prediction history |
 | `test_api_catalog.py` | `/assets` with date ranges and filters; `/models` with metrics; model detail; evaluation from the artifact (reliability verdict and misses, holdout periods, confusion matrix, curves; uncalibrated version → empty sections); unknown version → 404 envelope |
+| `test_e2e_pipeline.py` | One flow through the public API on a temporary database: ingest job (fake provider) → data quality → OHLCV and indicators → registered model → predictions → NO TRADE signals → walk-forward run → backtest job, trades and periods → overview |
+| `test_final_evaluation.py` | The one-time unlock (pre-registration, lock, refused rerun, recorded acknowledged rerun); test rows only through `confirm_final`; models and climatology on test rows; climatology from development labels only; objective O3; walk-forward and detector sections |
+| Frontend `e2e/browser.mjs` | Real headless Chrome (via `scripts/e2e.sh`): landing CTA; all 8 workspaces at 1280 and 768 px with no sideways scrolling and no page errors; scanner sorting; exploratory thresholds; sizing and simulated portfolio; a backtest submitted with the real button and followed to completion |
 | Frontend `src/test/` | Landing page (CTAs, sections, illustrative label, limitation note, mobile menu); App shell (8 workspaces in design order, collapsible navigation, breadcrumb, not-found, disclaimer, offline state); Overview (KPIs, model health, no-backtest state); Risk (sizing request with parameters, simulated portfolio body and limit breaches); Backtesting (form validation and test-period warning, starting a run, no-trade run with provenance, failed run); Scanner (filters and chips, sorting with missing values last, errors); Asset Research; Surveillance (evidence, rules fired, no “manipulation” claims, empty state); Predictive Research (abstention reasons, reliability rule checks); Decision Intelligence (NO TRADE rationale, BUY conditions, no execution controls); formatters; API client |
 
 Principles:
 
+- **Coverage gate.** `scripts/check.sh` fails if the core modules (features, detection, decision,
+  risk, backtesting) drop below 80% line coverage, or the whole package below 90%.
 - **Offline by default.** Yahoo is replaced by a fake in tests; the one real call is marked
   `network` and skipped unless asked for. Tests must pass on a train with no Wi-Fi.
 - **Each test builds its own data** (`tests/helpers.py: make_bars`) and its own temporary

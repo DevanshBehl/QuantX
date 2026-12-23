@@ -136,3 +136,32 @@ def load_model(row: ModelVersion) -> tuple[Any, dict[str, Any]]:
     """Load the artifact a registry row points to."""
     path = Path(row.artifact_path)
     return load_artifact(path if path.is_absolute() else REPO_ROOT / path)
+
+
+def record_metrics(
+    session: Session, version: str, split: str, metrics: dict[str, Any], details: dict[str, Any]
+) -> int:
+    """Store (or replace) one split's metrics for a version, e.g. the final test metrics."""
+    row = get_version(session, version)
+    old = session.scalars(
+        select(ModelMetric).where(
+            ModelMetric.model_version_id == row.id, ModelMetric.split == split
+        )
+    ).all()
+    for m in old:
+        session.delete(m)
+    n = 0
+    for name, value in metrics.items():
+        if name in METRIC_NAMES and isinstance(value, int | float) and value == value:
+            session.add(
+                ModelMetric(
+                    model_version_id=row.id,
+                    split=split,
+                    metric_name=name,
+                    value=float(value),
+                    details=details,
+                )
+            )
+            n += 1
+    session.flush()
+    return n

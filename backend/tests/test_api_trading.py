@@ -179,6 +179,9 @@ def test_overview_without_model(market: TestClient) -> None:
     assert body["signal_counts"] is None and body["model_summary"] is None
     assert body["latest_backtest"] is None
     assert any("No active model" in n for n in body["notes"])
+    dq = body["data_quality"]  # the test store() helper records one ingest report per asset
+    assert dq["assets_reported"] == 3 and dq["stale_assets"] == [] and dq["rows_stored"] > 0
+    assert dq["last_ingest"] and dq["rejected"] == 0
     assert all(a["score"] >= 40 for a in body["top_alerts"])
 
 
@@ -192,3 +195,9 @@ def test_overview_with_model(market: TestClient, tmp_path: Path) -> None:
     scores = [a["score"] for a in body["top_alerts"]]
     assert scores == sorted(scores, reverse=True)
     assert market.get("/api/v1/overview?top=0").status_code == 422
+
+
+def test_overview_flags_stale_assets(market: TestClient) -> None:
+    store("OLD", series(400, 9), "equity")  # ends long before the other assets' last bar
+    dq = market.get("/api/v1/overview").json()["data_quality"]
+    assert dq["stale_assets"] == ["OLD"] and dq["assets_reported"] == 4

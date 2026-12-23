@@ -45,10 +45,10 @@ function Sizing({ symbol }: { symbol: string }) {
   return (
     <Card title="Position sizing" nature="simulated" description="Fixed-fractional sizing on ATR stops for a hypothetical long entry at the last close.">
       <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Sizing inputs">
-        <Field label="Equity ($)"><input type="number" min={1} step={1000} value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Risk per trade (%)" hint="0.1 to 5"><input type="number" min={0.1} max={5} step={0.1} value={form.risk} onChange={(e) => setForm({ ...form, risk: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Stop (× ATR)"><input type="number" min={0.1} max={10} step={0.5} value={form.k_sl} onChange={(e) => setForm({ ...form, k_sl: e.target.value })} className="num mt-1 w-full" /></Field>
-        <Field label="Target (× ATR)"><input type="number" min={0.1} max={20} step={0.5} value={form.k_tp} onChange={(e) => setForm({ ...form, k_tp: e.target.value })} className="num mt-1 w-full" /></Field>
+        <Field label="Equity ($)"><input type="number" min={1} step="any" value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num mt-1 w-full" /></Field>
+        <Field label="Risk per trade (%)" hint="0.1 to 5"><input type="number" min={0.1} max={5} step="any" value={form.risk} onChange={(e) => setForm({ ...form, risk: e.target.value })} className="num mt-1 w-full" /></Field>
+        <Field label="Stop (× ATR)"><input type="number" min={0.1} max={10} step="any" value={form.k_sl} onChange={(e) => setForm({ ...form, k_sl: e.target.value })} className="num mt-1 w-full" /></Field>
+        <Field label="Target (× ATR)"><input type="number" min={0.1} max={20} step="any" value={form.k_tp} onChange={(e) => setForm({ ...form, k_tp: e.target.value })} className="num mt-1 w-full" /></Field>
         <div className="col-span-2 sm:col-span-4">
           <button type="submit" disabled={!valid} className="rounded-[5px] bg-accent px-3 py-1.5 text-xs font-medium text-bg hover:bg-accent/90 disabled:opacity-40">Calculate</button>
         </div>
@@ -134,7 +134,8 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
       {mutation.isError && <div className="mt-4"><ErrorState error={mutation.error} /></div>}
       {result && (
         <div className="mt-4 space-y-4 border-t border-border pt-4">
-          <MetricGrid cols={6}>
+          <MetricGrid cols={4}>
+            <MetricValue label="Open positions" value={String(result.exposure_by_asset.length)} hint="Simulated holdings in this portfolio" />
             <MetricValue label="Market value" value={`$${num(result.market_value, 0)}`} />
             <MetricValue label="Gross exposure" value={pct(result.gross_exposure, 1)} />
             <MetricValue label="Cash" value={`${pct(result.cash_pct, 1)}`} hint={`$${num(result.cash, 0)}`} />

@@ -134,7 +134,33 @@ export function Overview() {
             : <Breadth rows={breadth} />}
         </Card>
 
-        <Card title="Model and data health" nature="model_estimate">
+        <div className="space-y-4">
+        <Card title="Data health" nature="historical" description="Latest ingest report of every asset, added up.">
+          {!o ? <Skeleton className="h-32" /> : !o.data_quality ? <Empty>No ingest reports yet.</Empty> : (
+            <dl className="space-y-2 text-[13px]">
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Assets with a report</dt><dd className="num">{o.data_quality.assets_reported} / {o.universe_size}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Bars stored</dt><dd className="num">{o.data_quality.rows_stored.toLocaleString()}</dd></div>
+              <div className="flex justify-between gap-2" title="Bars that failed validation and were not stored">
+                <dt className="text-text-muted">Rejected / duplicates / gaps</dt>
+                <dd className="num">{o.data_quality.rejected} / {o.data_quality.duplicates} / {o.data_quality.gaps}</dd>
+              </div>
+              <div className="flex justify-between gap-2" title="Stored, but marked by a quality rule (for example zero volume)">
+                <dt className="text-text-muted">Flagged bars</dt><dd className="num">{o.data_quality.flagged_bars}</dd>
+              </div>
+              <div className="flex justify-between gap-2"><dt className="text-text-muted">Last ingest</dt><dd className="num">{o.data_quality.last_ingest?.slice(0, 10) ?? '–'}</dd></div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-text-muted">Snapshot</dt>
+                <dd className="num">{o.data_quality.snapshots.map((h) => h.slice(0, 8)).join(', ') || 'Not available'}</dd>
+              </div>
+              <div className="border-t border-border pt-2">
+                {o.data_quality.stale_assets.length === 0
+                  ? <p className="flex items-center gap-1.5 text-xs text-positive"><Icon name="check" className="size-3.5" />Every asset is up to date.</p>
+                  : <p className="flex flex-wrap items-center gap-1.5 text-xs"><StatusBadge status="STALE DATA" title="Last bar more than 5 days before the newest bar" />{o.data_quality.stale_assets.join(', ')}</p>}
+              </div>
+            </dl>
+          )}
+        </Card>
+        <Card title="Model health" nature="model_estimate">
           {!o ? <Skeleton className="h-40" /> : !model ? <Empty>No active model. Train and activate one first.</Empty> : (
             <dl className="space-y-2.5 text-[13px]">
               <div className="flex justify-between gap-2"><dt className="text-text-muted">Reliability</dt><dd><ReliabilityBadge reliable={model.is_reliable} /></dd></div>
@@ -156,6 +182,7 @@ export function Overview() {
             </dl>
           )}
         </Card>
+        </div>
       </div>
 
       <div className="grid items-start gap-4 xl:grid-cols-2">
@@ -164,7 +191,8 @@ export function Overview() {
           {!o ? <div className="p-4"><Skeleton className="h-40" /></div>
             : o.top_alerts.length === 0 ? <Empty>No alerts at MODERATE or above in this period.</Empty>
             : (
-              <table className="w-full text-[13px]">
+              <div className="overflow-x-auto">
+              <table className="w-full whitespace-nowrap text-[13px]">
                 <thead className="text-left text-[11px] text-text-faint">
                   <tr className="border-b border-border">
                     <th scope="col" className="px-4 py-2 font-medium">Asset</th>
@@ -184,6 +212,7 @@ export function Overview() {
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
         </Card>
 
