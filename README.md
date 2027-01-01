@@ -14,7 +14,7 @@ them into explained BUY / SELL / HOLD / NO TRADE decisions, tested on **simulate
 | | |
 |---|---|
 | [Final report](docs/final_report/final_report.md) | What was built, how it was evaluated, the results and the limitations |
-| [User guide](docs/user_guide.md) | How to use the nine workspaces |
+| [User guide](docs/user_guide.md) | How to use the ten workspaces |
 | [Model card](docs/model_card.md) · [Detector card](docs/detector_card.md) | Intended use, data, metrics and limitations of the two models |
 | [Case studies](docs/case_studies.md) | The detector's most extreme real episodes, against public sources |
 | [Demo script](docs/demo.md) | The 16-minute demonstration, with backup screenshots |
@@ -207,7 +207,7 @@ All tests run offline. Tests that hit Yahoo are marked `@pytest.mark.network` an
 | `ml/` | Notebooks, training and evaluation scripts, model artifacts. Imports `backend/app`, so the logic exists only once |
 | `config/default.yaml` | Every tunable parameter (universe, dates, thresholds, costs, risk) |
 | `docker-compose.yml`, `docker/` | The containerised setup: backend and frontend images, nginx config |
-| `scripts/` | `bootstrap.sh` (fresh clone → ready), `init_db.py`, `ingest.py`, `dev.sh`, `check.sh`, `e2e.sh` (real-browser checks), `reproduce.py`, `benchmark.py`, `export_openapi.py` |
+| `scripts/` | `bootstrap.sh` (fresh clone → ready), `init_db.py`, `ingest.py`, `diary.py` (daily forecast diary), `dev.sh`, `check.sh`, `e2e.sh` (real-browser checks), `reproduce.py`, `benchmark.py`, `export_openapi.py` |
 | `ml/training/` | `train_baselines.py` (untuned first fit), `tune_models.py` (walk-forward tuning, final models, registry), `calibrate_models.py` (calibration, reliability, activation), `select_thresholds.py` (decision thresholds on validation) |
 | `frontend/e2e/` | Real-browser end-to-end checks (run by `scripts/e2e.sh`) |
 | `docs/` | Project documentation (see above) |

@@ -797,6 +797,25 @@
         "title": "ClimatologyScores",
         "type": "object"
       },
+      "CoursePoint": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "inside": {
+            "title": "Inside",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "inside"
+        ],
+        "title": "CoursePoint",
+        "type": "object"
+      },
       "CoveragePoint": {
         "properties": {
           "accuracy": {
@@ -1077,6 +1096,280 @@
         "title": "DataQualitySummary",
         "type": "object"
       },
+      "Day": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "missed": {
+            "title": "Missed",
+            "type": "integer"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "saved",
+          "missed"
+        ],
+        "title": "Day",
+        "type": "object"
+      },
+      "DiaryForecast": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "made_at": {
+            "format": "date-time",
+            "title": "Made At",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "probabilities": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/app__api__schemas__diary__Probabilities"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "range_high": {
+            "title": "Range High",
+            "type": "number"
+          },
+          "range_low": {
+            "title": "Range Low",
+            "type": "number"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "currency",
+          "as_of",
+          "made_at",
+          "sessions",
+          "close",
+          "range_low",
+          "range_high",
+          "probabilities"
+        ],
+        "title": "DiaryForecast",
+        "type": "object"
+      },
+      "DiaryOut": {
+        "properties": {
+          "course": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CoursePoint"
+            },
+            "title": "Course",
+            "type": "array"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "direction": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DirectionScore"
+            },
+            "title": "Direction",
+            "type": "array"
+          },
+          "intact": {
+            "default": true,
+            "title": "Intact",
+            "type": "boolean"
+          },
+          "last_notes": {
+            "$ref": "#/components/schemas/Notes",
+            "default": {
+              "already": [],
+              "late": [],
+              "not_updated": [],
+              "problems": [],
+              "unavailable": []
+            }
+          },
+          "latest": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiaryForecast"
+            },
+            "title": "Latest",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "missed": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Missed"
+            },
+            "title": "Missed",
+            "type": "array"
+          },
+          "range_share": {
+            "default": 0.8,
+            "title": "Range Share",
+            "type": "number"
+          },
+          "ranges": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RangeScore"
+            },
+            "title": "Ranges",
+            "type": "array"
+          },
+          "recent": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/DiaryForecast"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "runs": {
+            "default": 0,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "saved": {
+            "default": 0,
+            "title": "Saved",
+            "type": "integer"
+          },
+          "scored": {
+            "default": 0,
+            "title": "Scored",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "versions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Versions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta"
+        ],
+        "title": "DiaryOut",
+        "type": "object"
+      },
+      "DirectionScore": {
+        "description": "`_simple`: always forecasting how often each outcome happened up to mid 2022.",
+        "properties": {
+          "log_loss": {
+            "title": "Log Loss",
+            "type": "number"
+          },
+          "log_loss_simple": {
+            "title": "Log Loss Simple",
+            "type": "number"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "periods": {
+            "title": "Periods",
+            "type": "integer"
+          },
+          "right": {
+            "title": "Right",
+            "type": "number"
+          },
+          "right_simple": {
+            "title": "Right Simple",
+            "type": "number"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "model",
+          "scored",
+          "periods",
+          "log_loss",
+          "log_loss_simple",
+          "right",
+          "right_simple"
+        ],
+        "title": "DirectionScore",
+        "type": "object"
+      },
       "Episode": {
         "properties": {
           "days": {
@@ -1355,7 +1648,7 @@
             "type": "string"
           },
           "probabilities": {
-            "$ref": "#/components/schemas/Probabilities"
+            "$ref": "#/components/schemas/app__api__schemas__trading__Probabilities"
           },
           "status": {
             "enum": [
@@ -1806,7 +2099,7 @@
             "title": "Predicted Class"
           },
           "probabilities": {
-            "$ref": "#/components/schemas/Probabilities"
+            "$ref": "#/components/schemas/app__api__schemas__trading__Probabilities"
           },
           "realized": {
             "anyOf": [
@@ -2967,6 +3260,25 @@
         "title": "Meta",
         "type": "object"
       },
+      "Missed": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "date"
+        ],
+        "title": "Missed",
+        "type": "object"
+      },
       "ModelDetailOut": {
         "properties": {
           "calibration_method": {
@@ -3462,6 +3774,52 @@
         "title": "ModelVersionOut",
         "type": "object"
       },
+      "Notes": {
+        "properties": {
+          "already": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Already",
+            "type": "array"
+          },
+          "late": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Late",
+            "type": "array"
+          },
+          "not_updated": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Updated",
+            "type": "array"
+          },
+          "problems": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "unavailable": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "title": "Notes",
+        "type": "object"
+      },
       "OhlcvOut": {
         "properties": {
           "bars": {
@@ -3485,6 +3843,52 @@
           "bars"
         ],
         "title": "OhlcvOut",
+        "type": "object"
+      },
+      "Outcome": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DOWN",
+                  "SIDEWAYS",
+                  "UP"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "inside": {
+            "title": "Inside",
+            "type": "boolean"
+          },
+          "move": {
+            "title": "Move",
+            "type": "number"
+          },
+          "price": {
+            "title": "Price",
+            "type": "number"
+          }
+        },
+        "required": [
+          "date",
+          "price",
+          "move",
+          "inside",
+          "direction"
+        ],
+        "title": "Outcome",
         "type": "object"
       },
       "OverviewOut": {
@@ -3868,7 +4272,7 @@
             "title": "Predicted Class"
           },
           "probabilities": {
-            "$ref": "#/components/schemas/Probabilities"
+            "$ref": "#/components/schemas/app__api__schemas__trading__Probabilities"
           },
           "status": {
             "enum": [
@@ -3900,33 +4304,62 @@
         "title": "PredictionOut",
         "type": "object"
       },
-      "Probabilities": {
+      "RangeScore": {
+        "description": "`periods`: forecasts that do not overlap in time, the honest sample size.",
         "properties": {
-          "down": {
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Down",
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "inside": {
+            "title": "Inside",
             "type": "number"
           },
-          "sideways": {
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Sideways",
+          "inside_simple": {
+            "title": "Inside Simple",
             "type": "number"
           },
-          "up": {
-            "maximum": 1.0,
-            "minimum": 0.0,
-            "title": "Up",
+          "periods": {
+            "title": "Periods",
+            "type": "integer"
+          },
+          "scored": {
+            "title": "Scored",
+            "type": "integer"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "shown": {
+            "enum": [
+              "formula",
+              "simple"
+            ],
+            "title": "Shown",
+            "type": "string"
+          },
+          "volatility_error": {
+            "title": "Volatility Error",
+            "type": "number"
+          },
+          "volatility_error_simple": {
+            "title": "Volatility Error Simple",
             "type": "number"
           }
         },
         "required": [
-          "up",
-          "down",
-          "sideways"
+          "group",
+          "sessions",
+          "scored",
+          "periods",
+          "shown",
+          "inside",
+          "inside_simple",
+          "volatility_error",
+          "volatility_error_simple"
         ],
-        "title": "Probabilities",
+        "title": "RangeScore",
         "type": "object"
       },
       "ReliabilityCheck": {
@@ -4333,7 +4766,7 @@
             "type": "string"
           },
           "probabilities": {
-            "$ref": "#/components/schemas/Probabilities"
+            "$ref": "#/components/schemas/app__api__schemas__trading__Probabilities"
           },
           "reasons": {
             "items": {
@@ -4742,6 +5175,58 @@
           "meta"
         ],
         "title": "VolatilityOut",
+        "type": "object"
+      },
+      "app__api__schemas__diary__Probabilities": {
+        "properties": {
+          "down": {
+            "title": "Down",
+            "type": "number"
+          },
+          "sideways": {
+            "title": "Sideways",
+            "type": "number"
+          },
+          "up": {
+            "title": "Up",
+            "type": "number"
+          }
+        },
+        "required": [
+          "down",
+          "sideways",
+          "up"
+        ],
+        "title": "Probabilities",
+        "type": "object"
+      },
+      "app__api__schemas__trading__Probabilities": {
+        "properties": {
+          "down": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Down",
+            "type": "number"
+          },
+          "sideways": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Sideways",
+            "type": "number"
+          },
+          "up": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Up",
+            "type": "number"
+          }
+        },
+        "required": [
+          "up",
+          "down",
+          "sideways"
+        ],
+        "title": "Probabilities",
         "type": "object"
       }
     }
@@ -5405,6 +5890,28 @@
         "summary": "Data Quality",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/api/v1/diary": {
+      "get": {
+        "description": "The diary as its last daily run left it. Read only: the run itself is `scripts/diary.py`.",
+        "operationId": "get_diary_api_v1_diary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Diary",
+        "tags": [
+          "diary"
         ]
       }
     },

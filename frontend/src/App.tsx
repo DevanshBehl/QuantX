@@ -18,6 +18,7 @@ const AssetAnalysis = named(() => import('./pages/AssetAnalysis'), 'AssetAnalysi
 const Indices = named(() => import('./pages/Indices'), 'Indices')
 const Surveillance = named(() => import('./pages/Surveillance'), 'Surveillance')
 const PredictiveResearch = named(() => import('./pages/PredictiveResearch'), 'PredictiveResearch')
+const ForecastDiary = named(() => import('./pages/ForecastDiary'), 'ForecastDiary')
 const DecisionIntelligence = named(() => import('./pages/DecisionIntelligence'), 'DecisionIntelligence')
 const RiskExposure = named(() => import('./pages/RiskExposure'), 'RiskExposure')
 const Backtesting = named(() => import('./pages/Backtesting'), 'Backtesting')
@@ -29,6 +30,7 @@ const BUILT: Record<string, ReactElement> = {
   [`${APP}/assets/:symbol`]: <AssetAnalysis />,
   [`${APP}/surveillance/:symbol?`]: <Surveillance />,
   [`${APP}/predictions/:symbol?`]: <PredictiveResearch />,
+  [`${APP}/diary`]: <ForecastDiary />,
   [`${APP}/decisions/:symbol?`]: <DecisionIntelligence />,
   [`${APP}/risk/:symbol?`]: <RiskExposure />,
   [`${APP}/backtesting/:id?`]: <Backtesting />,

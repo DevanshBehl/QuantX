@@ -105,6 +105,7 @@ const WORKSPACES = [
   ['/app/assets/SPY', 'Price, volume and indicators'],
   ['/app/surveillance', 'Alerts across the universe'],
   ['/app/predictions/SPY', 'Reliability rule'],
+  ['/app/diary', 'Record so far'],
   ['/app/decisions/SPY', 'Buy conditions'],
   ['/app/risk/SPY', 'Position sizing'],
   ['/app/backtesting', 'New backtest'],
@@ -248,6 +249,7 @@ if (SHOTS) {
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
     ['09-backtesting', '/app/backtesting', 'Each rule is fully in the fund', 1750],
     ['10-indices', '/app/indices', 'Growth compared', 3050],
+    ['11-forecast-diary', '/app/diary', 'Newest forecasts', 1900],
   ]
   for (const [name, path, marker, height] of pages) {
     await check(`screenshot ${name}`, async () => {

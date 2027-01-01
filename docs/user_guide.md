@@ -20,7 +20,7 @@ The top bar shows the date of the newest stored bar ("Data as of"). Nothing is r
 page, or http://localhost:5173/app for the workspaces. The left navigation collapses to icons
 (button at the bottom); the "Open asset…" box in the top bar jumps to any asset.
 
-## The nine workspaces
+## The ten workspaces
 
 ### Overview
 A summary: assets covered and data date, today's decision counts, anomaly alerts in the last
@@ -77,6 +77,17 @@ walk-forward (out-of-sample) history, and the model's evaluation: the reliabilit
 check, metrics for each calibration method, logistic regression vs XGBoost vs climatology,
 reliability diagrams, the confusion matrix, the coverage curve, abstention reasons and feature
 importance. A probability is not a confidence level or an accuracy.
+
+### Forecast Diary
+Once a day the app's forecasts are saved before the next session opens: direction, volatility and likely
+price ranges for every asset and fund. Five and 20 sessions later each one is scored next to a simple
+guess. Saved forecasts cannot be changed, and sessions without a forecast in time count as missed.
+
+Start the daily run with `backend/.venv/bin/python scripts/diary.py schedule` (macOS, every day at 06:15;
+after sleep it runs when the laptop wakes). `status` shows the last run, `run` runs it now and
+`unschedule` stops it. The laptop must be on and online before a market opens again, otherwise that
+market's session is missed. "Separate periods" is the honest sample size: neighbouring forecasts share
+most of their days. The newest prices are used only here; the other pages keep the app's own data.
 
 ### Decision Intelligence
 For each asset: the decision (BUY, SELL, HOLD or NO TRADE), the reason codes in the order the

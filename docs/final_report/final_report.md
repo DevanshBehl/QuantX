@@ -18,7 +18,7 @@ history for 26 assets, scores every asset-day for unusual price-volume activity,
 calibrated probabilities that the price ends UP, SIDEWAYS or DOWN after five trading days, turns
 those into simulated BUY / SELL / HOLD / NO TRADE decisions with stops, targets and position
 sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 30
-endpoints, and a React dashboard presents them in nine workspaces. A later extension tracks eight
+endpoints, and a React dashboard presents them in ten workspaces. A later extension tracks eight
 market indices and seven index funds listed outside the US.
 
 Main findings:
@@ -153,8 +153,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 419 backend and 49 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 30 real-browser checks, covering every workspace at 1280 and 768 px |
+| Tests | 431 backend and 51 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 32 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |

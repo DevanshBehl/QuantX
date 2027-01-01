@@ -21,6 +21,7 @@ from app.api.routers import (
     backtests,
     currencies,
     data,
+    diary,
     funds,
     indices,
     market,
@@ -107,6 +108,7 @@ def create_app() -> FastAPI:
     app.include_router(indices.router, prefix=API_PREFIX)
     app.include_router(currencies.router, prefix=API_PREFIX)
     app.include_router(volatility.router, prefix=API_PREFIX)
+    app.include_router(diary.router, prefix=API_PREFIX)
     app.include_router(funds.router, prefix=API_PREFIX)
     app.include_router(anomalies.router, prefix=API_PREFIX)
     # backtests before trading: /predictions/{symbol}/history must not be read as a prediction

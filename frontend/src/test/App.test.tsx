@@ -22,13 +22,13 @@ function renderAt(path: string) {
 }
 
 describe('App shell', () => {
-  it('links to all 9 workspaces in the design order', async () => {
+  it('links to all 10 workspaces in the design order', async () => {
     renderAt('/app')
-    expect(PAGES).toHaveLength(9)
+    expect(PAGES).toHaveLength(10)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const names = PAGES.map((p) => p.title)
     expect(names).toEqual(['Overview', 'Market Scanner', 'Market Indices', 'Asset Research', 'Market Surveillance',
-      'Predictive Research', 'Decision Intelligence', 'Risk & Exposure', 'Backtesting'])
+      'Predictive Research', 'Forecast Diary', 'Decision Intelligence', 'Risk & Exposure', 'Backtesting'])
     for (const p of PAGES) expect(within(nav).getByRole('link', { name: p.title })).toHaveAttribute('href', p.path)
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
   })
@@ -58,7 +58,7 @@ describe('App shell', () => {
     fireEvent.keyDown(window, { key: 'k', metaKey: true })
     const field = screen.getByRole('combobox', { name: 'Search workspaces and assets' })
     expect(field).toHaveFocus()
-    expect(screen.getAllByRole('option')).toHaveLength(9)
+    expect(screen.getAllByRole('option')).toHaveLength(10)
     fireEvent.change(field, { target: { value: 'market' } })
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Market ScannerWorkspace', 'Market IndicesWorkspace', 'Market SurveillanceWorkspace'])
     fireEvent.keyDown(field, { key: 'ArrowDown' })

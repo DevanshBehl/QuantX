@@ -72,7 +72,7 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
   `/anomalies/scan`, `/predictions/{symbol}`, `/signals`, `/signals/{symbol}`,
   `/risk/{symbol}`, `/risk/portfolio`, `/models`, `/models/{version}`,
   `/models/{version}/evaluation`, `/backtests` (GET, POST),
-  `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`, `/overview`. The frontend's types are
+  `/backtests/{run_id}`, `/backtests/{run_id}/trades`, `/predictions/{symbol}/history`, `/overview`, `/diary`. The frontend's types are
   generated from this API's OpenAPI schema (`scripts/export_openapi.py`, `npm run gen:api`). Background work (ingestion, backtests) runs as a job:
   a `jobs` row plus a FastAPI background task, polled at `/jobs/{id}`.
 - Errors always use one envelope, so the frontend handles them in one place:
@@ -95,7 +95,7 @@ the colour, type and spacing tokens are defined once in `frontend/src/index.css`
 Recharts for statistics).
 
 `services/apiClient.ts` converts the backend error envelope into an `ApiError`, so components
-never parse error JSON themselves. The 9 workspaces are declared in one list
+never parse error JSON themselves. The 10 workspaces are declared in one list
 (`pages/registry.ts`, with design.md's names and order), and the sidebar, breadcrumb and router
 are all built from it. They live under `/app`; `/` is the public landing page (design.md §5). Each
 workspace is loaded on first visit (`React.lazy`), so the chart libraries are not part of the first download.
@@ -108,6 +108,7 @@ workspace is loaded on first visit (`React.lazy`), so the chart libraries are no
 | Market Indices | `/app/indices/:symbol?` | built (indices: tracking only; funds outside the US: experimental estimates) |
 | Asset Research | `/app/assets/:symbol` | built |
 | Market Surveillance | `/app/surveillance/:symbol?` | built |
+| Forecast Diary | `/app/diary` | built (reads `data/diary/summary.json`, written by `scripts/diary.py`) |
 | Predictive Research | `/app/predictions/:symbol?` | built |
 | Decision Intelligence | `/app/decisions/:symbol?` | built |
 | Risk & Exposure | `/app/risk/:symbol?` | built |

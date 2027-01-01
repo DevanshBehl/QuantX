@@ -188,6 +188,17 @@ def prediction(
     return _prediction(lv, rows.iloc[0], probs[0], str(status[0]), reasons[0], cfg)
 
 
+def predictions(session: Session, cfg: AppConfig) -> list[dict[str, Any]]:
+    """The newest prediction for every asset."""
+    lv = live(session, cfg)
+    rows = _rows(lv, None, None)
+    probs, status, reasons = _predict(lv, rows, cfg)
+    return [
+        _prediction(lv, rows.iloc[i], probs[i], str(status[i]), reasons[i], cfg)
+        for i in range(len(rows))
+    ]
+
+
 def _sas(session: Session, cfg: AppConfig, rows: pd.DataFrame) -> pd.DataFrame | None:
     try:
         table = anomaly_service.scored(session, cfg).table

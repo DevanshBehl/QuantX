@@ -77,6 +77,45 @@ function renderAt(path: string, routes: Record<string, unknown>) {
   )
 }
 
+const DIARY = {
+  meta, updated_at: new Date().toISOString(), started_at: '2027-01-02T00:46:00+00:00', runs: 9, intact: true, range_share: 0.8, saved: 132, scored: 33,
+  last_notes: { already: [], late: [], unavailable: [], not_updated: ['GME'], problems: [] },
+  days: [{ date: '2027-01-04', saved: 33, missed: 0 }, { date: '2027-01-05', saved: 0, missed: 33 }], missed: [{ symbol: 'SPY', date: '2027-01-05' }],
+  ranges: [{ group: 'US stocks and ETFs', sessions: 5, scored: 20, periods: 1, shown: 'formula', inside: 0.75, inside_simple: 0.85, volatility_error: 0.41, volatility_error_simple: 0.44 }],
+  direction: [{ model: 'Global index funds', scored: 7, periods: 1, log_loss: 1.12, log_loss_simple: 1.05, right: 0.29, right_simple: 0.43 }],
+  course: [], versions: [],
+  latest: [{ symbol: 'SPY', currency: 'USD', as_of: '2027-01-04', made_at: '2027-01-05T00:46:00+00:00', sessions: 20, close: 720, range_low: 690, range_high: 751, probabilities: null, outcome: null }],
+  recent: [{ symbol: 'SPY', currency: 'USD', as_of: '2026-12-31', made_at: '2027-01-02T00:46:00+00:00', sessions: 5, close: 719, range_low: 700, range_high: 740, probabilities: { up: 0.4, sideways: 0.3, down: 0.3 },
+    outcome: { date: '2027-01-08', price: 745.5, move: 0.0369, inside: false, direction: 'UP' } }],
+}
+
+describe('Forecast Diary', () => {
+  it('shows scores beside the simple guesses, misses and results', async () => {
+    renderAt('/app/diary', { '/diary': DIARY })
+    const ranges = await screen.findByRole('table', { name: 'Range and volatility scores' })
+    expect(within(ranges).getByText('75%')).toBeInTheDocument()
+    expect(within(ranges).getByText('85%')).toBeInTheDocument()
+    expect(within(screen.getByRole('table', { name: 'Direction scores' })).getByText('1.050')).toBeInTheDocument()
+    expect(screen.getByLabelText('2027-01-05: 0 saved, 33 missed')).toBeInTheDocument()
+    expect(screen.getByText(/could not be downloaded for GME/)).toBeInTheDocument()
+    const results = screen.getByRole('table', { name: 'Latest results' })
+    expect(within(results).getByText('OUTSIDE')).toBeInTheDocument()
+    expect(within(results).getByText('745.50')).toBeInTheDocument()
+    fireEvent.click(within(screen.getByRole('group', { name: 'Newest forecasts: length' })).getByRole('button', { name: '20 sessions' }))
+    expect(within(screen.getByRole('table', { name: 'Newest forecasts' })).getByText('690.00 to 751.00')).toBeInTheDocument()
+  })
+
+  it('says so when nothing is saved, and when the daily run stopped or the record changed', async () => {
+    const empty = renderAt('/app/diary', { '/diary': { ...DIARY, updated_at: null } })
+    expect(await screen.findByText(/No forecast is saved yet/)).toBeInTheDocument()
+    empty.unmount()
+    const old = new Date(Date.now() - 48 * 3600 * 1000).toISOString()
+    renderAt('/app/diary', { '/diary': { ...DIARY, updated_at: old, intact: false } })
+    expect(await screen.findByText(/last daily run is more than a day and a half old/)).toBeInTheDocument()
+    expect(screen.getByText(/do not trust these scores/)).toBeInTheDocument()
+  })
+})
+
 describe('Market Scanner', () => {
   it('lists every asset with its decision and warns that the model is unreliable', async () => {
     renderAt('/app/scanner', { '/signals': SIGNALS })

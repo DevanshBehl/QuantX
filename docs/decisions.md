@@ -650,3 +650,21 @@ means something.
 text keep their + or − sign, and gains are brighter.
 **Graph colours:** the usual green and red failed the colour-blind check on black, so up is teal.
 **Motion:** plain CSS and small hooks in `src/lib/motion.ts`, no library; off under `prefers-reduced-motion`.
+
+### D71. A forecast diary, kept apart from the reported results
+
+**Choice:** a daily run (`scripts/diary.py`, 06:15 through macOS launchd) downloads prices, saves that day's
+forecasts and scores earlier ones after 5 and 20 sessions. It has its own folder, `data/diary`, with a copy of
+the database that it keeps up to date, so the app's data and the reported results do not move.
+**Why:** it tests the forecasts on days nobody had seen when the models were built.
+**Rules:** a forecast counts only if it was saved before that market's next opening. Market holidays are not
+known to the code, so the next weekday is assumed; this can only make the rule stricter. Crypto has until the end
+of the next UTC day, and its exact time is kept. Later sessions without a forecast are listed as missed.
+**Nothing changes afterwards:** database triggers refuse updates and deletions, and every run's hash covers its
+forecasts and the run before. This shows accidental or casual changes. It is not proof against someone who
+rewrites the whole file, because no outside party holds a copy.
+**Scores:** ranges by the share of prices inside (80% is the target), volatility by QLIKE against the EWMA guess,
+direction by log loss against the 2010 to mid 2022 outcome shares. Returns are measured within the newest price
+series, so dividend adjustments cannot distort them.
+**Limits:** about 60 sessions by the end of March 2027 give roughly 12 separate 5-session periods and 3 separate
+20-session periods. That is a fair look at the ranges and too little to show that a direction model works.

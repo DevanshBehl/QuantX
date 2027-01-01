@@ -2,7 +2,7 @@ import type { IconName } from '../components/ui/Icon'
 import type { DataNature } from '../theme/tokens'
 
 /**
- * The 9 research workspaces (design.md §4, plus Market Indices): labels, order and routes are fixed here, so the
+ * The 10 research workspaces (design.md §4, plus Market Indices and Forecast Diary): labels, order and routes are fixed here, so the
  * navigation, breadcrumbs and page titles never disagree.
  */
 export interface PageDef {
@@ -30,6 +30,8 @@ export const PAGES: PageDef[] = [
     subtitle: 'Statistical price-volume anomalies and the evidence behind each alert.' },
   { path: `${APP}/predictions`, route: `${APP}/predictions/:symbol?`, title: 'Predictive Research', icon: 'predictions', nature: 'model_estimate', phase: 'built',
     subtitle: 'Direction probabilities and whether they can be trusted.' },
+  { path: `${APP}/diary`, route: `${APP}/diary`, title: 'Forecast Diary', icon: 'diary', nature: 'model_estimate', phase: 'built',
+    subtitle: 'Forecasts saved each day before the outcome, then scored.' },
   { path: `${APP}/decisions`, route: `${APP}/decisions/:symbol?`, title: 'Decision Intelligence', icon: 'decisions', nature: 'model_estimate', phase: 'built',
     subtitle: 'What the decision engine concluded for each asset, and why.' },
   { path: `${APP}/risk`, route: `${APP}/risk/:symbol?`, title: 'Risk & Exposure', icon: 'risk', nature: 'simulated', phase: 'built',
@@ -41,7 +43,7 @@ export const PAGES: PageDef[] = [
 /** The workspaces in order, under three headings (`size` is the number of pages in each). */
 export const PAGE_GROUPS = [
   { title: 'Markets', size: 4 },
-  { title: 'Analysis', size: 2 },
+  { title: 'Analysis', size: 3 },
   { title: 'Simulation', size: 3 },
 ].map((g, i, all) => {
   const from = all.slice(0, i).reduce((n, x) => n + x.size, 0)

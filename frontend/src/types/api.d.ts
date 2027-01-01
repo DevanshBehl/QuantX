@@ -200,6 +200,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/diary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Diary
+         * @description The diary as its last daily run left it. Read only: the run itself is `scripts/diary.py`.
+         */
+        get: operations["get_diary_api_v1_diary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/funds": {
         parameters: {
             query?: never;
@@ -876,6 +896,16 @@ export interface components {
             /** Log Loss */
             log_loss: number | null;
         };
+        /** CoursePoint */
+        CoursePoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Inside */
+            inside: number;
+        };
         /** CoveragePoint */
         CoveragePoint: {
             /** Accuracy */
@@ -965,6 +995,148 @@ export interface components {
             snapshots: string[];
             /** Stale Assets */
             stale_assets: string[];
+        };
+        /** Day */
+        Day: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Missed */
+            missed: number;
+            /** Saved */
+            saved: number;
+        };
+        /** DiaryForecast */
+        DiaryForecast: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Close */
+            close: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Made At
+             * Format: date-time
+             */
+            made_at: string;
+            outcome?: components["schemas"]["Outcome"] | null;
+            probabilities: components["schemas"]["app__api__schemas__diary__Probabilities"] | null;
+            /** Range High */
+            range_high: number;
+            /** Range Low */
+            range_low: number;
+            /** Sessions */
+            sessions: number;
+            /** Symbol */
+            symbol: string;
+        };
+        /** DiaryOut */
+        DiaryOut: {
+            /**
+             * Course
+             * @default []
+             */
+            course: components["schemas"]["CoursePoint"][];
+            /**
+             * Days
+             * @default []
+             */
+            days: components["schemas"]["Day"][];
+            /**
+             * Direction
+             * @default []
+             */
+            direction: components["schemas"]["DirectionScore"][];
+            /**
+             * Intact
+             * @default true
+             */
+            intact: boolean;
+            /**
+             * @default {
+             *       "already": [],
+             *       "late": [],
+             *       "not_updated": [],
+             *       "problems": [],
+             *       "unavailable": []
+             *     }
+             */
+            last_notes: components["schemas"]["Notes"];
+            /**
+             * Latest
+             * @default []
+             */
+            latest: components["schemas"]["DiaryForecast"][];
+            meta: components["schemas"]["Meta"];
+            /**
+             * Missed
+             * @default []
+             */
+            missed: components["schemas"]["Missed"][];
+            /**
+             * Range Share
+             * @default 0.8
+             */
+            range_share: number;
+            /**
+             * Ranges
+             * @default []
+             */
+            ranges: components["schemas"]["RangeScore"][];
+            /**
+             * Recent
+             * @default []
+             */
+            recent: components["schemas"]["DiaryForecast"][];
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Saved
+             * @default 0
+             */
+            saved: number;
+            /**
+             * Scored
+             * @default 0
+             */
+            scored: number;
+            /** Started At */
+            started_at?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+            /**
+             * Versions
+             * @default []
+             */
+            versions: string[];
+        };
+        /**
+         * DirectionScore
+         * @description `_simple`: always forecasting how often each outcome happened up to mid 2022.
+         */
+        DirectionScore: {
+            /** Log Loss */
+            log_loss: number;
+            /** Log Loss Simple */
+            log_loss_simple: number;
+            /** Model */
+            model: string;
+            /** Periods */
+            periods: number;
+            /** Right */
+            right: number;
+            /** Right Simple */
+            right_simple: number;
+            /** Scored */
+            scored: number;
         };
         /** Episode */
         Episode: {
@@ -1093,7 +1265,7 @@ export interface components {
              * Format: date
              */
             as_of: string;
-            probabilities: components["schemas"]["Probabilities"];
+            probabilities: components["schemas"]["app__api__schemas__trading__Probabilities"];
             /**
              * Status
              * @enum {string}
@@ -1241,7 +1413,7 @@ export interface components {
             is_model_reliable: boolean;
             /** Predicted Class */
             predicted_class: ("UP" | "DOWN" | "SIDEWAYS") | null;
-            probabilities: components["schemas"]["Probabilities"];
+            probabilities: components["schemas"]["app__api__schemas__trading__Probabilities"];
             /** Realized */
             realized: ("UP" | "DOWN" | "SIDEWAYS") | null;
             /**
@@ -1578,6 +1750,16 @@ export interface components {
             /** Model Version */
             model_version?: string | null;
         };
+        /** Missed */
+        Missed: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Symbol */
+            symbol: string;
+        };
         /** ModelDetailOut */
         ModelDetailOut: {
             /** Calibration Method */
@@ -1734,6 +1916,34 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** Notes */
+        Notes: {
+            /**
+             * Already
+             * @default []
+             */
+            already: string[];
+            /**
+             * Late
+             * @default []
+             */
+            late: string[];
+            /**
+             * Not Updated
+             * @default []
+             */
+            not_updated: string[];
+            /**
+             * Problems
+             * @default []
+             */
+            problems: string[];
+            /**
+             * Unavailable
+             * @default []
+             */
+            unavailable: string[];
+        };
         /** OhlcvOut */
         OhlcvOut: {
             /** Bars */
@@ -1741,6 +1951,22 @@ export interface components {
             meta: components["schemas"]["Meta"];
             /** Symbol */
             symbol: string;
+        };
+        /** Outcome */
+        Outcome: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Direction */
+            direction: ("DOWN" | "SIDEWAYS" | "UP") | null;
+            /** Inside */
+            inside: boolean;
+            /** Move */
+            move: number;
+            /** Price */
+            price: number;
         };
         /** OverviewOut */
         OverviewOut: {
@@ -1852,7 +2078,7 @@ export interface components {
             model_version: string;
             /** Predicted Class */
             predicted_class: ("UP" | "DOWN" | "SIDEWAYS") | null;
-            probabilities: components["schemas"]["Probabilities"];
+            probabilities: components["schemas"]["app__api__schemas__trading__Probabilities"];
             /**
              * Status
              * @enum {string}
@@ -1861,14 +2087,32 @@ export interface components {
             /** Symbol */
             symbol: string;
         };
-        /** Probabilities */
-        Probabilities: {
-            /** Down */
-            down: number;
-            /** Sideways */
-            sideways: number;
-            /** Up */
-            up: number;
+        /**
+         * RangeScore
+         * @description `periods`: forecasts that do not overlap in time, the honest sample size.
+         */
+        RangeScore: {
+            /** Group */
+            group: string;
+            /** Inside */
+            inside: number;
+            /** Inside Simple */
+            inside_simple: number;
+            /** Periods */
+            periods: number;
+            /** Scored */
+            scored: number;
+            /** Sessions */
+            sessions: number;
+            /**
+             * Shown
+             * @enum {string}
+             */
+            shown: "formula" | "simple";
+            /** Volatility Error */
+            volatility_error: number;
+            /** Volatility Error Simple */
+            volatility_error_simple: number;
         };
         /**
          * ReliabilityCheck
@@ -2018,7 +2262,7 @@ export interface components {
              * @enum {string}
              */
             prediction_status: "OK" | "ABSTAIN";
-            probabilities: components["schemas"]["Probabilities"];
+            probabilities: components["schemas"]["app__api__schemas__trading__Probabilities"];
             /** Reasons */
             reasons: string[];
             /** Risk Reward */
@@ -2133,6 +2377,24 @@ export interface components {
             meta: components["schemas"]["Meta"];
             /** Range Share */
             range_share: number;
+        };
+        /** Probabilities */
+        app__api__schemas__diary__Probabilities: {
+            /** Down */
+            down: number;
+            /** Sideways */
+            sideways: number;
+            /** Up */
+            up: number;
+        };
+        /** Probabilities */
+        app__api__schemas__trading__Probabilities: {
+            /** Down */
+            down: number;
+            /** Sideways */
+            sideways: number;
+            /** Up */
+            up: number;
         };
     };
     responses: never;
@@ -2519,6 +2781,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_diary_api_v1_diary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiaryOut"];
                 };
             };
         };

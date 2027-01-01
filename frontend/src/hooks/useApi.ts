@@ -34,6 +34,8 @@ export const useIndexAlerts = (q: { symbol?: string; min_level?: 'unusual' | 'ex
 
 export const useVolatility = () => useQuery({ queryKey: ['volatility'], queryFn: () => api.volatility(), staleTime: 5 * MINUTE })
 
+export const useDiary = () => useQuery({ queryKey: ['diary'], queryFn: () => api.diary(), staleTime: 5 * MINUTE })
+
 export const useCurrencies = () => useQuery({ queryKey: ['currencies'], queryFn: () => api.currencies(), staleTime: 5 * MINUTE })
 
 export const useIndexComparison = (symbols: string[], years?: number, currency?: string) =>

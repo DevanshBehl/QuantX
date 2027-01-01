@@ -37,8 +37,8 @@ const FACTS: { value: number; suffix?: string; label: string; thousands?: boolea
   { value: 108126, label: 'validated daily price bars', thousands: true },
   { value: 17, suffix: ' years', label: 'of daily history, 2010–2026' },
   { value: 32, label: 'model inputs built without look-ahead' },
-  { value: 30, label: 'API endpoints behind 9 workspaces' },
-  { value: 468, label: 'automated tests, plus real-browser checks' },
+  { value: 31, label: 'API endpoints behind 10 workspaces' },
+  { value: 482, label: 'automated tests, plus real-browser checks' },
 ]
 
 const CAPABILITIES: { icon: IconName; title: string; text: string }[] = [
@@ -60,7 +60,7 @@ const MODULES = [
   { id: 'E', title: 'Decision engine', text: 'Buy, sell, hold or no trade, from probabilities, expected return after costs and risk.' },
   { id: 'F', title: 'Risk management', text: 'Stops, targets, position sizes and exposure limits, computed without the model.' },
   { id: 'G', title: 'Backtesting', text: 'Next-day execution, costs, walk-forward forecasts and statistics that check for luck.' },
-  { id: 'H', title: 'Research dashboard', text: 'Nine workspaces that label every number as historical, estimated or simulated.' },
+  { id: 'H', title: 'Research dashboard', text: 'Ten workspaces that label every number as historical, estimated or simulated.' },
 ]
 
 const PIPELINE: { step: string; text: string }[] = [
@@ -400,7 +400,7 @@ export function Landing() {
         </Section>
 
         {/* workspaces + stack */}
-        <Section title="From market-wide screening to asset-level investigation." lead="Nine connected workspaces, each focused on one analytical question.">
+        <Section title="From market-wide screening to asset-level investigation." lead="Ten connected workspaces, each focused on one analytical question.">
           <ul className="mt-16 border-b border-border">
             {PAGES.map((p) => (
               <li key={p.route} className="border-t border-border">

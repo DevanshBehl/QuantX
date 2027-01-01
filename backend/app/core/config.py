@@ -17,6 +17,7 @@ DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "default.yaml"
 DEFAULT_DB_PATH = REPO_ROOT / "data" / "quantx.db"
 DEFAULT_SNAPSHOT_DIR = REPO_ROOT / "ml" / "datasets" / "snapshots"
 DEFAULT_ARTIFACT_DIR = REPO_ROOT / "ml" / "artifacts"
+DEFAULT_DIARY_DIR = REPO_ROOT / "data" / "diary"
 
 
 class Settings(BaseSettings):
@@ -28,6 +29,7 @@ class Settings(BaseSettings):
     quantx_config: Path = DEFAULT_CONFIG_PATH
     quantx_snapshot_dir: Path = DEFAULT_SNAPSHOT_DIR
     quantx_artifact_dir: Path = DEFAULT_ARTIFACT_DIR
+    quantx_diary_dir: Path = DEFAULT_DIARY_DIR
     quantx_log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173"
 

@@ -6,6 +6,7 @@ const PATHS = {
   asset: 'M4 2v12M3 5h2v5H3zM8 3v10M7 6h2v4H7zM12 4v9M11 7h2v3h-2z',
   surveillance: 'M8 1.8l5.2 2v4c0 3-2.2 5.2-5.2 6.4C5 13 2.8 10.8 2.8 7.8v-4zM8 5.5v3M8 10.5v.5',
   predictions: 'M1.5 13.5h13M2.5 13c2-.4 2.6-8.5 5.5-8.5s3.5 8.1 5.5 8.5',
+  diary: 'M3.5 2h9v12h-9zM6 2v12M8 5.5h2.5M8 8h2.5',
   decisions: 'M3 2.5v4.5c0 1.5 1 2.5 2.5 2.5H13M10.5 7l2.5 2.5-2.5 2.5M3 7v6.5',
   risk: 'M2 12a6 6 0 0 1 12 0M8 12l2.8-3.8M4.5 12h.01M11.5 12h.01',
   backtesting: 'M1.5 13.5h13M2.5 11l3-3.5 3 2 5-6M11 3.5h2.5V6',
