@@ -153,12 +153,22 @@ def market_context(benchmark_bars: pd.DataFrame) -> pd.DataFrame:
     )
 
 
-def attach_market_context(dates: pd.Series, context: pd.DataFrame) -> pd.DataFrame:
+# For global assets, a US session older than this many calendar days is too stale to be "the last
+# US close" (long holidays fit inside it).
+MAX_CONTEXT_AGE: Final = 7
+
+
+def attach_market_context(
+    dates: pd.Series, context: pd.DataFrame, before_us_close: bool = False
+) -> pd.DataFrame:
     """For each date, the latest benchmark values dated on or before it (an as-of join).
 
     Stocks share SPY's calendar, so this is an exact date match. Crypto also trades on weekends
     and holidays; those days get the last SPY values available (e.g. Friday's on a Saturday).
     This is causal: SPY's close is final at 16:00 New York, before a crypto UTC day ends.
+
+    `before_us_close`: the asset's market closes before New York does on the same date (India,
+    Europe, Asia). SPY's value of that date would be the future, so only earlier dates are used.
     """
     left = pd.DataFrame({"date": pd.to_datetime(dates).to_numpy(), "_pos": np.arange(len(dates))})
     merged = pd.merge_asof(
@@ -166,5 +176,7 @@ def attach_market_context(dates: pd.Series, context: pd.DataFrame) -> pd.DataFra
         context.sort_values("date"),
         on="date",
         direction="backward",
+        allow_exact_matches=not before_us_close,
+        tolerance=pd.Timedelta(days=MAX_CONTEXT_AGE) if before_us_close else None,
     ).sort_values("_pos")
     return pd.DataFrame({k: merged[k].to_numpy() for k in MARKET_FEATURES}, index=dates.index)

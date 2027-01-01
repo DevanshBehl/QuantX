@@ -15,8 +15,17 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from app.data.types import AssetType
 
 DEFAULT_EXCHANGE_TZ = "America/New_York"
+# Listings the main models were built on: US exchanges, and crypto (Yahoo dates it in UTC). Assets
+# listed anywhere else ("global") are kept apart from them.
+HOME_TIMEZONES = (DEFAULT_EXCHANGE_TZ, "UTC")
 # US cash markets close at 16:00; Yahoo may still revise the bar for a while after the close.
 FINAL_AFTER = time(18, 0)
+
+
+def is_global(exchange_tz: str | None) -> bool:
+    """Listed outside the US. Such a market closes before New York does on the same date, so
+    same-date US prices are not known yet at its close. An unknown time zone counts as US."""
+    return exchange_tz is not None and exchange_tz not in HOME_TIMEZONES
 
 
 def last_complete_session(

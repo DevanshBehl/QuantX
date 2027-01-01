@@ -46,6 +46,13 @@ only**: no predictions, Suspicious Activity Scores, decisions, risk sizing or ba
 `backend/.venv/bin/python scripts/ingest.py --indices`; change the list under `indices` in
 `config/default.yaml`.
 
+"Index funds outside the US" lists funds you can buy, such as NIFTYBEES.NS for the Nifty 50, with an
+**experimental** estimate of the next five sessions. The estimate comes from a separate model that
+failed the reliability rule ([report](../ml/evaluation/global_funds.md)), so it is not a reason to buy
+or sell. An estimate needs recent SPY data: refresh the universe and the funds (`--funds`) together.
+Click a fund for its risk page, where amounts are in the fund's own currency. A simulated portfolio can
+hold only one currency, because QUANTX stores no exchange rates.
+
 ### Asset Research
 Daily candlesticks and volume for one asset with optional SMA 20/50, EMA 12/26 and Bollinger
 overlays, RSI and MACD panes, and arrows for anomaly alerts. Choose the range (6M to All). The

@@ -27,7 +27,7 @@ from app.core.constants import CLASSES
 from app.core.exceptions import InvalidParameter, RunNotFound
 from app.data.provider import normalize_symbol
 from app.database.models import Asset, BacktestEquity, BacktestRun, SimulatedTrade
-from app.database.repositories.market import get_tradable_asset
+from app.database.repositories.market import get_pool_asset
 from app.database.session import get_session, get_sessionmaker
 from app.prediction.walk_forward import reasons_list
 from app.prediction.wf_store import load_run
@@ -60,7 +60,7 @@ def create_backtest(
     if body.allow_short:
         raise InvalidParameter("Short selling is not simulated yet (long-only backtests).")
     for sym in body.symbols:
-        get_tradable_asset(session, sym)  # 404 for unknown symbols, 4xx for indices
+        get_pool_asset(session, sym)  # 404 for unknown symbols, 4xx for indices
     job = create_job(session, "backtest", body.model_dump(mode="json"))
     run = BacktestRun(
         name=body.name
@@ -210,7 +210,7 @@ def prediction_history(
 ) -> PredictionHistoryOut:
     """Walk-forward out-of-sample predictions: each made by a model fitted only on earlier data."""
     check_range(start, end)
-    sym = get_tradable_asset(session, normalize_symbol(symbol)).symbol
+    sym = get_pool_asset(session, normalize_symbol(symbol)).symbol
     preds, meta = load_run(root=get_settings().quantx_artifact_dir)
     rows = preds.loc[preds["symbol"] == sym]
     if start is not None:

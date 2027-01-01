@@ -94,6 +94,7 @@ docker compose down                                   # stop (data and models ar
 docker compose --profile setup run --rm setup --offline   # retrain from the newest local snapshot, no download
 docker compose run --rm backend python ../scripts/ingest.py   # refresh market data
 docker compose run --rm backend python ../scripts/ingest.py --indices   # refresh market indices
+docker compose run --rm backend python ../scripts/ingest.py --funds   # refresh index funds outside the US
 docker compose run --rm backend python ../ml/training/tune_models.py --trials 5   # any single training step
 QUANTX_API_PORT=8001 QUANTX_WEB_PORT=8081 docker compose up -d   # other host ports
 ```
@@ -160,6 +161,7 @@ Useful options:
 - `tune_models.py --trials 5`: a quick training run. `--no-save` prints results without registering.
 - `calibrate_models.py --no-save`: shows calibration and reliability without activating anything.
 - `ml/training/train_baselines.py`: the untuned first fit, for comparison.
+- `ml/experiments/global_funds.py`: the separate experimental model for index funds outside the US (run `scripts/ingest.py --funds` first).
 
 Evaluation and reproducibility:
 - `$PY ml/evaluation/detector_eval.py`: evaluates the anomaly detector on injected events.

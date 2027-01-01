@@ -29,7 +29,7 @@ from app.core.exceptions import InsufficientData, InvalidParameter, ModelUnavail
 from app.data.loader import SnapshotData
 from app.data.provider import normalize_symbol
 from app.database.models import Asset, ModelVersion
-from app.database.repositories.market import get_tradable_asset
+from app.database.repositories.market import get_pool_asset
 from app.decision.batch import data_ok, make_inputs
 from app.decision.engine import Signal, Thresholds, decide
 from app.decision.expected_return import ClassReturns, estimate_class_returns
@@ -180,7 +180,7 @@ def prediction(
     horizon: int | None = None,
     as_of: date | None = None,
 ) -> dict[str, Any]:
-    sym = get_tradable_asset(session, normalize_symbol(symbol)).symbol
+    sym = get_pool_asset(session, normalize_symbol(symbol)).symbol
     lv = live(session, cfg)
     _check_horizon(lv, horizon)
     rows = _rows(lv, sym, as_of)
@@ -208,7 +208,7 @@ def signals(
     thresholds: Thresholds | None = None,
 ) -> list[tuple[Signal, dict[str, Any]]]:
     """Signals (with their predictions) for one asset or, with symbol None, the universe."""
-    sym = get_tradable_asset(session, normalize_symbol(symbol)).symbol if symbol else None
+    sym = get_pool_asset(session, normalize_symbol(symbol)).symbol if symbol else None
     lv = live(session, cfg)
     rows = _rows(lv, sym, as_of)
     probs, status, reasons = _predict(lv, rows, cfg)

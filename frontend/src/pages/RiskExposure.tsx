@@ -11,9 +11,9 @@ import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { PriceLadder } from '../components/ui/PriceLadder'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { type RiskParams, useAssets, useIndicators, usePortfolio, useRisk } from '../hooks/useApi'
-import { num, pct, price, signClass, yearsBefore } from '../lib/format'
-import type { Portfolio } from '../services/endpoints'
+import { type RiskParams, useIndicators, usePortfolio, useRisk, useTradableAssets } from '../hooks/useApi'
+import { money, num, pct, price, signClass, yearsBefore } from '../lib/format'
+import type { Asset, Portfolio } from '../services/endpoints'
 import { TERMS } from '../lib/glossary'
 import { series as palette } from '../theme/tokens'
 import { APP } from './registry'
@@ -32,7 +32,7 @@ const LIMIT_TEXT: Record<string, string> = {
 }
 
 
-function Sizing({ symbol }: { symbol: string }) {
+function Sizing({ symbol, currency }: { symbol: string; currency: string }) {
   const [form, setForm] = useState({ equity: '100000', risk: '1', k_sl: '2', k_tp: '3' })
   const [params, setParams] = useState<RiskParams>({})
   const risk = useRisk(symbol, params)
@@ -45,7 +45,7 @@ function Sizing({ symbol }: { symbol: string }) {
   return (
     <Card title="Position sizing" nature="simulated" description="Fixed-fractional sizing on ATR stops for a hypothetical long entry at the last close.">
       <form onSubmit={submit} className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Sizing inputs">
-        <Field label="Equity ($)"><input type="number" min={1} step="any" value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num h-8 w-full" /></Field>
+        <Field label={`Equity (${currency})`}><input type="number" min={1} step="any" value={form.equity} onChange={(e) => setForm({ ...form, equity: e.target.value })} className="num h-8 w-full" /></Field>
         <Field label="Risk per trade (%)" hint="0.1 to 5"><input type="number" min={0.1} max={5} step="any" value={form.risk} onChange={(e) => setForm({ ...form, risk: e.target.value })} className="num h-8 w-full" /></Field>
         <Field label="Stop (× ATR)"><input type="number" min={0.1} max={10} step="any" value={form.k_sl} onChange={(e) => setForm({ ...form, k_sl: e.target.value })} className="num h-8 w-full" /></Field>
         <Field label="Target (× ATR)"><input type="number" min={0.1} max={20} step="any" value={form.k_tp} onChange={(e) => setForm({ ...form, k_tp: e.target.value })} className="num h-8 w-full" /></Field>
@@ -62,9 +62,9 @@ function Sizing({ symbol }: { symbol: string }) {
               <div>
                 <MetricGrid>
                   <MetricValue label="Shares" value={num(r.shares, r.shares % 1 ? 4 : 0)} />
-                  <MetricValue label="Position value" value={`$${num(r.position_value, 0)}`} />
+                  <MetricValue label="Position value" value={money(r.position_value, r.currency)} />
                   <MetricValue label="Share of equity" value={pct(r.position_pct, 1)} hint="Capped at the per-asset limit" />
-                  <MetricValue label="Amount at risk" value={`$${num(r.risk_amount, 0)}`} hint="Shares × (entry − stop)" tone="text-negative" />
+                  <MetricValue label="Amount at risk" value={money(r.risk_amount, r.currency)} hint="Shares × (entry − stop)" tone="text-negative" />
                   <MetricValue label="Risk / reward" value={num(r.risk_reward, 2)} />
                   <MetricValue label="ATR (14)" value={price(r.atr)} />
                 </MetricGrid>
@@ -79,13 +79,16 @@ function Sizing({ symbol }: { symbol: string }) {
 
 interface Row { symbol: string; quantity: string; entry: string }
 
-function PortfolioPanel({ symbols }: { symbols: string[] }) {
+function PortfolioPanel({ assets }: { assets: Asset[] }) {
   const [equity, setEquity] = useState('100000')
   const [rows, setRows] = useState<Row[]>([])
   const mutation = usePortfolio()
   const result: Portfolio | undefined = mutation.data
   const filled = rows.filter((r) => r.symbol && Number(r.quantity) > 0 && Number(r.entry) > 0)
   const duplicate = new Set(filled.map((r) => r.symbol)).size !== filled.length
+  const currencyOf = (s: string) => assets.find((a) => a.symbol === s)?.currency ?? 'USD'
+  const currencies = [...new Set(rows.filter((r) => r.symbol).map((r) => currencyOf(r.symbol)))]
+  const mixed = currencies.length > 1
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const evaluate = (e: FormEvent) => {
     e.preventDefault()
@@ -96,7 +99,7 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
       description="Enter hypothetical holdings to see exposure, open risk and limit checks. This is not a brokerage account and nothing is stored.">
       <form onSubmit={evaluate} aria-label="Simulated positions">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Account equity ($)"><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num h-8 w-36" /></Field>
+          <Field label={`Account equity (${mixed ? 'one currency only' : currencies[0] ?? 'USD'})`}><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num h-8 w-36" /></Field>
           <Button onClick={() => setRows([...rows, { symbol: '', quantity: '', entry: '' }])} disabled={rows.length >= 50}>Add position</Button>
         </div>
         {rows.length === 0 ? <p className="mt-3 text-xs text-text-faint">No positions yet. Add one to start; an empty portfolio is all cash.</p> : (
@@ -110,7 +113,7 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
                   <td className="py-1 pr-2">
                     <select aria-label={`Asset ${i + 1}`} value={r.symbol} onChange={(e) => update(i, { symbol: e.target.value })} className="w-full">
                       <option value="">Choose…</option>
-                      {symbols.map((s) => <option key={s} value={s}>{s}</option>)}
+                      {assets.map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}{a.currency && a.currency !== 'USD' ? ` (${a.currency})` : ''}</option>)}
                     </select>
                   </td>
                   <td className="py-1 pr-2"><input aria-label={`Quantity ${i + 1}`} type="number" min={0} step="any" value={r.quantity} onChange={(e) => update(i, { quantity: e.target.value })} className="num w-full" /></td>
@@ -124,7 +127,8 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
           </table>
         )}
         {duplicate && <p className="mt-2 text-xs text-negative">Each asset may appear only once.</p>}
-        <Button type="submit" variant="primary" className="mt-4" disabled={duplicate || !(Number(equity) > 0) || mutation.isPending}>
+        {mixed && <p className="mt-2 text-xs text-negative">These assets are in different currencies ({currencies.join(', ')}). QUANTX stores no exchange rates, so use one currency per portfolio.</p>}
+        <Button type="submit" variant="primary" className="mt-4" disabled={duplicate || mixed || !(Number(equity) > 0) || mutation.isPending}>
           {mutation.isPending ? 'Evaluating…' : 'Evaluate portfolio'}
         </Button>
       </form>
@@ -134,10 +138,10 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
         <div className="mt-4 space-y-4 border-t border-border pt-4">
           <MetricGrid cols={4}>
             <MetricValue label="Open positions" value={String(result.exposure_by_asset.length)} hint="Simulated holdings in this portfolio" />
-            <MetricValue label="Market value" value={`$${num(result.market_value, 0)}`} />
+            <MetricValue label="Market value" value={money(result.market_value, result.currency)} />
             <MetricValue label="Gross exposure" value={pct(result.gross_exposure, 1)} />
-            <MetricValue label="Cash" value={`${pct(result.cash_pct, 1)}`} hint={`$${num(result.cash, 0)}`} />
-            <MetricValue label="Open risk to stops" value={`$${num(result.open_risk, 0)}`} tone="text-negative" />
+            <MetricValue label="Cash" value={`${pct(result.cash_pct, 1)}`} hint={money(result.cash, result.currency)} />
+            <MetricValue label="Open risk to stops" value={money(result.open_risk, result.currency)} tone="text-negative" />
             <MetricValue label="Volatility (60d, ann.)" value={pct(result.portfolio_vol, 1)} />
             <MetricValue label="Drawdown now / 1y max" value={`${pct(result.current_drawdown, 1)} / ${pct(result.max_drawdown_1y, 1)}`} hint="Today's holdings replayed over the last year (hypothetical)" />
           </MetricGrid>
@@ -150,7 +154,7 @@ function PortfolioPanel({ symbols }: { symbols: string[] }) {
                     <span className="font-medium">{String(x.symbol)}</span>
                     <span className="h-2 rounded-sm bg-surface-2" aria-hidden="true"><span className="block h-full rounded-sm bg-info/70" style={{ width: `${Math.min(w, 1) * 100}%` }} /></span>
                     <span className="num text-right">{pct(w, 1)}</span>
-                    <span className={`num text-right ${signClass(Number(x.unrealized_pnl))}`}>{Number(x.unrealized_pnl) >= 0 ? '+' : '−'}${num(Math.abs(Number(x.unrealized_pnl)), 0)}</span>
+                    <span className={`num text-right ${signClass(Number(x.unrealized_pnl))}`}>{Number(x.unrealized_pnl) >= 0 ? '+' : '−'}{money(Math.abs(Number(x.unrealized_pnl)), result.currency)}</span>
                   </li>
                 )
               })}
@@ -180,7 +184,7 @@ export function RiskExposure() {
   const sym = symbol.toUpperCase()
   const navigate = useNavigate()
   const [range, setRange] = useState<Range>('3Y')
-  const assets = useAssets()
+  const assets = useTradableAssets()
   const asset = assets.data?.find((a) => a.symbol === sym)
   const years = RANGES.find((r) => r.value === range)?.years ?? 3
   const start = asset?.last_date && years ? yearsBefore(asset.last_date, years) : undefined
@@ -214,7 +218,7 @@ export function RiskExposure() {
       </PageHeader>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <Sizing key={sym} symbol={sym} />
+        <Sizing key={sym} symbol={sym} currency={asset?.currency ?? 'USD'} />
         <Card title="How these numbers are computed">
           <ul className="space-y-3 text-xs leading-relaxed text-text-muted">
             {[
@@ -254,7 +258,7 @@ export function RiskExposure() {
         </div>
       )}
 
-      <PortfolioPanel symbols={(assets.data ?? []).map((a) => a.symbol)} />
+      <PortfolioPanel assets={assets.data ?? []} />
     </Page>
   )
 }

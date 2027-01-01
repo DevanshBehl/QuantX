@@ -133,6 +133,13 @@ await check('indices: unusual moves load and the level filter narrows them', asy
   await waitFor(`${rows} > 0 && ${rows} < ${before}`, 'fewer rows')
 })
 
+await check('indices: funds outside the US show estimates and open in their own currency', async () => {
+  await go('/app/indices')
+  await waitFor(`document.querySelectorAll('table[aria-label="Index funds outside the US"] tbody [role=img]').length >= 5`, 'fund estimates')
+  await go('/app/risk/NIFTYBEES.NS')
+  await waitFor(`${text('Equity (INR)')} && ${text('₹')}`, 'rupee amounts')
+})
+
 await check('scanner: sorting by a column reorders rows', async () => {
   await go('/app/scanner')
   await waitFor(`document.querySelectorAll('tbody tr').length > 1`, 'scanner rows')

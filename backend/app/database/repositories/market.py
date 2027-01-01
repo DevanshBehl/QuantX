@@ -3,19 +3,25 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 import pandas as pd
-from sqlalchemy import delete, insert, select
+from sqlalchemy import and_, delete, insert, not_, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AssetNotFound, InvalidParameter
+from app.data.sessions import HOME_TIMEZONES, is_global
 from app.data.types import AssetInfo, CleaningStats
 from app.database.models import Asset, DataQualityReport, OhlcvBar
 
-# Indices are tracked, never modelled or traded. This condition on OhlcvBar / DataQualityReport
-# .asset_id leaves them out of everything that describes the asset universe.
+# The pool is what the main models and the detector are built on: everything except indices (never
+# traded) and assets listed outside the US (own experimental model, see `is_global`).
+IN_POOL = and_(
+    Asset.asset_type != "index",
+    or_(Asset.timezone.is_(None), Asset.timezone.in_(HOME_TIMEZONES)),
+)
 INDEX_IDS = select(Asset.id).where(Asset.asset_type == "index")
+OUTSIDE_IDS = select(Asset.id).where(not_(IN_POOL))
 
 _BATCH = 2_000  # rows per INSERT; stays well under SQLite's bound-parameter limit
 
@@ -43,7 +49,7 @@ def get_asset(session: Session, symbol: str) -> Asset:
 
 
 def get_tradable_asset(session: Session, symbol: str) -> Asset:
-    """get_asset, but refuses an index: the models never saw one and nobody can buy one."""
+    """get_asset, but refuses an index: nobody can buy one."""
     asset = get_asset(session, symbol)
     if asset.asset_type == "index":
         raise InvalidParameter(
@@ -52,6 +58,24 @@ def get_tradable_asset(session: Session, symbol: str) -> Asset:
             {"symbol": symbol},
         )
     return asset
+
+
+def get_pool_asset(session: Session, symbol: str) -> Asset:
+    """get_tradable_asset, but also refuses assets the main models were not built for."""
+    asset = get_tradable_asset(session, symbol)
+    if is_global(asset.timezone):
+        raise InvalidParameter(
+            f"{symbol} is listed outside the US. The main model, detector and backtests cover US "
+            "listings and crypto only; see the experimental estimates on the Market Indices page.",
+            {"symbol": symbol, "timezone": asset.timezone},
+        )
+    return asset
+
+
+def asset_group(asset: Asset) -> Literal["pool", "global", "index"]:
+    if asset.asset_type == "index":
+        return "index"
+    return "global" if is_global(asset.timezone) else "pool"
 
 
 def replace_bars(
@@ -113,6 +137,7 @@ def add_quality_report(
             "missing_close": stats.missing_close,
             "missing_ohl": stats.missing_ohl,
             "invalid_ohlc": stats.invalid_ohlc,
+            "scale_glitch": stats.scale_glitch,
             "not_final": stats.not_final,
             "zero_volume": stats.zero_volume,
             "extreme_returns": stats.extreme_returns,

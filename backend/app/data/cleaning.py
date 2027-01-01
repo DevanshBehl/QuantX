@@ -4,8 +4,8 @@ One function, `clean_bars`, used for every provider. Two kinds of outcome per ro
 
 * **Rejected** (never stored): bar not final yet (session still open, or future), missing
   close, missing open/high/low, impossible OHLC (non-positive price, high below open/close, low
-  above open/close), negative or missing volume. Rejected rows are counted, not repaired:
-  prices are never synthesized.
+  above open/close), negative or missing volume, a few bars at a wrong price
+  scale. Rejected rows are counted, not repaired: prices are never synthesized.
 * **Kept but flagged** (QualityFlag bitmask): zero volume, extreme one-day return, first bar
   after a long calendar gap. Extreme moves are deliberately *kept*: they are exactly what the
   anomaly detector (Module B) exists to examine, so cleaning must not delete them.
@@ -28,6 +28,12 @@ from app.data.types import OHLCV_COLUMNS, AssetType, CleaningStats, QualityFlag
 REL_TOL = 1e-6
 # |ln(C_t / C_{t-1})| above this is flagged for review (about a 39% fall or 65% rise).
 EXTREME_LOG_RETURN = 0.5
+# Yahoo sometimes quotes a few bars around a split at the wrong scale (NIFTYBEES.NS, 19-20 Dec 2019:
+# 129 → 13 → 130). A jump of at least GLITCH_FACTOR that returns to within GLITCH_RETURN of the old
+# price after at most GLITCH_BARS bars is such an error, not a market move.
+GLITCH_FACTOR = 5.0
+GLITCH_RETURN = 0.25
+GLITCH_BARS = 5
 
 
 @dataclass
@@ -74,6 +80,11 @@ def clean_bars(
     stats.invalid_ohlc = int(invalid.sum())
     out = out.loc[~invalid].sort_values("date").reset_index(drop=True)
 
+    if asset_type != "crypto":
+        glitch = _scale_glitches(out["close"].to_numpy("float64"))
+        stats.scale_glitch = int(glitch.sum())
+        out = out.loc[~glitch].reset_index(drop=True)
+
     # 5. Flags on the rows that survive.
     flags = np.zeros(len(out), dtype=np.int64)
 
@@ -113,6 +124,23 @@ def _invalid_ohlc(df: pd.DataFrame) -> pd.Series:
         | v.isna()
         | (v < 0)
     )
+
+
+def _scale_glitches(close: np.ndarray) -> np.ndarray:
+    """True for the bars of a short run at a wrong scale (see GLITCH_FACTOR)."""
+    bad = np.zeros(len(close), dtype=bool)
+    if len(close) < 3:
+        return bad
+    jumps = np.abs(np.diff(np.log(close))) >= np.log(GLITCH_FACTOR)
+    for i in (int(j) + 1 for j in np.flatnonzero(jumps)):  # first bar after each jump
+        if bad[i - 1]:
+            continue  # this is the jump back
+        before = close[i - 1]
+        for end in range(i + 1, min(i + GLITCH_BARS, len(close) - 1) + 1):
+            if abs(close[end] / before - 1) <= GLITCH_RETURN:
+                bad[i:end] = True
+                break
+    return bad
 
 
 def _missing_trading_days(dates: pd.Series, asset_type: AssetType) -> np.ndarray:

@@ -46,6 +46,7 @@ class CleaningStats:
     missing_close: int = 0
     missing_ohl: int = 0
     invalid_ohlc: int = 0
+    scale_glitch: int = 0  # a few bars quoted at a wrong scale (e.g. 1/10 around a split)
     not_final: int = 0  # dated after the last completed session (unfinished day or future)
     zero_volume: int = 0
     extreme_returns: int = 0
@@ -57,4 +58,10 @@ class CleaningStats:
 
     @property
     def rejected(self) -> int:
-        return self.missing_close + self.missing_ohl + self.invalid_ohlc + self.not_final
+        return (
+            self.missing_close
+            + self.missing_ohl
+            + self.invalid_ohlc
+            + self.scale_glitch
+            + self.not_final
+        )

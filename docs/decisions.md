@@ -548,3 +548,29 @@ CRITICAL, and have their own endpoint (`/indices/alerts`).
 **Why:** five of the six pattern rules depend on volume or on a 15% five-day rise, so an index would score
 near zero on 35% of the weight and the 40 / 65 / 85 categories would mean something else. A
 "suspicion" score is also the wrong idea for a whole market. The evaluated detector is unchanged.
+
+### D63. Index funds outside the US get a separate, experimental model
+
+**Choice:** seven funds (`funds` in the config, e.g. NIFTYBEES.NS) have their own snapshot folder, model
+artifact and report ([global_funds.md](../ml/evaluation/global_funds.md)). They never enter the main
+pool: main models, detector, signals and backtests refuse or ignore any asset listed outside the US.
+**Why:** adding them to the pool would change every reported result. Their markets also close before New
+York, so a row may only use the last *earlier* SPY session; the main pipeline's same-date join would
+read the future.
+**Result:** in cross-validation (to 2020) the chosen model beat the funds' base rates by 0.8% log loss,
+with a 95% interval above zero. On the 2022 calibration holdout it was 0.5% worse than base rates and
+badly calibrated (ECE 0.086), so it is marked not reliable and its estimates never become decisions. The
+locked test split was not read.
+
+### D64. Bars at a wrong price scale are rejected
+
+**Choice:** a close that jumps at least 5× and returns to within 25% of the old price in at most 5 bars
+is dropped and counted (`scale_glitch`), except for crypto.
+**Why:** Yahoo quotes NIFTYBEES.NS at a tenth of its price on 19 and 20 December 2019. Kept, those two
+bars are a −90% and a +897% day. The rule changes none of the 26 main assets' bars.
+
+### D65. No exchange rates: one currency per portfolio
+
+**Choice:** risk amounts are shown in the asset's own currency, prices in pence are stored in pounds, and
+a simulated portfolio that mixes currencies is refused.
+**Why:** adding rupees to dollars gives a wrong total, and QUANTX stores no exchange rates.

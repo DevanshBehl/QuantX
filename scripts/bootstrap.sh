@@ -26,7 +26,7 @@ step() { echo; echo "== [$(( $(date +%s) - start ))s] $*"; }
 
 step "1/6 database";        "$PY" scripts/init_db.py
 if [ "${1:-}" = "--offline" ]; then
-  snap="$(ls -d ml/datasets/snapshots/*/ 2>/dev/null | sort | tail -1)"
+  snap="$(ls -d ml/datasets/snapshots/20*/ 2>/dev/null | sort | tail -1)"
   [ -n "$snap" ] || { echo "No local snapshot; run without --offline."; exit 2; }
   step "2/6 data: replaying the local snapshot $snap"
   "$PY" scripts/ingest.py --provider csv --csv-dir "$snap" --no-snapshot
@@ -34,9 +34,13 @@ else
   step "2/6 data download";  "$PY" scripts/ingest.py
   # tracking only: a failed index download must not stop the setup
   "$PY" scripts/ingest.py --indices || echo "Some indices failed; retry with scripts/ingest.py --indices."
+  "$PY" scripts/ingest.py --funds || echo "Some funds failed; retry with scripts/ingest.py --funds."
 fi
 step "3/6 model tuning";     "$PY" ml/training/tune_models.py
 step "4/6 calibration";      "$PY" ml/training/calibrate_models.py
 step "5/6 thresholds";       "$PY" ml/training/select_thresholds.py
 step "6/6 walk-forward";     "$PY" ml/training/walk_forward.py
+if ls -d ml/datasets/snapshots/funds/20*/ >/dev/null 2>&1; then
+  step "extra: global funds"; "$PY" ml/experiments/global_funds.py || echo "The fund experiment failed; the rest of QUANTX does not need it."
+fi
 echo; echo "Ready in $(( $(date +%s) - start ))s. Start the app with scripts/dev.sh."

@@ -105,7 +105,7 @@ workspace is loaded on first visit (`React.lazy`), so the chart libraries are no
 | Landing page | `/` | built |
 | Overview | `/app` | built |
 | Market Scanner | `/app/scanner` | built |
-| Market Indices | `/app/indices/:symbol?` | built (tracking only) |
+| Market Indices | `/app/indices/:symbol?` | built (indices: tracking only; funds outside the US: experimental estimates) |
 | Asset Research | `/app/assets/:symbol` | built |
 | Market Surveillance | `/app/surveillance/:symbol?` | built |
 | Predictive Research | `/app/predictions/:symbol?` | built |

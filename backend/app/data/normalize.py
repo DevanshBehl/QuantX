@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pandas as pd
 
 from app.core.exceptions import ProviderError
-from app.data.types import OHLCV_COLUMNS
+from app.data.types import OHLCV_COLUMNS, PRICE_COLUMNS, AssetInfo
+
+# Yahoo quotes some markets in a hundredth of the currency
+_MINOR_UNITS = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
 
 _ALIASES = {
     "date": "date",
@@ -48,3 +53,13 @@ def to_canonical(raw: pd.DataFrame) -> pd.DataFrame:
         out[col] = pd.to_numeric(df[col], errors="coerce").astype("float64")
     out = out.dropna(subset=["date"])
     return out.sort_values("date", kind="stable").reset_index(drop=True)
+
+
+def to_major_unit(bars: pd.DataFrame, info: AssetInfo) -> tuple[pd.DataFrame, AssetInfo]:
+    """Prices in pence (GBp) and similar units → pounds, so that amounts of money are right."""
+    major = _MINOR_UNITS.get(info.currency or "")
+    if major is None:
+        return bars, info
+    out = bars.copy()
+    out[list(PRICE_COLUMNS)] = out[list(PRICE_COLUMNS)] / 100
+    return out, replace(info, currency=major)

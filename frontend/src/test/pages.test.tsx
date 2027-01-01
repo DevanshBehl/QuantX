@@ -34,7 +34,7 @@ const ALERT = {
   limitations: 'not proof', episode: { start: '2021-01-19', end: '2021-02-10', days: 16 },
 }
 const DETECTOR = { layer_weights: { statistical: 0.35, rules: 0.35, isolation_forest: 0.3 }, category_cuts: [40, 65, 85] }
-const ASSETS = [{ symbol: 'SPY', name: 'S&P 500 ETF', asset_type: 'etf', bars: 3000, first_date: '2014-01-02', last_date: '2026-12-18' }]
+const ASSETS = [{ symbol: 'SPY', name: 'S&P 500 ETF', asset_type: 'etf', group: 'pool', currency: 'USD', bars: 3000, first_date: '2014-01-02', last_date: '2026-12-18' }]
 const EVALUATION = {
   version: 'logreg-test', model_type: 'logreg', calibration_method: 'sigmoid', classes: ['DOWN', 'SIDEWAYS', 'UP'], horizon: 5,
   is_reliable: false, trained_on: 'train+val', training_period: null,
@@ -118,6 +118,14 @@ describe('Asset Research', () => {
   })
 })
 
+const NIFTYBEES = { symbol: 'NIFTYBEES.NS', name: 'Nippon Nifty 50 BeES', asset_type: 'etf', group: 'global', currency: 'INR', bars: 4000, first_date: '2010-01-04', last_date: '2026-12-31' }
+const FUNDS = {
+  meta, missing: [], note: null,
+  model: { version: 'global_funds-test', horizon: 5, is_reliable: false, cv_skill: 0.0077, holdout_skill: -0.0047, holdout_ece: 0.086, holdout_start: '2022-02-17', holdout_end: '2022-06-23', holdout_rows: 604 },
+  funds: [{ symbol: 'NIFTYBEES.NS', name: 'Nippon Nifty 50 BeES', follows: 'Nifty 50', currency: 'INR', last_date: '2026-12-31', last_close: 290.5, change_1d: 0.01, change_1m: -0.02, change_1y: 0.1,
+    estimate: { as_of: '2026-12-24', probabilities: { up: 0.4, down: 0.3, sideways: 0.3 }, status: 'ABSTAIN', abstain_reasons: ['MODEL_UNRELIABLE'] } }],
+}
+
 describe('Market Indices', () => {
   const index = (symbol: string, name: string, change_1y: number | null) => ({
     symbol, name, exchange: null, currency: symbol === '^NSEI' ? 'INR' : 'USD', first_date: '2010-01-04', last_date: '2026-12-18', last_close: 24000,
@@ -125,12 +133,21 @@ describe('Market Indices', () => {
   })
   const routes = {
     '/indices': { meta, missing: ['^FTSE'], indices: [index('^NSEI', 'NIFTY 50', null), index('^GSPC', 'S&P 500', 0.1), index('^NDX', 'NASDAQ 100', 0.2)] },
+    '/funds': FUNDS,
     '/indices/compare': { meta, base_date: '2021-12-24', dates: ['2021-12-24', '2026-12-18'], series: { '^NSEI': [100, 150], '^GSPC': [100, 160], '^NDX': [100, null] } },
     '/indices/alerts': { meta, lookback_days: 365, alerts: [{ symbol: '^NSEI', name: 'NIFTY 50', date: '2024-06-04', level: 'EXTREME', kind: 'DAY_FALL', percentile: 1,
       change_1d: -0.059, change_5d: -0.044, range_pct: 0.08, z_ret: -12, z_ret5: -3, z_range: 6, vol_expansion: 1.9,
       episode: { start: '2024-06-03', end: '2024-06-05', days: 3 }, explanation: '-5.9% in one day.' }] },
     '/ohlcv': { meta, symbol: '^NSEI', bars: [] },
   }
+
+  it('shows fund estimates with the evidence against them', async () => {
+    renderAt('/app/indices', routes)
+    const table = await screen.findByRole('table', { name: 'Index funds outside the US' })
+    expect(within(table).getByRole('img', { name: /Probability up 40.0%/ })).toBeInTheDocument()
+    expect(within(table).getByText(/from 2026-12-24/)).toBeInTheDocument()
+    expect(screen.getByText('NOT RELIABLE').closest('p')).toHaveTextContent('0.8% lower in cross-validation and 0.5% higher on later data')
+  })
 
   it('lists the indices, sorts them and names the ones without data', async () => {
     renderAt('/app/indices', routes)
@@ -164,10 +181,11 @@ describe('Market Indices', () => {
     expect(urls.some((u) => u.includes('/indices/alerts?min_level=extreme&lookback_days=365'))).toBe(true)
   })
 
-  it('keeps indices out of the asset pickers', async () => {
-    renderAt('/app/scanner', { '/signals': SIGNALS, '/assets': [...ASSETS, { ...ASSETS[0], symbol: '^NSEI', asset_type: 'index' }] })
+  it('keeps indices and funds outside the US out of the asset pickers', async () => {
+    renderAt('/app/scanner', { '/signals': SIGNALS, '/assets': [...ASSETS, { ...ASSETS[0], symbol: '^NSEI', asset_type: 'index', group: 'index' }, NIFTYBEES] })
     expect(await screen.findByRole('option', { name: 'SPY' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: '^NSEI' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'NIFTYBEES.NS' })).not.toBeInTheDocument() // no main-model results
   })
 })
 
@@ -308,12 +326,26 @@ describe('Overview', () => {
 })
 
 const RISK = {
-  symbol: 'SPY', as_of: '2026-12-17', atr: 13.6, hv_20: 0.3, hv_60: 0.22, entry_ref: 719.14, stop_loss: 691.84, take_profit: 760.09,
+  symbol: 'SPY', currency: 'USD', as_of: '2026-12-17', atr: 13.6, hv_20: 0.3, hv_60: 0.22, entry_ref: 719.14, stop_loss: 691.84, take_profit: 760.09,
   risk_reward: 1.5, shares: 27, position_value: 19416.78, position_pct: 0.194, risk_amount: 737.07, max_drawdown_hist: -0.337,
   note: 'Stops can gap through.', meta,
 }
 
 describe('Risk & Exposure', () => {
+  it('shows amounts in the asset currency and refuses a mixed portfolio', async () => {
+    renderAt('/app/risk/NIFTYBEES.NS', { '/assets': [...ASSETS, NIFTYBEES], '/risk/NIFTYBEES.NS': { ...RISK, symbol: 'NIFTYBEES.NS', currency: 'INR' },
+      '/indicators': { meta, symbol: 'NIFTYBEES.NS', series: { date: [] } } })
+    expect(await screen.findByText('₹737')).toBeInTheDocument()
+    expect(screen.getByLabelText('Equity (INR)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add position' }))
+    fireEvent.change(screen.getByLabelText('Asset 1'), { target: { value: 'NIFTYBEES.NS' } })
+    expect(screen.getByLabelText('Account equity (INR)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add position' }))
+    fireEvent.change(screen.getByLabelText('Asset 2'), { target: { value: 'SPY' } })
+    expect(screen.getByText(/different currencies \(INR, USD\)/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Evaluate portfolio' })).toBeDisabled()
+  })
+
   it('recalculates sizing with the entered parameters', async () => {
     renderAt('/app/risk/SPY', { '/assets': ASSETS, '/risk/SPY': RISK, '/indicators': { meta, symbol: 'SPY', series: { date: ['2026-12-16', '2026-12-17'], hv_20: [0.29, 0.3], hv_60: [0.22, 0.22], atr_14: [13, 13.6], drawdown: [-0.08, -0.077] } } })
     expect(await screen.findByText('$737')).toBeInTheDocument()

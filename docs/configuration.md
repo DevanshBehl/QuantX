@@ -28,6 +28,12 @@ Market indices shown on the Market Indices page, as Yahoo symbols starting with 
 Nifty 50). They are for tracking only and are downloaded with `scripts/ingest.py --indices`. A
 `^` symbol in `universe`, or any other symbol here, is rejected at startup.
 
+### `funds`
+
+Index funds listed outside the US, each with the index it follows. They are downloaded with
+`scripts/ingest.py --funds` and have their own experimental model (decision D63). A fund may not also
+be in `universe`. After changing the list, run `ml/experiments/global_funds.py` again.
+
 ### `index_alerts`
 
 Unusual index moves ([detector.md](detector.md#unusual-moves-in-market-indices)). `lookback` (60) is

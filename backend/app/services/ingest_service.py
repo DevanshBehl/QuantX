@@ -11,15 +11,16 @@ Per symbol, the steps are:
 A provider failure for one symbol is recorded and the run continues; it never writes anything
 for that symbol. A database failure rolls back only that symbol's transaction.
 
-Market indices (^NSEI, …) are stored but never written to a snapshot: training reads the newest
-snapshot, so an index in it would end up in the modelling dataset.
+Market indices (^NSEI, …) and assets listed outside the US are stored but never written to the main
+snapshot: training reads the newest snapshot, so they would end up in the modelling dataset. A run
+given `funds` snapshots exactly those, in its own folder (`scripts/ingest.py --funds`).
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
@@ -29,8 +30,9 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import QuantXError
 from app.data.cleaning import CleanResult, clean_bars
+from app.data.normalize import to_major_unit
 from app.data.provider import MarketDataProvider, normalize_symbol
-from app.data.sessions import last_complete_session
+from app.data.sessions import is_global, last_complete_session
 from app.data.snapshot import write_snapshot
 from app.data.types import AssetInfo, CleaningStats
 from app.database.repositories import market
@@ -72,8 +74,10 @@ def ingest(
     snapshot_root: Path | None = None,
     now: datetime | None = None,
     on_progress: Callable[[int, int, str], None] | None = None,
+    funds: Iterable[str] = (),
 ) -> IngestResult:
     symbols = [normalize_symbol(s) for s in symbols]
+    funds = set(funds)
     result = IngestResult()
     fetched: dict[str, tuple[AssetInfo, CleanResult]] = {}
 
@@ -84,6 +88,9 @@ def ingest(
         try:
             raw = provider.fetch_ohlcv(symbol, start, end)
             info = provider.get_asset_info(symbol)
+            raw, info = to_major_unit(raw, info)
+            if symbol in funds:  # Yahoo calls many Indian ETFs equities
+                info = replace(info, asset_type="etf")
             cutoff = last_complete_session(info.asset_type, info.timezone, now)
             cleaned = clean_bars(raw, info.asset_type, max_gap_days, cutoff)
         except QuantXError as exc:
@@ -100,7 +107,11 @@ def ingest(
         return result
 
     # 3. Snapshot the cleaned data so later experiments can be reproduced exactly.
-    frozen = {s: v for s, v in fetched.items() if v[0].asset_type != "index"}
+    frozen = {
+        s: v
+        for s, v in fetched.items()
+        if (s in funds if funds else not is_global(v[0].timezone)) and v[0].asset_type != "index"
+    }
     if snapshot_root is not None and frozen:
         result.snapshot_dir, manifest = write_snapshot(
             snapshot_root,

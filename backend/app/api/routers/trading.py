@@ -21,7 +21,7 @@ from app.api.schemas.trading import (
     SignalsOut,
 )
 from app.core.config import AppConfig
-from app.core.exceptions import InsufficientData
+from app.core.exceptions import InsufficientData, InvalidParameter
 from app.data.provider import normalize_symbol
 from app.database.repositories.market import get_tradable_asset, load_bars
 from app.database.session import get_session
@@ -34,6 +34,7 @@ from app.risk.portfolio import Holding, overview
 from app.services import live_service
 
 router = APIRouter(tags=["trading"])
+HOME_CURRENCY = "USD"
 RISK_NOTE = (
     "A high predicted probability does not guarantee profit. Stops can gap through (fills at "
     "next open may be worse than the stop price)."
@@ -156,7 +157,7 @@ def get_risk(
     cfg: AppConfig = Depends(config),  # noqa: B008
 ) -> RiskOut:
     """Stop, target and position size for a long entry at the last close. Prices only; the
-    model's probabilities play no part."""
+    model's probabilities play no part. `equity` is in the asset's own currency."""
     asset = get_tradable_asset(session, normalize_symbol(symbol))
     bars = load_bars(session, asset.symbol)
     if len(bars) < 15:
@@ -173,6 +174,7 @@ def get_risk(
     hv20, hv60 = (historical_vol(bars["close"], n, asset.asset_type) for n in (20, 60))
     return RiskOut(
         symbol=asset.symbol,
+        currency=asset.currency or HOME_CURRENCY,
         as_of=bars["date"].iloc[-1].date(),
         atr=a,
         hv_20=hv20 if math.isfinite(hv20) else None,
@@ -200,12 +202,21 @@ def portfolio(
     """Exposure, cash, open risk to stops, volatility, drawdown and limit breaches for a set of
     positions valued at the latest closes. `equity` is the total account value."""
     holdings = []
+    currencies: dict[str, str] = {}
     for p in body.positions:
         held = get_tradable_asset(session, normalize_symbol(p.symbol))
+        currencies[held.symbol] = held.currency or HOME_CURRENCY
         bars = load_bars(session, held.symbol)
         if bars.empty:
             raise InsufficientData(f"No stored bars for {p.symbol}.")
         holdings.append(Holding(p.symbol, p.quantity, p.entry_price, bars))
+    if len(set(currencies.values())) > 1:
+        raise InvalidParameter(
+            "These positions are in different currencies. QUANTX stores no exchange rates, so a "
+            "portfolio must use one currency.",
+            {"currencies": currencies},
+        )
+    currency = next(iter(currencies.values()), HOME_CURRENCY)
     o = overview(body.equity, holdings, cfg.risk)
     as_of = max((h.bars["date"].iloc[-1].date() for h in holdings), default=None)
-    return PortfolioOut(**o.__dict__, meta=_meta(as_of, None, "historical"))
+    return PortfolioOut(**o.__dict__, currency=currency, meta=_meta(as_of, None, "historical"))

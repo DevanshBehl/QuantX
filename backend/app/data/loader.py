@@ -30,6 +30,10 @@ class SnapshotData:
     def asset_type(self, symbol: str) -> str:
         return str(self.assets.get(symbol, {}).get("asset_type", "equity"))
 
+    def timezone(self, symbol: str) -> str | None:
+        tz = self.assets.get(symbol, {}).get("timezone")
+        return str(tz) if tz else None
+
 
 def load_snapshot(
     folder: Path | str | None = None, symbols: Iterable[str] | None = None

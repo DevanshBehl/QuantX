@@ -11,6 +11,10 @@ export const num = (v: number | null | undefined, digits = 2) =>
 export const price = (v: number | null | undefined) =>
   ok(v) ? num(v, v >= 1000 ? 0 : v >= 1 ? 2 : 4) : DASH
 
+/** A whole amount of money in its own currency: $1,234 or ₹1,234. */
+export const money = (v: number | null | undefined, currency = 'USD') =>
+  ok(v) ? v.toLocaleString('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }) : DASH
+
 /** ISO date `years` before `from` (YYYY-MM-DD). */
 export function yearsBefore(from: string, years: number): string {
   const d = new Date(`${from}T00:00:00Z`)

@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import InsufficientData, InvalidDateRange
 from app.data.provider import normalize_symbol
 from app.database.models import Asset, OhlcvBar
-from app.database.repositories.market import INDEX_IDS, get_asset, load_bars
+from app.database.repositories.market import IN_POOL, OUTSIDE_IDS, get_asset, load_bars
 from app.features.market_features import segment_ids
 
 
@@ -30,12 +30,10 @@ def asset_bars(session: Session, symbol: str) -> tuple[Asset, pd.DataFrame]:
 
 def all_bars(session: Session) -> dict[str, pd.DataFrame]:
     """Every active asset's bars, keyed by symbol. Assets without bars are left out, and so are
-    indices: this is what the models and the detector are fitted on."""
+    indices and global listings: this is what the models and the detector are fitted on."""
     out = {}
     for symbol in session.scalars(
-        select(Asset.symbol)
-        .where(Asset.is_active.is_(True), Asset.asset_type != "index")
-        .order_by(Asset.symbol)
+        select(Asset.symbol).where(Asset.is_active.is_(True), IN_POOL).order_by(Asset.symbol)
     ):
         bars = load_bars(session, symbol)
         if len(bars):
@@ -44,11 +42,11 @@ def all_bars(session: Session) -> dict[str, pd.DataFrame]:
 
 
 def fingerprint(session: Session) -> tuple[int, date | None, object]:
-    """Changes whenever the universe's stored bars change (indices do not count): used to
-    invalidate cached computations."""
+    """Changes whenever the pool's stored bars change (indices and global listings do not
+    count): used to invalidate cached computations."""
     row = session.execute(
         select(func.count(), func.max(OhlcvBar.date), func.max(OhlcvBar.ingested_at)).where(
-            OhlcvBar.asset_id.not_in(INDEX_IDS)
+            OhlcvBar.asset_id.not_in(OUTSIDE_IDS)
         )
     ).one()
     return int(row[0]), row[1], row[2]

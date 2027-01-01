@@ -71,6 +71,10 @@ no bar (31% of crypto rows). These rows take the latest SPY values already known
 Friday's on a Saturday (an *as-of* join). This never uses the future: SPY's close is final at
 16:00 New York, before the crypto day ends at midnight UTC. See decision D15.
 
+**Markets that close before New York** (funds listed in India, Europe or Hong Kong). SPY's value of the
+same date is not known yet, so these rows take the last *earlier* SPY session, at most 7 days old. An
+asset's time zone decides which rule applies. The 26 main assets are unaffected. See decision D63.
+
 **Not included.** The optional `dow` (day-of-week) feature from the plan is left out (D18).
 
 ## Labels (plan §10.3)

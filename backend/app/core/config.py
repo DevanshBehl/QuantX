@@ -165,6 +165,7 @@ class AppConfig(_Section):
     universe: list[str] = Field(min_length=1)
     benchmark: str
     indices: list[str] = Field(default_factory=list)  # tracking only, never modelled
+    funds: dict[str, str] = Field(default_factory=dict)  # global fund → the index it follows
     index_alerts: IndexAlertsConfig = Field(default_factory=IndexAlertsConfig)
     data: DataConfig
     labels: LabelsConfig
@@ -189,6 +190,10 @@ class AppConfig(_Section):
             raise ValueError("indices must be index symbols, which start with ^ (e.g. ^NSEI)")
         if len(set(self.indices)) != len(self.indices):
             raise ValueError("indices contains duplicate symbols")
+        if set(self.funds) & set(self.universe):
+            raise ValueError("funds must not repeat symbols of the universe")
+        if any(s.startswith("^") for s in self.funds):
+            raise ValueError("funds must be tradable symbols, not indices (^ symbols)")
         return self
 
 

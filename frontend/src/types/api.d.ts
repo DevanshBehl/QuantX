@@ -183,6 +183,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/funds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Funds
+         * @description Price changes (own currency, dividends included) and the experimental model's probabilities
+         *     for the next five sessions. Separate from the main model; never a trading decision.
+         */
+        get: operations["list_funds_api_v1_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -445,7 +466,7 @@ export interface paths {
         /**
          * Get Risk
          * @description Stop, target and position size for a long entry at the last close. Prices only; the
-         *     model's probabilities play no part.
+         *     model's probabilities play no part. `equity` is in the asset's own currency.
          */
         get: operations["get_risk_api_v1_risk__symbol__get"];
         put?: never;
@@ -572,6 +593,11 @@ export interface components {
             exchange: string | null;
             /** First Date */
             first_date: string | null;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "pool" | "global" | "index";
             /** Last Date */
             last_date: string | null;
             /** Name */
@@ -906,6 +932,88 @@ export interface components {
             feature: string;
             /** Share */
             share: number;
+        };
+        /** FundEstimate */
+        FundEstimate: {
+            /** Abstain Reasons */
+            abstain_reasons: string[];
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            probabilities: components["schemas"]["Probabilities"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "OK" | "ABSTAIN";
+        };
+        /**
+         * FundModel
+         * @description The experimental model's own evidence. Skill is log loss saved against the base rates.
+         */
+        FundModel: {
+            /** Cv Skill */
+            cv_skill: number;
+            /** Holdout Ece */
+            holdout_ece: number;
+            /**
+             * Holdout End
+             * Format: date
+             */
+            holdout_end: string;
+            /** Holdout Rows */
+            holdout_rows: number;
+            /** Holdout Skill */
+            holdout_skill: number;
+            /**
+             * Holdout Start
+             * Format: date
+             */
+            holdout_start: string;
+            /** Horizon */
+            horizon: number;
+            /** Is Reliable */
+            is_reliable: boolean;
+            /** Version */
+            version: string;
+        };
+        /** FundOut */
+        FundOut: {
+            /** Change 1D */
+            change_1d: number | null;
+            /** Change 1M */
+            change_1m: number | null;
+            /** Change 1Y */
+            change_1y: number | null;
+            /** Currency */
+            currency: string | null;
+            estimate: components["schemas"]["FundEstimate"] | null;
+            /** Follows */
+            follows: string;
+            /** Last Close */
+            last_close: number;
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** Name */
+            name: string | null;
+            /** Symbol */
+            symbol: string;
+        };
+        /** FundsOut */
+        FundsOut: {
+            /** Funds */
+            funds: components["schemas"]["FundOut"][];
+            meta: components["schemas"]["Meta"];
+            /** Missing */
+            missing: string[];
+            model: components["schemas"]["FundModel"] | null;
+            /** Note */
+            note: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1463,6 +1571,8 @@ export interface components {
             cash: number;
             /** Cash Pct */
             cash_pct: number;
+            /** Currency */
+            currency: string;
             /** Current Drawdown */
             current_drawdown: number | null;
             /** Exposure By Asset */
@@ -1586,6 +1696,8 @@ export interface components {
             as_of: string;
             /** Atr */
             atr: number;
+            /** Currency */
+            currency: string;
             /** Entry Ref */
             entry_ref: number;
             /** Hv 20 */
@@ -2158,6 +2270,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_funds_api_v1_funds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundsOut"];
                 };
             };
         };

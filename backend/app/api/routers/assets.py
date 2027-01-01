@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.schemas.catalog import AssetOut
 from app.database.models import Asset, OhlcvBar
+from app.database.repositories.market import asset_group
 from app.database.session import get_session
 
 router = APIRouter(tags=["assets"])
@@ -47,6 +48,7 @@ def list_assets(
             asset_type=a.asset_type,
             exchange=a.exchange,
             currency=a.currency,
+            group=asset_group(a),
             first_date=first,
             last_date=last,
             bars=bars or 0,
@@ -68,6 +70,7 @@ def asset_out(session: Session, asset: Asset) -> AssetOut:
         asset_type=asset.asset_type,
         exchange=asset.exchange,
         currency=asset.currency,
+        group=asset_group(asset),
         first_date=first,
         last_date=last,
         bars=n or 0,

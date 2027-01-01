@@ -224,6 +224,15 @@
             ],
             "title": "First Date"
           },
+          "group": {
+            "enum": [
+              "pool",
+              "global",
+              "index"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
           "last_date": {
             "anyOf": [
               {
@@ -258,6 +267,7 @@
           "asset_type",
           "exchange",
           "currency",
+          "group",
           "first_date",
           "last_date",
           "bars"
@@ -1090,6 +1100,248 @@
           "share"
         ],
         "title": "FeatureShare",
+        "type": "object"
+      },
+      "FundEstimate": {
+        "properties": {
+          "abstain_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Abstain Reasons",
+            "type": "array"
+          },
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "probabilities": {
+            "$ref": "#/components/schemas/Probabilities"
+          },
+          "status": {
+            "enum": [
+              "OK",
+              "ABSTAIN"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "probabilities",
+          "status",
+          "abstain_reasons"
+        ],
+        "title": "FundEstimate",
+        "type": "object"
+      },
+      "FundModel": {
+        "description": "The experimental model's own evidence. Skill is log loss saved against the base rates.",
+        "properties": {
+          "cv_skill": {
+            "title": "Cv Skill",
+            "type": "number"
+          },
+          "holdout_ece": {
+            "title": "Holdout Ece",
+            "type": "number"
+          },
+          "holdout_end": {
+            "format": "date",
+            "title": "Holdout End",
+            "type": "string"
+          },
+          "holdout_rows": {
+            "title": "Holdout Rows",
+            "type": "integer"
+          },
+          "holdout_skill": {
+            "title": "Holdout Skill",
+            "type": "number"
+          },
+          "holdout_start": {
+            "format": "date",
+            "title": "Holdout Start",
+            "type": "string"
+          },
+          "horizon": {
+            "title": "Horizon",
+            "type": "integer"
+          },
+          "is_reliable": {
+            "title": "Is Reliable",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "horizon",
+          "is_reliable",
+          "cv_skill",
+          "holdout_skill",
+          "holdout_ece",
+          "holdout_start",
+          "holdout_end",
+          "holdout_rows"
+        ],
+        "title": "FundModel",
+        "type": "object"
+      },
+      "FundOut": {
+        "properties": {
+          "change_1d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1D"
+          },
+          "change_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1M"
+          },
+          "change_1y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1Y"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FundEstimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "follows": {
+            "title": "Follows",
+            "type": "string"
+          },
+          "last_close": {
+            "title": "Last Close",
+            "type": "number"
+          },
+          "last_date": {
+            "format": "date",
+            "title": "Last Date",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "follows",
+          "currency",
+          "last_date",
+          "last_close",
+          "change_1d",
+          "change_1m",
+          "change_1y",
+          "estimate"
+        ],
+        "title": "FundOut",
+        "type": "object"
+      },
+      "FundsOut": {
+        "properties": {
+          "funds": {
+            "items": {
+              "$ref": "#/components/schemas/FundOut"
+            },
+            "title": "Funds",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FundModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "meta",
+          "funds",
+          "missing",
+          "model",
+          "note"
+        ],
+        "title": "FundsOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2962,6 +3214,10 @@
             "title": "Cash Pct",
             "type": "number"
           },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "current_drawdown": {
             "anyOf": [
               {
@@ -3028,6 +3284,7 @@
           }
         },
         "required": [
+          "currency",
           "exposure_by_asset",
           "gross_exposure",
           "market_value",
@@ -3336,6 +3593,10 @@
             "title": "Atr",
             "type": "number"
           },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
           "entry_ref": {
             "title": "Entry Ref",
             "type": "number"
@@ -3408,6 +3669,7 @@
         },
         "required": [
           "symbol",
+          "currency",
           "as_of",
           "atr",
           "hv_20",
@@ -4650,6 +4912,28 @@
         ]
       }
     },
+    "/api/v1/funds": {
+      "get": {
+        "description": "Price changes (own currency, dividends included) and the experimental model's probabilities\nfor the next five sessions. Separate from the main model; never a trading decision.",
+        "operationId": "list_funds_api_v1_funds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Funds",
+        "tags": [
+          "funds"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -5332,7 +5616,7 @@
     },
     "/api/v1/risk/{symbol}": {
       "get": {
-        "description": "Stop, target and position size for a long entry at the last close. Prices only; the\nmodel's probabilities play no part.",
+        "description": "Stop, target and position size for a long entry at the last close. Prices only; the\nmodel's probabilities play no part. `equity` is in the asset's own currency.",
         "operationId": "get_risk_api_v1_risk__symbol__get",
         "parameters": [
           {

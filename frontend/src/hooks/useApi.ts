@@ -5,11 +5,18 @@ import { api, type Asset, type BacktestRequest, type Decision, type PortfolioIn 
 
 const MINUTE = 60_000
 
-const withoutIndices = (assets: Asset[]) => assets.filter((a) => a.asset_type !== 'index')
+const inPool = (assets: Asset[]) => assets.filter((a) => a.group === 'pool')
+const tradable = (assets: Asset[]) => assets.filter((a) => a.group !== 'index')
 
-/** The asset universe. Indices are tracked on their own page and cannot be analysed or traded. */
+/** The assets the main models cover: no indices, and no funds listed outside the US. */
 export const useAssets = () =>
-  useQuery({ queryKey: ['assets'], queryFn: () => api.assets(), staleTime: 5 * MINUTE, select: withoutIndices })
+  useQuery({ queryKey: ['assets'], queryFn: () => api.assets(), staleTime: 5 * MINUTE, select: inPool })
+
+/** Everything that can be bought, including funds listed outside the US (risk needs no model). */
+export const useTradableAssets = () =>
+  useQuery({ queryKey: ['assets'], queryFn: () => api.assets(), staleTime: 5 * MINUTE, select: tradable })
+
+export const useFunds = () => useQuery({ queryKey: ['funds'], queryFn: () => api.funds(), staleTime: 5 * MINUTE })
 
 export const useIndices = () => useQuery({ queryKey: ['indices'], queryFn: () => api.indices(), staleTime: 5 * MINUTE })
 

@@ -14,6 +14,8 @@ class AssetOut(BaseModel):
     asset_type: Literal["equity", "etf", "crypto", "index"]
     exchange: str | None
     currency: str | None
+    # pool: the main models' universe; global: listed outside the US; index: tracking only
+    group: Literal["pool", "global", "index"]
     first_date: date | None
     last_date: date | None
     bars: int

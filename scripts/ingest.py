@@ -4,6 +4,7 @@ Examples (run from the repository root):
 
     backend/.venv/bin/python scripts/ingest.py      # whole universe, dates from config
     backend/.venv/bin/python scripts/ingest.py --indices   # market indices (tracking only)
+    backend/.venv/bin/python scripts/ingest.py --funds     # global index funds (experimental model)
     backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
     backend/.venv/bin/python scripts/ingest.py --provider csv \
         --csv-dir ml/datasets/snapshots/2026-12-18
@@ -37,6 +38,9 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument(
         "--indices", action="store_true", help="the config's market indices instead (no snapshot)"
     )
+    what.add_argument(
+        "--funds", action="store_true", help="the config's global index funds (own snapshot folder)"
+    )
     p.add_argument("--start", type=date.fromisoformat, default=cfg.data.start)
     p.add_argument("--end", type=date.fromisoformat, default=cfg.data.end, help="inclusive")
     p.add_argument("--provider", choices=["yfinance", "csv"], default=cfg.data.provider)
@@ -50,6 +54,7 @@ def main(argv: list[str] | None = None) -> int:
     # Snapshot by default only for network sources; CSV data is already on disk.
     take_snapshot = args.snapshot if args.snapshot is not None else args.provider != "csv"
     settings = get_settings()
+    root = settings.quantx_snapshot_dir / ("funds" if args.funds else "")
 
     try:
         provider = get_provider(args.provider, args.csv_dir)
@@ -57,11 +62,13 @@ def main(argv: list[str] | None = None) -> int:
         result = ingest(
             get_sessionmaker(),
             provider,
-            args.symbols or (cfg.indices if args.indices else cfg.universe),
+            args.symbols
+            or (cfg.indices if args.indices else list(cfg.funds) if args.funds else cfg.universe),
             args.start,
             args.end,
             max_gap_days=cfg.data.max_gap_days,
-            snapshot_root=settings.quantx_snapshot_dir if take_snapshot else None,
+            snapshot_root=root if take_snapshot else None,
+            funds=cfg.funds if args.funds else (),
             on_progress=lambda i, n, s: print(f"[{i:>2}/{n}] {s:<10}", end="\r", flush=True),
         )
     except QuantXError as exc:

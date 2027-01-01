@@ -23,7 +23,7 @@ from app.api.schemas.overview import DataQualitySummary, LatestBacktest, ModelSu
 from app.core.config import AppConfig
 from app.core.exceptions import InsufficientData, ModelUnavailable
 from app.database.models import Asset, BacktestRun, DataQualityReport, OhlcvBar
-from app.database.repositories.market import INDEX_IDS
+from app.database.repositories.market import IN_POOL, OUTSIDE_IDS
 from app.database.session import get_session
 from app.decision.engine import decision_counts
 from app.manipulation.scoring import DETECTOR_VERSION
@@ -39,7 +39,7 @@ STALE_DAYS = 5  # a long weekend plus a holiday; crypto trades every day
 def _quality(session: Session, as_of: date | None) -> DataQualitySummary | None:
     latest = (
         select(func.max(DataQualityReport.id))
-        .where(DataQualityReport.asset_id.not_in(INDEX_IDS))
+        .where(DataQualityReport.asset_id.not_in(OUTSIDE_IDS))
         .group_by(DataQualityReport.asset_id)
         .scalar_subquery()
     )
@@ -51,7 +51,7 @@ def _quality(session: Session, as_of: date | None) -> DataQualitySummary | None:
     symbols = {a: sym for a, sym in session.execute(select(Asset.id, Asset.symbol))}
     newest = (
         select(OhlcvBar.asset_id, func.max(OhlcvBar.date))
-        .where(OhlcvBar.asset_id.not_in(INDEX_IDS))
+        .where(OhlcvBar.asset_id.not_in(OUTSIDE_IDS))
         .group_by(OhlcvBar.asset_id)
     )
     last_bar = {a: d for a, d in session.execute(newest)}
@@ -63,7 +63,7 @@ def _quality(session: Session, as_of: date | None) -> DataQualitySummary | None:
     flagged = session.scalar(
         select(func.count())
         .select_from(OhlcvBar)
-        .where(OhlcvBar.quality_flags != 0, OhlcvBar.asset_id.not_in(INDEX_IDS))
+        .where(OhlcvBar.quality_flags != 0, OhlcvBar.asset_id.not_in(OUTSIDE_IDS))
     )
     return DataQualitySummary(
         assets_reported=len(reports),
@@ -89,15 +89,10 @@ def get_overview(
     peaking in the last `alert_days` days), the active model and the latest finished backtest."""
     notes: list[str] = []
     universe = (
-        session.scalar(
-            select(func.count())
-            .select_from(Asset)
-            .where(Asset.is_active, Asset.asset_type != "index")
-        )
-        or 0
+        session.scalar(select(func.count()).select_from(Asset).where(Asset.is_active, IN_POOL)) or 0
     )
     as_of: date | None = session.scalar(
-        select(func.max(OhlcvBar.date)).where(OhlcvBar.asset_id.not_in(INDEX_IDS))
+        select(func.max(OhlcvBar.date)).where(OhlcvBar.asset_id.not_in(OUTSIDE_IDS))
     )
 
     counts: dict[str, int] | None = None

@@ -80,6 +80,7 @@ class SignalsOut(BaseModel):
 
 class RiskOut(BaseModel):
     symbol: str
+    currency: str  # of every price and amount, equity included
     as_of: date
     atr: float
     hv_20: float | None
@@ -121,6 +122,7 @@ class PortfolioIn(BaseModel):
 
 
 class PortfolioOut(BaseModel):
+    currency: str  # shared by every position and the equity
     exposure_by_asset: list[dict[str, Any]]
     gross_exposure: float
     market_value: float

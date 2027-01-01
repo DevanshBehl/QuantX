@@ -8,15 +8,16 @@ import { PageHeader } from '../components/layout/PageHeader'
 import { Badge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
 import { InlineField, Segmented, Toggle } from '../components/ui/Controls'
+import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
 import { SortTh, Table, Td, Th, THead, Tr } from '../components/ui/Table'
-import { useIndexAlerts, useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
+import { useFunds, useIndexAlerts, useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
 import { num, pct, price, signClass, yearsBefore } from '../lib/format'
 import { INDEX_MOVES, TERMS } from '../lib/glossary'
 import type { IndexSummary } from '../services/endpoints'
 import { indexPalette } from '../theme/tokens'
-import { indexPath } from './registry'
+import { APP, indexPath } from './registry'
 
 const RANGES = [
   { value: '1Y', label: '1 year', years: 1 },
@@ -66,7 +67,7 @@ export function Indices() {
   return (
     <Page>
       <PageHeader title="Market Indices" nature="historical"
-        subtitle="How the major markets are doing. Indices are tracked for information only: an index cannot be bought, so there are no predictions, decisions or backtests for them." />
+        subtitle="How the major markets are doing. Indices are tracked for information only: an index cannot be bought, so there are no predictions, decisions or backtests for them. Funds that follow an index are listed separately below." />
 
       {missing.length > 0 && !indices.isPending && (
         <p role="note" className="rounded-lg border border-border bg-surface px-4 py-3 text-[13px] text-text-muted">
@@ -117,9 +118,74 @@ export function Indices() {
 
       {all.length > 0 && <UnusualMoves />}
       {all.length > 0 && <Comparison all={all} />}
+      <GlobalFunds />
       {selected ? <Detail key={selected.symbol} index={selected} />
         : symbol && indices.data && <Card title={symbol.toUpperCase()}><Empty>This index is not stored. Pick one from the table.</Empty></Card>}
     </Page>
+  )
+}
+
+/** Funds listed outside the US that follow an index, with the experimental model's estimates. */
+function GlobalFunds() {
+  const funds = useFunds()
+  const d = funds.data
+  const m = d?.model
+  return (
+    <Card flush title="Index funds outside the US" nature="model_estimate"
+      description="Funds you can buy that follow an index, with an experimental estimate of the next 5 sessions. Prices are in each fund's own currency and include dividends.">
+      {funds.isError ? <div className="p-5"><ErrorState error={funds.error} /></div>
+        : !d ? <div className="p-5"><Skeleton className="h-48" /></div>
+        : d.funds.length === 0 ? <Empty>No fund data is stored yet. Run scripts/ingest.py --funds to download it.</Empty>
+        : (
+          <>
+            <p role="note" className="border-b border-border px-5 py-3 text-[13px] leading-relaxed text-text-muted">
+              {m ? (
+                <>
+                  <Badge tone={m.is_reliable ? 'info' : 'warning'} icon={m.is_reliable ? undefined : 'alert'}>{m.is_reliable ? 'EXPERIMENT' : 'NOT RELIABLE'}</Badge>{' '}
+                  {m.is_reliable ? 'This separate model passed the reliability rule. '
+                    : 'This separate model failed the reliability rule, so do not act on these estimates. '}
+                  Against always quoting the usual shares of up, sideways and down, its error was {pct(Math.abs(m.cv_skill), 1)} {m.cv_skill >= 0 ? 'lower' : 'higher'} in
+                  cross-validation and {pct(Math.abs(m.holdout_skill), 1)} {m.holdout_skill >= 0 ? 'lower' : 'higher'} on later data
+                  (<span className="num">{m.holdout_start}</span> to <span className="num">{m.holdout_end}</span>).
+                </>
+              ) : d.note}
+            </p>
+            <Table minWidth={900} label="Index funds outside the US">
+              <THead>
+                <Th first>Fund</Th>
+                <Th>Follows</Th>
+                <Th numeric>Last close</Th>
+                <Th numeric>1 day</Th>
+                <Th numeric>1 month</Th>
+                <Th numeric>1 year</Th>
+                <Th className="pr-5">Estimate, next 5 sessions</Th>
+              </THead>
+              <tbody>
+                {d.funds.map((f, n) => (
+                  <Tr key={f.symbol} index={n}>
+                    <Td first>
+                      <Link to={`${APP}/risk/${encodeURIComponent(f.symbol)}`} title="Risk and position sizing" className="font-medium hover:text-accent">{f.symbol}</Link>
+                      <span className="block max-w-56 truncate text-[11px] text-text-faint">{f.name}</span>
+                    </Td>
+                    <Td>{f.follows}</Td>
+                    <Td numeric>
+                      {price(f.last_close)} <span className="text-[11px] text-text-faint">{f.currency}</span>
+                      <span className="block text-[10.5px] text-text-faint">{f.last_date}</span>
+                    </Td>
+                    <Td numeric className={signClass(f.change_1d)}>{pct(f.change_1d, 2, true)}</Td>
+                    <Td numeric className={signClass(f.change_1m)}>{pct(f.change_1m, 1, true)}</Td>
+                    <Td numeric className={signClass(f.change_1y)}>{pct(f.change_1y, 1, true)}</Td>
+                    <Td className="pr-5">
+                      <ProbabilityBar p={f.estimate?.probabilities} compact />
+                      {f.estimate && f.estimate.as_of !== f.last_date && <span className="block text-[10.5px] text-text-faint">from {f.estimate.as_of}: US data is older than this fund's</span>}
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </>
+        )}
+    </Card>
   )
 }
 

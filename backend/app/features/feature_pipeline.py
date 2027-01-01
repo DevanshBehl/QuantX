@@ -27,6 +27,7 @@ import pandas as pd
 
 from app.core.config import AppConfig
 from app.data.loader import SnapshotData
+from app.data.sessions import is_global
 from app.features.labels import LABEL_COLUMNS, make_labels
 from app.features.market_features import (
     FEATURE_COLUMNS,
@@ -69,7 +70,8 @@ def build_dataset(data: SnapshotData, cfg: AppConfig) -> Dataset:
     frames = []
     for symbol, bars in data.bars.items():
         bars = bars.sort_values("date").reset_index(drop=True)
-        feats = asset_features(bars).join(attach_market_context(bars["date"], context))
+        lagged = is_global(data.timezone(symbol))
+        feats = asset_features(bars).join(attach_market_context(bars["date"], context, lagged))
         labels = make_labels(bars, lab.horizon, lab.threshold_mode, lab.k, lab.fixed_threshold)
         part = pd.concat(
             [
