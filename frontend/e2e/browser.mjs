@@ -140,6 +140,26 @@ await check('indices: funds outside the US show estimates and open in their own 
   await waitFor(`${text('Equity (INR)')} && ${text('₹')}`, 'rupee amounts')
 })
 
+await check('indices: the growth comparison can use one currency', async () => {
+  await go('/app/indices')
+  await waitFor(`document.querySelectorAll('select[aria-label="Comparison currency"] option').length > 2`, 'currencies')
+  await setValue('select[aria-label="Comparison currency"]', 'USD')
+  await waitFor(text(', in USD. Now:'), 'converted comparison')
+})
+
+await check('risk: a portfolio in rupees and dollars is converted', async () => {
+  await go('/app/risk/SPY')
+  await waitFor(text('Add position'), 'portfolio form')
+  for (const [i, s] of ['SPY', 'NIFTYBEES.NS'].entries()) {
+    await click('button', 'Add position')
+    await setValue(`select[aria-label="Asset ${i + 1}"]`, s)
+    await setValue(`input[aria-label="Quantity ${i + 1}"]`, '10')
+    await setValue(`input[aria-label="Entry price ${i + 1}"]`, '250')
+  }
+  await click('button', 'Evaluate portfolio')
+  await waitFor(text('Converted at the exchange rates of'), 'converted portfolio')
+})
+
 await check('scanner: sorting by a column reorders rows', async () => {
   await go('/app/scanner')
   await waitFor(`document.querySelectorAll('tbody tr').length > 1`, 'scanner rows')

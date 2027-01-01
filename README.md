@@ -95,6 +95,7 @@ docker compose --profile setup run --rm setup --offline   # retrain from the new
 docker compose run --rm backend python ../scripts/ingest.py   # refresh market data
 docker compose run --rm backend python ../scripts/ingest.py --indices   # refresh market indices
 docker compose run --rm backend python ../scripts/ingest.py --funds   # refresh index funds outside the US
+docker compose run --rm backend python ../scripts/ingest.py --currencies   # refresh exchange rates
 docker compose run --rm backend python ../ml/training/tune_models.py --trials 5   # any single training step
 QUANTX_API_PORT=8001 QUANTX_WEB_PORT=8081 docker compose up -d   # other host ports
 ```

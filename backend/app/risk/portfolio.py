@@ -8,6 +8,10 @@ Portfolio volatility uses the trailing 60 daily returns of the holdings, on the 
 them traded, with weights = current value / equity: σ_p = √(wᵀ Σ w) · √252. The drawdown is
 that of today's holdings replayed over the last year (hypothetical: positions held unchanged,
 cash flat), because the account's own history is not known to the API.
+
+Holdings in another currency: prices, the ATR and the stop stay in the asset's own currency; values,
+profit and risk are converted at the latest rate. Volatility and drawdown use each day's rate, so
+they include exchange-rate moves. The profit does not: the rate on the purchase day is not known.
 """
 
 from __future__ import annotations
@@ -32,7 +36,10 @@ class Holding:
     symbol: str
     quantity: float
     entry_price: float
-    bars: pd.DataFrame  # date, high, low, close, sorted
+    bars: pd.DataFrame  # date, high, low, close, sorted, in the asset's own currency
+    currency: str | None = None
+    rate: float = 1.0  # one unit of that currency in the portfolio's, at the latest stored rate
+    fx: pd.Series | None = None  # the same on each bar's date
 
 
 @dataclass
@@ -53,19 +60,21 @@ def overview(equity: float, holdings: list[Holding], risk: RiskConfig) -> Overvi
     rows, values, risks = [], [], []
     for h in holdings:
         last = float(h.bars["close"].iloc[-1])
-        value = h.quantity * last
+        value = h.quantity * last * h.rate
         a = atr(h.bars["high"], h.bars["low"], h.bars["close"], 14).iloc[-1]
         stop = h.entry_price - risk.k_sl * float(a) if math.isfinite(a) else None
-        dist = max(last - stop, 0.0) * h.quantity if stop is not None else 0.0
+        dist = max(last - stop, 0.0) * h.quantity * h.rate if stop is not None else 0.0
         rows.append(
             {
                 "symbol": h.symbol,
+                "currency": h.currency,
+                "fx_rate": h.rate,
                 "quantity": h.quantity,
                 "last_price": last,
                 "value": value,
                 "weight": value / equity,
                 "entry_price": h.entry_price,
-                "unrealized_pnl": (last - h.entry_price) * h.quantity,
+                "unrealized_pnl": (last - h.entry_price) * h.quantity * h.rate,
                 "stop_loss": stop,
                 "risk_to_stop": dist,
             }
@@ -87,10 +96,11 @@ def overview(equity: float, holdings: list[Holding], risk: RiskConfig) -> Overvi
     )
     if holdings:
         closes = pd.concat(
-            [h.bars.set_index("date")["close"].rename(h.symbol) for h in holdings],
+            [_converted(h) for h in holdings],
             axis=1,
             join="inner",
         ).sort_index()
+        closes = closes.dropna()  # days before the first stored rate
         qty = np.array([h.quantity for h in holdings])
         rets = np.log(closes).diff().dropna().tail(VOL_WINDOW)
         if len(rets) >= 20:
@@ -104,6 +114,12 @@ def overview(equity: float, holdings: list[Holding], risk: RiskConfig) -> Overvi
             out.current_drawdown, out.max_drawdown_1y = float(dd[-1]), float(dd.min())
     out.limit_breaches = breaches(out, risk)
     return out
+
+
+def _converted(h: Holding) -> pd.Series:
+    """Daily closes in the portfolio's currency."""
+    close = h.bars.set_index("date")["close"].rename(h.symbol)
+    return close if h.fx is None else close * h.fx.to_numpy()
 
 
 def breaches(o: Overview, risk: RiskConfig) -> list[dict[str, Any]]:

@@ -143,6 +143,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/currencies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Currencies */
+        get: operations["list_currencies_api_v1_currencies_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/data/ingest": {
         parameters: {
             query?: never;
@@ -291,7 +308,8 @@ export interface paths {
         };
         /**
          * Compare Indices
-         * @description Weekly closes, each index rebased to 100 in the first week they all have data.
+         * @description Weekly closes, each index rebased to 100 in the first week they all have data. With
+         *     `currency`, every close is first converted at that day's exchange rate.
          */
         get: operations["compare_indices_api_v1_indices_compare_get"];
         put?: never;
@@ -467,7 +485,8 @@ export interface paths {
         /**
          * Portfolio
          * @description Exposure, cash, open risk to stops, volatility, drawdown and limit breaches for a set of
-         *     positions valued at the latest closes. `equity` is the total account value.
+         *     positions valued at the latest closes. `equity` is the total account value. Positions in other
+         *     currencies are converted at stored exchange rates.
          */
         post: operations["portfolio_api_v1_risk_portfolio_post"];
         delete?: never;
@@ -826,6 +845,22 @@ export interface components {
             rows: number;
             /** Threshold */
             threshold: number;
+        };
+        /** CurrenciesOut */
+        CurrenciesOut: {
+            /** Currencies */
+            currencies: components["schemas"]["CurrencyOut"][];
+            /** Missing */
+            missing: string[];
+        };
+        /** CurrencyOut */
+        CurrencyOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Code */
+            code: string;
+            /** Per Usd */
+            per_usd: number;
         };
         /** Curve */
         Curve: {
@@ -1246,6 +1281,8 @@ export interface components {
              * Format: date
              */
             base_date: string;
+            /** Currency */
+            currency: string | null;
             /** Dates */
             dates: string[];
             meta: components["schemas"]["Meta"];
@@ -1653,6 +1690,8 @@ export interface components {
         };
         /** PortfolioIn */
         PortfolioIn: {
+            /** Currency */
+            currency?: string | null;
             /** Equity */
             equity: number;
             /** Positions */
@@ -1672,6 +1711,8 @@ export interface components {
             exposure_by_asset: {
                 [key: string]: unknown;
             }[];
+            /** Fx As Of */
+            fx_as_of: string | null;
             /** Gross Exposure */
             gross_exposure: number;
             /** Limit Breaches */
@@ -2303,6 +2344,26 @@ export interface operations {
             };
         };
     };
+    list_currencies_api_v1_currencies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrenciesOut"];
+                };
+            };
+        };
+    };
     start_ingest_api_v1_data_ingest_post: {
         parameters: {
             query?: never;
@@ -2501,6 +2562,8 @@ export interface operations {
                 symbols: string;
                 /** @description default: all history */
                 years?: number | null;
+                /** @description default: each index's own */
+                currency?: string | null;
             };
             header?: never;
             path?: never;

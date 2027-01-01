@@ -571,6 +571,8 @@ bars are a −90% and a +897% day. The rule changes none of the 26 main assets' 
 
 ### D65. No exchange rates: one currency per portfolio
 
+*The refusal was replaced by conversion in D67. The rest still applies.*
+
 **Choice:** risk amounts are shown in the asset's own currency, prices in pence are stored in pounds, and
 a simulated portfolio that mixes currencies is refused.
 **Why:** adding rupees to dollars gives a wrong total, and QUANTX stores no exchange rates.
@@ -588,3 +590,19 @@ is unreliable. The rules were fixed before any result was seen.
 **Result:** no rule beat buy and hold on any fund ([report](../ml/evaluation/fund_backtests.md)).
 **Known data error:** Yahoo's adjusted prices for ISF.L leave out nearly all its dividends. The fund is
 labelled rather than corrected, so the data behind the fund experiment (D63) stays as it was.
+
+### D67. Exchange rates are stored separately, with their dates corrected
+
+**Choice:** daily rates for the config's `currencies` are stored in their own table (`fx_rates`), as units per
+US dollar. Mixed portfolios and the index comparison convert with the latest rate known on each day,
+at most 7 days old. Without a rate the request is refused.
+**Date fix:** Yahoo dates its rates one day late, so each is stored under the previous bar's date. For
+2015 onwards, daily changes then agree with US-listed currency funds on the same date (correlation 0.94
+for the euro, 0.94 for the pound, 0.92 for the yen). Without the fix it is about 0.1, and every conversion
+would be a day off.
+**Wrong rates:** a rate more than 4% away from the median of the five days around it is dropped. Two are:
+USD/INR on two days in January 2012.
+**Limits:** profit and loss on a holding covers the price change only, because the purchase day and its
+rate are not known. Asian and European markets close before the end-of-day rate is set, so a single
+day's converted move can be slightly off; over weeks it evens out.
+**Unchanged:** models, detector, signals and backtests do not use exchange rates.

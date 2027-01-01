@@ -12,7 +12,7 @@ import { ProbabilityBar } from '../components/ui/ProbabilityBar'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
 import { SortTh, Table, Td, Th, THead, Tr } from '../components/ui/Table'
-import { useFunds, useIndexAlerts, useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
+import { useCurrencies, useFunds, useIndexAlerts, useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
 import { num, pct, price, signClass, yearsBefore } from '../lib/format'
 import { INDEX_MOVES, TERMS } from '../lib/glossary'
 import type { IndexSummary } from '../services/endpoints'
@@ -265,7 +265,9 @@ function Comparison({ all }: { all: IndexSummary[] }) {
     return (some.length ? some : all.slice(0, 3)).map((i) => i.symbol)
   })
   const shown = all.filter((i) => picked.includes(i.symbol))
-  const cmp = useIndexComparison(shown.map((i) => i.symbol), yearsOf(range) || undefined)
+  const [currency, setCurrency] = useState('') // empty: each index in its own
+  const currencies = useCurrencies()
+  const cmp = useIndexComparison(shown.map((i) => i.symbol), yearsOf(range) || undefined, currency || undefined)
   const color = (s: string) => indexPalette[all.findIndex((i) => i.symbol === s) % indexPalette.length]!
   const data = useMemo<Row[]>(
     () => (cmp.data?.dates ?? []).map((date, n) => ({ date, ...Object.fromEntries(Object.entries(cmp.data!.series).map(([s, v]) => [s, v[n] ?? null])) })),
@@ -276,8 +278,18 @@ function Comparison({ all }: { all: IndexSummary[] }) {
 
   return (
     <Card title="Growth compared" nature="historical"
-      description="Weekly closes, every index set to 100 on the same starting week. Local currencies, so exchange-rate moves are not included."
-      actions={<Segmented label="Comparison range" options={RANGES} value={range} onChange={setRange} />}>
+      description={`Weekly closes, every index set to 100 on the same starting week. ${currency ? `Converted to ${currency} at each day's rate, so exchange-rate moves are included.` : 'Local currencies, so exchange-rate moves are not included.'}`}
+      actions={
+        <>
+          <InlineField label="Currency">
+            <select aria-label="Comparison currency" value={currency} onChange={(e) => setCurrency(e.target.value)} className="h-8">
+              <option value="">Each index's own</option>
+              {(currencies.data?.currencies ?? []).map((c) => <option key={c.code} value={c.code}>{c.code}</option>)}
+            </select>
+          </InlineField>
+          <Segmented label="Comparison range" options={RANGES} value={range} onChange={setRange} />
+        </>
+      }>
       <div role="group" aria-label="Indices to compare" className="mb-4 flex flex-wrap gap-1.5">
         {all.map((i) => <Toggle key={i.symbol} on={picked.includes(i.symbol)} onClick={() => flip(i.symbol)} swatch={color(i.symbol)}>{label(i)}</Toggle>)}
       </div>
@@ -287,7 +299,7 @@ function Comparison({ all }: { all: IndexSummary[] }) {
         : (
           <SeriesChart data={data} height={300} format={(v) => num(v, 0)} yLabel="Start = 100"
             series={shown.map((i) => ({ key: i.symbol, label: label(i), color: color(i.symbol) }))}
-            summary={`100 on ${cmp.data.base_date}. Now: ${shown.map((i) => `${label(i)} ${num(last(i.symbol), 0)}`).join(', ')}.`} />
+            summary={`100 on ${cmp.data.base_date}${cmp.data.currency ? `, in ${cmp.data.currency}` : ''}. Now: ${shown.map((i) => `${label(i)} ${num(last(i.symbol), 0)}`).join(', ')}.`} />
         )}
     </Card>
   )

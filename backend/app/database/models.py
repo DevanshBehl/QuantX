@@ -91,6 +91,18 @@ class OhlcvBar(Base):
     asset: Mapped[Asset] = relationship(back_populates="bars")
 
 
+class FxRate(Base):
+    """Units of a currency per US dollar at the end of a day. Separate from assets, so that exchange
+    rates can never enter a model, the detector or a backtest."""
+
+    __tablename__ = "fx_rates"
+    __table_args__ = (CheckConstraint("per_usd > 0", name="ck_fx_positive"),)
+
+    currency: Mapped[str] = mapped_column(String(3), primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
+    per_usd: Mapped[float] = mapped_column(Float)
+
+
 class DataQualityReport(Base):
     __tablename__ = "data_quality_reports"
 

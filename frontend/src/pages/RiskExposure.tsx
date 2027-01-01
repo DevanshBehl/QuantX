@@ -11,7 +11,7 @@ import { Icon } from '../components/ui/Icon'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { PriceLadder } from '../components/ui/PriceLadder'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { type RiskParams, useIndicators, usePortfolio, useRisk, useTradableAssets } from '../hooks/useApi'
+import { type RiskParams, useCurrencies, useIndicators, usePortfolio, useRisk, useTradableAssets } from '../hooks/useApi'
 import { money, num, pct, price, signClass, yearsBefore } from '../lib/format'
 import type { Asset, Portfolio } from '../services/endpoints'
 import { TERMS } from '../lib/glossary'
@@ -88,18 +88,28 @@ function PortfolioPanel({ assets }: { assets: Asset[] }) {
   const duplicate = new Set(filled.map((r) => r.symbol)).size !== filled.length
   const currencyOf = (s: string) => assets.find((a) => a.symbol === s)?.currency ?? 'USD'
   const currencies = [...new Set(rows.filter((r) => r.symbol).map((r) => currencyOf(r.symbol)))]
-  const mixed = currencies.length > 1
+  const rates = useCurrencies()
+  const offered = (rates.data?.currencies ?? []).map((c) => c.code)
+  const [picked, setPicked] = useState('') // empty: follow the positions
+  const currency = picked || (currencies.length === 1 ? currencies[0]! : 'USD')
+  const unknown = currencies.filter((c) => c !== currency && !offered.includes(c))
+  const converted = currencies.some((c) => c !== currency)
   const update = (i: number, patch: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)))
   const evaluate = (e: FormEvent) => {
     e.preventDefault()
-    mutation.mutate({ equity: Number(equity), positions: filled.map((r) => ({ symbol: r.symbol, quantity: Number(r.quantity), entry_price: Number(r.entry) })) })
+    mutation.mutate({ equity: Number(equity), currency, positions: filled.map((r) => ({ symbol: r.symbol, quantity: Number(r.quantity), entry_price: Number(r.entry) })) })
   }
   return (
     <Card title="Simulated portfolio" nature="simulated"
       description="Enter hypothetical holdings to see exposure, open risk and limit checks. This is not a brokerage account and nothing is stored.">
       <form onSubmit={evaluate} aria-label="Simulated positions">
         <div className="flex flex-wrap items-end gap-3">
-          <Field label={`Account equity (${mixed ? 'one currency only' : currencies[0] ?? 'USD'})`}><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num h-8 w-36" /></Field>
+          <Field label={`Account equity (${currency})`}><input type="number" min={1} value={equity} onChange={(e) => setEquity(e.target.value)} className="num h-8 w-36" /></Field>
+          <Field label="Portfolio currency">
+            <select value={currency} onChange={(e) => setPicked(e.target.value)} className="h-8">
+              {[...new Set([currency, 'USD', ...offered])].map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </Field>
           <Button onClick={() => setRows([...rows, { symbol: '', quantity: '', entry: '' }])} disabled={rows.length >= 50}>Add position</Button>
         </div>
         {rows.length === 0 ? <p className="mt-3 text-xs text-text-faint">No positions yet. Add one to start; an empty portfolio is all cash.</p> : (
@@ -127,8 +137,9 @@ function PortfolioPanel({ assets }: { assets: Asset[] }) {
           </table>
         )}
         {duplicate && <p className="mt-2 text-xs text-negative">Each asset may appear only once.</p>}
-        {mixed && <p className="mt-2 text-xs text-negative">These assets are in different currencies ({currencies.join(', ')}). QUANTX stores no exchange rates, so use one currency per portfolio.</p>}
-        <Button type="submit" variant="primary" className="mt-4" disabled={duplicate || mixed || !(Number(equity) > 0) || mutation.isPending}>
+        {unknown.length > 0 ? <p className="mt-2 text-xs text-negative">No exchange rate is stored for {unknown.join(', ')}. Run scripts/ingest.py --currencies to download it.</p>
+          : converted && <p className="mt-2 text-xs text-text-faint">Enter each entry price in the asset's own currency. Values are converted to {currency}.</p>}
+        <Button type="submit" variant="primary" className="mt-4" disabled={duplicate || unknown.length > 0 || !(Number(equity) > 0) || mutation.isPending}>
           {mutation.isPending ? 'Evaluating…' : 'Evaluate portfolio'}
         </Button>
       </form>
@@ -145,12 +156,18 @@ function PortfolioPanel({ assets }: { assets: Asset[] }) {
             <MetricValue label="Volatility (60d, ann.)" value={pct(result.portfolio_vol, 1)} />
             <MetricValue label="Drawdown now / 1y max" value={`${pct(result.current_drawdown, 1)} / ${pct(result.max_drawdown_1y, 1)}`} hint="Today's holdings replayed over the last year (hypothetical)" />
           </MetricGrid>
+          {result.fx_as_of && (
+            <p className="text-xs leading-relaxed text-text-faint">
+              Converted at the exchange rates of <span className="num">{result.fx_as_of}</span>. Profit and loss covers the price change only, at today's rate: it leaves out what
+              the currency itself gained or lost since you bought. Volatility and drawdown include exchange-rate moves.
+            </p>
+          )}
           {result.exposure_by_asset.length > 0 && (
             <ul className="space-y-1.5" aria-label="Exposure by asset">
               {result.exposure_by_asset.map((x) => {
                 const w = Number(x.weight)
                 return (
-                  <li key={String(x.symbol)} className="grid grid-cols-[80px_1fr_56px_96px] items-center gap-2 text-xs">
+                  <li key={String(x.symbol)} className="grid grid-cols-[112px_1fr_56px_96px] items-center gap-2 text-xs">
                     <span className="font-medium">{String(x.symbol)}</span>
                     <span className="h-2 rounded-sm bg-surface-2" aria-hidden="true"><span className="block h-full rounded-sm bg-info/70" style={{ width: `${Math.min(w, 1) * 100}%` }} /></span>
                     <span className="num text-right">{pct(w, 1)}</span>

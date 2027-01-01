@@ -12,6 +12,7 @@ from app.database.models import Asset, ModelVersion, OhlcvBar, Prediction
 EXPECTED_TABLES = {
     "assets",
     "ohlcv_bars",
+    "fx_rates",
     "data_quality_reports",
     "model_versions",
     "model_metrics",

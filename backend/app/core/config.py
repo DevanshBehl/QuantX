@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -166,6 +167,7 @@ class AppConfig(_Section):
     benchmark: str
     indices: list[str] = Field(default_factory=list)  # tracking only, never modelled
     funds: dict[str, str] = Field(default_factory=dict)  # global fund → the index it follows
+    currencies: list[str] = Field(default_factory=list)  # exchange rates against the US dollar
     index_alerts: IndexAlertsConfig = Field(default_factory=IndexAlertsConfig)
     data: DataConfig
     labels: LabelsConfig
@@ -190,6 +192,10 @@ class AppConfig(_Section):
             raise ValueError("indices must be index symbols, which start with ^ (e.g. ^NSEI)")
         if len(set(self.indices)) != len(self.indices):
             raise ValueError("indices contains duplicate symbols")
+        if any(not re.fullmatch("[A-Z]{3}", c) or c == "USD" for c in self.currencies):
+            raise ValueError("currencies must be three-letter codes other than USD")
+        if len(set(self.currencies)) != len(self.currencies):
+            raise ValueError("currencies contains duplicates")
         if set(self.funds) & set(self.universe):
             raise ValueError("funds must not repeat symbols of the universe")
         if any(s.startswith("^") for s in self.funds):

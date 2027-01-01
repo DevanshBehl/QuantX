@@ -51,7 +51,12 @@ only**: no predictions, Suspicious Activity Scores, decisions, risk sizing or ba
 failed the reliability rule ([report](../ml/evaluation/global_funds.md)), so it is not a reason to buy
 or sell. An estimate needs recent SPY data: refresh the universe and the funds (`--funds`) together.
 Click a fund for its risk page, where amounts are in the fund's own currency. A simulated portfolio can
-hold only one currency, because QUANTX stores no exchange rates.
+mix currencies: enter each entry price in the asset's own currency and choose the portfolio's currency.
+Its profit and loss leaves out what the currency itself gained or lost since you bought.
+
+"Growth compared" can also show every index in one currency, which answers a different question: what
+the market gave an investor who counts in that currency. Refresh the rates with
+`scripts/ingest.py --currencies`.
 
 ### Asset Research
 Daily candlesticks and volume for one asset with optional SMA 20/50, EMA 12/26 and Bollinger

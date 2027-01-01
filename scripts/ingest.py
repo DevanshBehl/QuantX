@@ -5,6 +5,7 @@ Examples (run from the repository root):
     backend/.venv/bin/python scripts/ingest.py      # whole universe, dates from config
     backend/.venv/bin/python scripts/ingest.py --indices   # market indices (tracking only)
     backend/.venv/bin/python scripts/ingest.py --funds     # global index funds (experimental model)
+    backend/.venv/bin/python scripts/ingest.py --currencies  # exchange rates
     backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
     backend/.venv/bin/python scripts/ingest.py --provider csv \
         --csv-dir ml/datasets/snapshots/2026-12-18
@@ -24,10 +25,22 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 from app.core.config import get_config, get_settings  # noqa: E402
 from app.core.exceptions import QuantXError  # noqa: E402
 from app.core.logging import configure_logging  # noqa: E402
-from app.data.provider import get_provider  # noqa: E402
+from app.data.provider import MarketDataProvider, get_provider  # noqa: E402
 from app.database.init_db import init_db  # noqa: E402
 from app.database.session import get_sessionmaker  # noqa: E402
+from app.services.fx_service import ingest_rates  # noqa: E402
 from app.services.ingest_service import ingest  # noqa: E402
+
+
+def ingest_currencies(provider: MarketDataProvider, currencies: list[str], start: date) -> int:
+    results = ingest_rates(get_sessionmaker(), provider, currencies, start)
+    for r in results:
+        print(
+            f"{r.currency}  FAILED  {r.error}"
+            if r.error
+            else f"{r.currency}  ok  {r.stored} rates, {r.dropped} dropped  {r.first} → {r.last}"
+        )
+    return 2 if any(r.error for r in results) else 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -40,6 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     what.add_argument(
         "--funds", action="store_true", help="the config's global index funds (own snapshot folder)"
+    )
+    what.add_argument(
+        "--currencies", action="store_true", help="exchange rates for the config's currencies"
     )
     p.add_argument("--start", type=date.fromisoformat, default=cfg.data.start)
     p.add_argument("--end", type=date.fromisoformat, default=cfg.data.end, help="inclusive")
@@ -59,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         provider = get_provider(args.provider, args.csv_dir)
         init_db()
+        if args.currencies:
+            return ingest_currencies(provider, cfg.currencies, args.start)
         result = ingest(
             get_sessionmaker(),
             provider,

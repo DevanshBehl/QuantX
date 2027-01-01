@@ -7,6 +7,7 @@ import math
 from datetime import date
 from typing import Any, Literal
 
+import pandas as pd
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -21,7 +22,7 @@ from app.api.schemas.trading import (
     SignalsOut,
 )
 from app.core.config import AppConfig
-from app.core.exceptions import InsufficientData, InvalidParameter
+from app.core.exceptions import InsufficientData
 from app.data.provider import normalize_symbol
 from app.database.repositories.market import get_tradable_asset, load_bars
 from app.database.session import get_session
@@ -31,7 +32,7 @@ from app.manipulation.scoring import DETECTOR_VERSION
 from app.risk.levels import trade_levels
 from app.risk.measures import historical_vol, max_drawdown, shares_for
 from app.risk.portfolio import Holding, overview
-from app.services import live_service
+from app.services import fx_service, live_service
 
 router = APIRouter(tags=["trading"])
 HOME_CURRENCY = "USD"
@@ -200,7 +201,8 @@ def portfolio(
     cfg: AppConfig = Depends(config),  # noqa: B008
 ) -> PortfolioOut:
     """Exposure, cash, open risk to stops, volatility, drawdown and limit breaches for a set of
-    positions valued at the latest closes. `equity` is the total account value."""
+    positions valued at the latest closes. `equity` is the total account value. Positions in other
+    currencies are converted at stored exchange rates."""
     holdings = []
     currencies: dict[str, str] = {}
     for p in body.positions:
@@ -209,14 +211,27 @@ def portfolio(
         bars = load_bars(session, held.symbol)
         if bars.empty:
             raise InsufficientData(f"No stored bars for {p.symbol}.")
-        holdings.append(Holding(p.symbol, p.quantity, p.entry_price, bars))
-    if len(set(currencies.values())) > 1:
-        raise InvalidParameter(
-            "These positions are in different currencies. QUANTX stores no exchange rates, so a "
-            "portfolio must use one currency.",
-            {"currencies": currencies},
-        )
-    currency = next(iter(currencies.values()), HOME_CURRENCY)
+        holdings.append(Holding(p.symbol, p.quantity, p.entry_price, bars, currencies[held.symbol]))
+    shared = set(currencies.values())
+    if body.currency is not None:
+        currency = fx_service.check_currency(cfg, body.currency)
+    else:
+        currency = shared.pop() if len(shared) == 1 else HOME_CURRENCY
+    stored = fx_service.latest(session)
+    used = {c for h in holdings if h.currency != currency for c in (h.currency, currency)}
+    fx_as_of = min((stored[c][0] for c in used if c in stored), default=None)
+    for h in holdings:
+        if h.currency != currency:
+            own = str(h.currency)
+            h.fx = fx_service.conversion(session, own, currency, h.bars["date"])
+            # today's value uses the same, newest rate for every holding
+            newest = pd.DatetimeIndex([pd.Timestamp(fx_as_of)])
+            h.rate = float(fx_service.conversion(session, own, currency, newest).iloc[0])
     o = overview(body.equity, holdings, cfg.risk)
     as_of = max((h.bars["date"].iloc[-1].date() for h in holdings), default=None)
-    return PortfolioOut(**o.__dict__, currency=currency, meta=_meta(as_of, None, "historical"))
+    return PortfolioOut(
+        **o.__dict__,
+        currency=currency,
+        fx_as_of=fx_as_of,
+        meta=_meta(as_of, None, "historical"),
+    )

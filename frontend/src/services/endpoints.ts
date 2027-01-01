@@ -40,6 +40,7 @@ export type IndexAlerts = S['IndexAlertsOut']
 export type IndexComparison = S['IndexComparisonOut']
 export type Funds = S['FundsOut']
 export type FundBacktest = S['FundBacktestOut']
+export type Currencies = S['CurrenciesOut']
 export type LayerScores = S['LayerScores']
 
 type Query = Record<string, string | number | boolean | null | undefined>
@@ -66,11 +67,12 @@ export const api = {
     apiFetch<Ohlcv>(`/market/${sym(symbol)}/ohlcv${qs(q)}`),
   funds: () => apiFetch<Funds>('/funds'),
   fundBacktest: (symbol: string, years?: number) => apiFetch<FundBacktest>(`/funds/${sym(symbol)}/backtest${qs({ years })}`),
+  currencies: () => apiFetch<Currencies>('/currencies'),
   indices: () => apiFetch<Indices>('/indices'),
   indexAlerts: (q?: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
     apiFetch<IndexAlerts>(`/indices/alerts${qs(q)}`),
-  compareIndices: (symbols: string[], years?: number) =>
-    apiFetch<IndexComparison>(`/indices/compare${qs({ symbols: symbols.join(','), years })}`),
+  compareIndices: (symbols: string[], years?: number, currency?: string) =>
+    apiFetch<IndexComparison>(`/indices/compare${qs({ symbols: symbols.join(','), years, currency })}`),
   indicators: (symbol: string, q?: { start?: string; end?: string; indicators?: string }) =>
     apiFetch<Indicators>(`/analysis/${sym(symbol)}/indicators${qs(q)}`),
   anomalies: (symbol: string, q?: { start?: string; end?: string; min_score?: number }) =>

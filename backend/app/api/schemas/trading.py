@@ -111,6 +111,8 @@ class PositionIn(BaseModel):
 
 class PortfolioIn(BaseModel):
     equity: float = Field(gt=0)
+    # of the equity and the results; default: the positions' currency if they share one, else USD
+    currency: str | None = Field(None, min_length=3, max_length=3)
     positions: list[PositionIn] = Field(default_factory=list, max_length=50)
 
     @model_validator(mode="after")
@@ -122,7 +124,8 @@ class PortfolioIn(BaseModel):
 
 
 class PortfolioOut(BaseModel):
-    currency: str  # shared by every position and the equity
+    currency: str  # of the equity and every amount; each position's prices stay in its own
+    fx_as_of: date | None  # the oldest exchange rate used; null if nothing was converted
     exposure_by_asset: list[dict[str, Any]]
     gross_exposure: float
     market_value: float

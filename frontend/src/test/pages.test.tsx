@@ -126,6 +126,12 @@ const FUNDS = {
     estimate: { as_of: '2026-12-24', probabilities: { up: 0.4, down: 0.3, sideways: 0.3 }, status: 'ABSTAIN', abstain_reasons: ['MODEL_UNRELIABLE'] } }],
 }
 
+const CURRENCIES = { missing: [], currencies: [{ code: 'USD', per_usd: 1, as_of: null }, { code: 'INR', per_usd: 93.6, as_of: '2026-12-30' }, { code: 'GBP', per_usd: 0.79, as_of: '2026-12-30' }] }
+const PORTFOLIO = {
+  currency: 'USD', fx_as_of: null, exposure_by_asset: [], gross_exposure: 0, market_value: 0, cash: 100000, cash_pct: 1, open_risk: 0,
+  portfolio_vol: null, current_drawdown: null, max_drawdown_1y: null, limit_breaches: [], meta,
+}
+
 describe('Market Indices', () => {
   const index = (symbol: string, name: string, change_1y: number | null) => ({
     symbol, name, exchange: null, currency: symbol === '^NSEI' ? 'INR' : 'USD', first_date: '2010-01-04', last_date: '2026-12-18', last_close: 24000,
@@ -134,6 +140,7 @@ describe('Market Indices', () => {
   const routes = {
     '/indices': { meta, missing: ['^FTSE'], indices: [index('^NSEI', 'NIFTY 50', null), index('^GSPC', 'S&P 500', 0.1), index('^NDX', 'NASDAQ 100', 0.2)] },
     '/funds': FUNDS,
+    '/currencies': CURRENCIES,
     '/indices/compare': { meta, base_date: '2021-12-24', dates: ['2021-12-24', '2026-12-18'], series: { '^NSEI': [100, 150], '^GSPC': [100, 160], '^NDX': [100, null] } },
     '/indices/alerts': { meta, lookback_days: 365, alerts: [{ symbol: '^NSEI', name: 'NIFTY 50', date: '2024-06-04', level: 'EXTREME', kind: 'DAY_FALL', percentile: 1,
       change_1d: -0.059, change_5d: -0.044, range_pct: 0.08, z_ret: -12, z_ret5: -3, z_range: 6, vol_expansion: 1.9,
@@ -147,6 +154,15 @@ describe('Market Indices', () => {
     expect(within(table).getByRole('img', { name: /Probability up 40.0%/ })).toBeInTheDocument()
     expect(within(table).getByText(/from 2026-12-24/)).toBeInTheDocument()
     expect(screen.getByText('NOT RELIABLE').closest('p')).toHaveTextContent('0.8% lower in cross-validation and 0.5% higher on later data')
+  })
+
+  it('compares growth in one currency on request', async () => {
+    renderAt('/app/indices', routes)
+    const select = await screen.findByLabelText('Comparison currency')
+    await within(select).findByRole('option', { name: 'INR' })
+    fireEvent.change(select, { target: { value: 'INR' } })
+    expect(await screen.findByText(/Converted to INR/)).toBeInTheDocument()
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((c) => /compare\?.*currency=INR/.test(String(c[0])))).toBe(true))
   })
 
   it('lists the indices, sorts them and names the ones without data', async () => {
@@ -332,8 +348,8 @@ const RISK = {
 }
 
 describe('Risk & Exposure', () => {
-  it('shows amounts in the asset currency and refuses a mixed portfolio', async () => {
-    renderAt('/app/risk/NIFTYBEES.NS', { '/assets': [...ASSETS, NIFTYBEES], '/risk/NIFTYBEES.NS': { ...RISK, symbol: 'NIFTYBEES.NS', currency: 'INR' },
+  it('shows amounts in the asset currency and converts a mixed portfolio', async () => {
+    renderAt('/app/risk/NIFTYBEES.NS', { '/assets': [...ASSETS, NIFTYBEES], '/currencies': CURRENCIES, 'POST /risk/portfolio': { ...PORTFOLIO, fx_as_of: '2026-12-30' }, '/risk/NIFTYBEES.NS': { ...RISK, symbol: 'NIFTYBEES.NS', currency: 'INR' },
       '/indicators': { meta, symbol: 'NIFTYBEES.NS', series: { date: [] } } })
     expect(await screen.findByText('₹737')).toBeInTheDocument()
     expect(screen.getByLabelText('Equity (INR)')).toBeInTheDocument()
@@ -342,7 +358,28 @@ describe('Risk & Exposure', () => {
     expect(screen.getByLabelText('Account equity (INR)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Add position' }))
     fireEvent.change(screen.getByLabelText('Asset 2'), { target: { value: 'SPY' } })
-    expect(screen.getByText(/different currencies \(INR, USD\)/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Account equity (USD)')).toBeInTheDocument()
+    expect(await screen.findByText(/Values are converted to USD/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Portfolio currency'), { target: { value: 'GBP' } })
+    for (const i of [1, 2]) {
+      fireEvent.change(screen.getByLabelText(`Quantity ${i}`), { target: { value: '5' } })
+      fireEvent.change(screen.getByLabelText(`Entry price ${i}`), { target: { value: '200' } })
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Evaluate portfolio' }))
+    expect(await screen.findByText(/Converted at the exchange rates of/)).toHaveTextContent('2026-12-30')
+    const post = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.find((c) => c[1]?.method === 'POST')!
+    expect(JSON.parse(String(post[1]!.body))).toMatchObject({ currency: 'GBP', positions: [{ symbol: 'NIFTYBEES.NS' }, { symbol: 'SPY' }] })
+  })
+
+  it('does not convert without a stored rate', async () => {
+    renderAt('/app/risk/SPY', { '/assets': [...ASSETS, NIFTYBEES], '/risk/SPY': RISK, '/currencies': { currencies: [CURRENCIES.currencies[0]], missing: ['INR', 'GBP'] },
+      '/indicators': { meta, symbol: 'SPY', series: { date: [] } } })
+    await screen.findByText('$737')
+    for (const [i, s] of ['NIFTYBEES.NS', 'SPY'].entries()) {
+      fireEvent.click(screen.getByRole('button', { name: 'Add position' }))
+      fireEvent.change(screen.getByLabelText(`Asset ${i + 1}`), { target: { value: s } })
+    }
+    expect(screen.getByText(/No exchange rate is stored for INR/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Evaluate portfolio' })).toBeDisabled()
   })
 
@@ -372,7 +409,7 @@ describe('Risk & Exposure', () => {
     expect(await screen.findByText(/Position above the per-asset limit/)).toBeInTheDocument()
     expect(screen.getByText('Open positions').nextElementSibling).toHaveTextContent('1')
     const call = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.find((c) => c[1]?.method === 'POST')!
-    expect(JSON.parse(String(call[1]!.body))).toEqual({ equity: 100000, positions: [{ symbol: 'SPY', quantity: 100, entry_price: 600 }] })
+    expect(JSON.parse(String(call[1]!.body))).toEqual({ equity: 100000, currency: 'USD', positions: [{ symbol: 'SPY', quantity: 100, entry_price: 600 }] })
   })
 })
 

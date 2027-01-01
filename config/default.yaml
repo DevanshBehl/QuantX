@@ -19,6 +19,8 @@ funds:
   ISF.L: FTSE 100
   EXS1.DE: DAX
   2800.HK: Hang Seng
+# Exchange rates against the US dollar, to mix currencies in a portfolio or an index comparison.
+currencies: [INR, GBP, EUR, HKD, JPY]
 
 data:
   provider: yfinance

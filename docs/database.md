@@ -42,6 +42,7 @@ erDiagram
 |---|---|---|
 | `assets` | One tradable symbol | `symbol` unique; `asset_type` ∈ equity, etf, crypto, index |
 | `ohlcv_bars` | One trading day of one asset | Primary key `(asset_id, date)`, so a day cannot be stored twice. `quality_flags` bitmask (see [data_pipeline.md](data_pipeline.md#4-cleaning-and-validation)). `adj_mode` and `source` record how the price was produced |
+| `fx_rates` | One currency's rate on one day | Units per US dollar at the end of the day. Primary key `(currency, date)`. Separate from `assets`, so rates can never enter a model or backtest |
 | `data_quality_reports` | One ingestion of one asset | Rows fetched / stored / rejected, duplicates, gaps, date range, `snapshot_sha256`, and a `details` JSON with the per-rule counts and gap ranges |
 
 ### Models and outputs (filled from Week 5 on)

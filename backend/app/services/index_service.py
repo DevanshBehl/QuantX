@@ -18,6 +18,7 @@ from app.data.provider import normalize_symbol
 from app.database.models import Asset
 from app.database.repositories.market import get_asset, load_bars
 from app.risk.measures import historical_vol, max_drawdown
+from app.services import fx_service
 
 # A look-back close may be this much older than asked for (weekends, long holidays).
 MAX_LOOKBACK_GAP = pd.Timedelta(days=14)
@@ -35,6 +36,15 @@ def stored_indices(session: Session, order: list[str]) -> list[Asset]:
 def closes(session: Session, symbol: str) -> pd.Series:
     bars = load_bars(session, symbol)
     return pd.Series(bars["close"].to_numpy("float64"), index=pd.DatetimeIndex(bars["date"]))
+
+
+def in_currency(session: Session, symbol: str, close: pd.Series, currency: str) -> pd.Series:
+    """Closes converted at each day's rate; days without a known rate are left out."""
+    own = get_asset(session, symbol).currency
+    if own is None:
+        raise InsufficientData(f"The currency of {symbol} is not known.", {"symbol": symbol})
+    rate = fx_service.conversion(session, own, currency, pd.DatetimeIndex(close.index))
+    return (close * rate.to_numpy()).dropna()
 
 
 def change_since(close: pd.Series, offset: pd.DateOffset) -> float | None:

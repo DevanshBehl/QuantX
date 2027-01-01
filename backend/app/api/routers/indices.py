@@ -23,7 +23,7 @@ from app.core.config import AppConfig
 from app.core.exceptions import InsufficientData, InvalidParameter
 from app.database.session import get_session
 from app.manipulation import index_moves
-from app.services import index_alerts, index_service
+from app.services import fx_service, index_alerts, index_service
 
 router = APIRouter(tags=["indices"])
 
@@ -63,9 +63,12 @@ def list_indices(
 def compare_indices(
     symbols: str = Query(description="comma-separated index symbols"),  # noqa: B008
     years: int | None = Query(None, ge=1, le=50, description="default: all history"),  # noqa: B008
+    currency: str | None = Query(None, description="default: each index's own"),  # noqa: B008
     session: Session = Depends(get_session),  # noqa: B008
+    cfg: AppConfig = Depends(config),  # noqa: B008
 ) -> IndexComparisonOut:
-    """Weekly closes, each index rebased to 100 in the first week they all have data."""
+    """Weekly closes, each index rebased to 100 in the first week they all have data. With
+    `currency`, every close is first converted at that day's exchange rate."""
     wanted = index_service.index_symbols(session, [s for s in symbols.split(",") if s.strip()])
     if not 1 <= len(wanted) <= 12:
         raise InvalidParameter("Compare between 1 and 12 indices.")
@@ -73,12 +76,18 @@ def compare_indices(
     empty = [s for s, c in series.items() if c.empty]
     if empty:
         raise InsufficientData(f"No stored bars for {', '.join(empty)}.")
+    if currency is not None:
+        currency = fx_service.check_currency(cfg, currency)
+        series = {
+            s: index_service.in_currency(session, s, close, currency) for s, close in series.items()
+        }
     frame = index_service.rebased(series, years)
     return IndexComparisonOut(
         meta=Meta(
             data_as_of=max(c.index[-1] for c in series.values()).date(), data_nature="historical"
         ),
         base_date=frame.index[0].date(),
+        currency=currency,
         dates=[d.date() for d in frame.index],
         series={s: [None if math.isnan(v) else float(v) for v in frame[s]] for s in wanted},
     )

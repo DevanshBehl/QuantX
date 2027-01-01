@@ -35,6 +35,7 @@ else
   # tracking only: a failed index download must not stop the setup
   "$PY" scripts/ingest.py --indices || echo "Some indices failed; retry with scripts/ingest.py --indices."
   "$PY" scripts/ingest.py --funds || echo "Some funds failed; retry with scripts/ingest.py --funds."
+  "$PY" scripts/ingest.py --currencies || echo "Some exchange rates failed; retry with scripts/ingest.py --currencies."
 fi
 step "3/6 model tuning";     "$PY" ml/training/tune_models.py
 step "4/6 calibration";      "$PY" ml/training/calibrate_models.py

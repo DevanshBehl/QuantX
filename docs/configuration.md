@@ -34,6 +34,11 @@ Index funds listed outside the US, each with the index it follows. They are down
 `scripts/ingest.py --funds` and have their own experimental model (decision D63). A fund may not also
 be in `universe`. After changing the list, run `ml/experiments/global_funds.py` again.
 
+### `currencies`
+
+Three-letter codes whose exchange rates against the US dollar are downloaded with
+`scripts/ingest.py --currencies`. They let a portfolio or the index comparison use one currency.
+
 ### `index_alerts`
 
 Unusual index moves ([detector.md](detector.md#unusual-moves-in-market-indices)). `lookback` (60) is

@@ -167,7 +167,7 @@ def test_funds_stay_out_of_the_main_pool(client: TestClient, folder: Path, tmp_p
         assert error["code"] == "INVALID_PARAMETER" and "outside the US" in error["message"]
 
 
-def test_risk_uses_the_asset_currency_and_never_mixes(client: TestClient, folder: Path) -> None:
+def test_risk_uses_the_asset_currency(client: TestClient, folder: Path) -> None:
     _ingest(folder, ["SPY", NIFTY, LONDON])
     risk = client.get(f"/api/v1/risk/{LONDON}").json()
     assert risk["currency"] == "GBP" and risk["entry_ref"] < 30  # pounds, not pence
@@ -179,8 +179,8 @@ def test_risk_uses_the_asset_currency_and_never_mixes(client: TestClient, folder
         return client.post("/api/v1/risk/portfolio", json=body).json()  # type: ignore[no-any-return]
 
     assert portfolio(NIFTY)["currency"] == "INR" and portfolio()["currency"] == "USD"
-    mixed = portfolio("SPY", NIFTY)["error"]
-    assert mixed["code"] == "INVALID_PARAMETER" and "different currencies" in mixed["message"]
+    mixed = portfolio("SPY", NIFTY)["error"]  # no rates stored yet: refused, never added up
+    assert mixed["code"] == "INSUFFICIENT_DATA" and "--currencies" in mixed["message"]
 
 
 def _save_model(root: Path, reliable: bool) -> str:

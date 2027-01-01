@@ -32,10 +32,12 @@ export const useFundBacktest = (symbol: string, years?: number) =>
 export const useIndexAlerts = (q: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
   useQuery({ queryKey: ['indexAlerts', q], queryFn: () => api.indexAlerts(q), staleTime: 5 * MINUTE })
 
-export const useIndexComparison = (symbols: string[], years?: number) =>
+export const useCurrencies = () => useQuery({ queryKey: ['currencies'], queryFn: () => api.currencies(), staleTime: 5 * MINUTE })
+
+export const useIndexComparison = (symbols: string[], years?: number, currency?: string) =>
   useQuery({
-    queryKey: ['indexComparison', symbols, years],
-    queryFn: () => api.compareIndices(symbols, years),
+    queryKey: ['indexComparison', symbols, years, currency],
+    queryFn: () => api.compareIndices(symbols, years, currency),
     enabled: symbols.length > 0,
     staleTime: 5 * MINUTE,
     placeholderData: keepPreviousData, // no flicker while toggling an index

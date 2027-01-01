@@ -41,6 +41,7 @@ class IndicesOut(BaseModel):
 class IndexComparisonOut(BaseModel):
     meta: Meta
     base_date: date  # every index is 100 here
+    currency: str | None  # null: each index in its own currency
     dates: list[date]
     series: dict[str, list[float | None]]
 

@@ -17,7 +17,7 @@ QUANTX is a local research environment for daily market data. It ingests and val
 history for 26 assets, scores every asset-day for unusual price-volume activity, estimates
 calibrated probabilities that the price ends UP, SIDEWAYS or DOWN after five trading days, turns
 those into simulated BUY / SELL / HOLD / NO TRADE decisions with stops, targets and position
-sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 28
+sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 29
 endpoints, and a React dashboard presents them in nine workspaces. A later extension tracks eight
 market indices and seven index funds listed outside the US.
 
@@ -153,8 +153,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 398 backend and 44 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 26 real-browser checks, covering every workspace at 1280 and 768 px |
+| Tests | 410 backend and 46 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 28 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |
@@ -298,8 +298,15 @@ seven ([fund_backtests.md](../../ml/evaluation/fund_backtests.md)).
 
 ### 7.4 Currencies
 
-Risk amounts are shown in each asset's own currency. QUANTX stores no exchange rates, so a simulated
-portfolio that mixes currencies is refused rather than added up wrongly (D65).
+Risk amounts for one asset are shown in its own currency. A simulated portfolio can mix rupees, dollars,
+pounds, euros, Hong Kong dollars and yen, converted at stored daily rates.
+
+Yahoo dates these rates one day late: Brexit's fall in the pound on Friday 24 June 2016 appears on the
+Monday. After moving them back one day, they agree with US-listed currency funds on the same date
+(correlation 0.92 to 0.94 since 2015, against about 0.1 before the correction) (D67).
+
+Currency changes the answer. In the five years to December 2026 the Nifty 50 rose 46% in rupees but only
+16% in US dollars, because the rupee fell from about 74.5 to 93.7 per dollar. Dividends are not included.
 
 ## 8. Discussion
 
@@ -336,7 +343,7 @@ its snapshot hash.
   survive costs.
 - **Backtests:** long only; whole shares; daily bars (intraday stop order is unknown, so a stop
   is assumed to hit first); the decision thresholds are in sample for 2019–2020.
-- **Indices and funds:** no exchange rates; fund estimates are experimental and unreliable; the fund model
+- **Indices and funds:** portfolio profit and loss leaves out currency gains and losses; fund estimates are experimental and unreliable; the fund model
   was never evaluated on the locked test period; funds have no anomaly scores, and their strategy results leave out
   taxes.
 - **Scope:** local, single-user, simulated only, by design (plan §2).

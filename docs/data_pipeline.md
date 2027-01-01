@@ -200,12 +200,19 @@ answer.
 - Snapshots are git-ignored (they are data, and can be regenerated). The manifest is small enough
   to attach to a report.
 
+### Exchange rates
+
+Code: `app/data/fx.py`, `app/services/fx_service.py`; tests: `test_fx.py`. Rates take their own path: they
+have no volume and are not assets. Only the close is used, its date is moved back one bar (Yahoo is a
+day late), today's unfinished rate is skipped, and single wrong days are dropped (D67).
+
 ## 8. Running it
 
 ```bash
 backend/.venv/bin/python scripts/ingest.py                                   # full universe
 backend/.venv/bin/python scripts/ingest.py --indices                         # market indices, no snapshot
 backend/.venv/bin/python scripts/ingest.py --funds                           # index funds outside the US
+backend/.venv/bin/python scripts/ingest.py --currencies                      # exchange rates
 backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
 backend/.venv/bin/python scripts/ingest.py --provider csv --csv-dir <folder>  # offline
 ```
