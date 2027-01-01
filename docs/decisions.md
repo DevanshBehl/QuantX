@@ -526,3 +526,16 @@ is left as generated and corrected in the final report, §6.3.
 unlabelled multi-line charts. design.md §10 asks for every number to be understandable without
 the documentation. No data, model or result changed. The landing page's findings repeat figures
 already reported in the final report (§6).
+
+### D61. Market indices are tracked, but kept out of every model and result
+
+**Choice:** indices (`indices` in the config) are stored in the same tables with type `index`, shown
+on their own page, and left out of the dataset, the detector, the overview counts and snapshots.
+The prediction, signal, anomaly, risk and backtest endpoints refuse them.
+**Why:** an index cannot be bought. Adding indices to the pool would also change the detector's fit
+and the decision engine's class returns for the 26 existing assets, and so the evaluated results.
+Two traps would appear if non-US assets were modelled later. India closes about 11 hours before
+New York, so joining SPY by the same date (`attach_market_context`) would leak the future. And
+Yahoo reports zero volume for the Nifty 50 on about 19% of days since 2010.
+**Checked:** signals and anomaly scores for the 26 assets were identical before and after loading the
+indices.

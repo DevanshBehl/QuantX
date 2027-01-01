@@ -10,6 +10,9 @@ Per symbol, the steps are:
 
 A provider failure for one symbol is recorded and the run continues; it never writes anything
 for that symbol. A database failure rolls back only that symbol's transaction.
+
+Market indices (^NSEI, …) are stored but never written to a snapshot: training reads the newest
+snapshot, so an index in it would end up in the modelling dataset.
 """
 
 from __future__ import annotations
@@ -97,11 +100,12 @@ def ingest(
         return result
 
     # 3. Snapshot the cleaned data so later experiments can be reproduced exactly.
-    if snapshot_root is not None:
+    frozen = {s: v for s, v in fetched.items() if v[0].asset_type != "index"}
+    if snapshot_root is not None and frozen:
         result.snapshot_dir, manifest = write_snapshot(
             snapshot_root,
-            {s: c.bars for s, (_, c) in fetched.items()},
-            {s: info for s, (info, _) in fetched.items()},
+            {s: c.bars for s, (_, c) in frozen.items()},
+            {s: info for s, (info, _) in frozen.items()},
             provider=provider.name,
             adj_mode=provider.adj_mode,
             snapshot_date=(now or datetime.now()).date(),
@@ -116,7 +120,8 @@ def ingest(
             n = market.replace_bars(
                 session, asset.id, cleaned.bars, start, end, provider.adj_mode, provider.name
             )
-            market.add_quality_report(session, asset.id, cleaned.stats, result.snapshot_sha256)
+            sha = result.snapshot_sha256 if symbol in frozen else None
+            market.add_quality_report(session, asset.id, cleaned.stats, sha)
             session.commit()
             result.results.append(SymbolResult(symbol, "ok", cleaned.stats, rows_stored=n))
         except SQLAlchemyError as exc:

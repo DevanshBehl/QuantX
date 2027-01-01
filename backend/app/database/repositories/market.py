@@ -9,9 +9,13 @@ import pandas as pd
 from sqlalchemy import delete, insert, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AssetNotFound
+from app.core.exceptions import AssetNotFound, InvalidParameter
 from app.data.types import AssetInfo, CleaningStats
 from app.database.models import Asset, DataQualityReport, OhlcvBar
+
+# Indices are tracked, never modelled or traded. This condition on OhlcvBar / DataQualityReport
+# .asset_id leaves them out of everything that describes the asset universe.
+INDEX_IDS = select(Asset.id).where(Asset.asset_type == "index")
 
 _BATCH = 2_000  # rows per INSERT; stays well under SQLite's bound-parameter limit
 
@@ -35,6 +39,18 @@ def get_asset(session: Session, symbol: str) -> Asset:
     asset = session.scalar(select(Asset).where(Asset.symbol == symbol))
     if asset is None:
         raise AssetNotFound(f"Symbol {symbol!r} is not in the asset universe.", {"symbol": symbol})
+    return asset
+
+
+def get_tradable_asset(session: Session, symbol: str) -> Asset:
+    """get_asset, but refuses an index: the models never saw one and nobody can buy one."""
+    asset = get_asset(session, symbol)
+    if asset.asset_type == "index":
+        raise InvalidParameter(
+            f"{symbol} is a market index, tracked for information only. Use a fund that follows "
+            "it for predictions, risk and backtests.",
+            {"symbol": symbol},
+        )
     return asset
 
 

@@ -20,7 +20,7 @@ The top bar shows the date of the newest stored bar ("Data as of"). Nothing is r
 page, or http://localhost:5173/app for the workspaces. The left navigation collapses to icons
 (button at the bottom); the "Open asset…" box in the top bar jumps to any asset.
 
-## The eight workspaces
+## The nine workspaces
 
 ### Overview
 A summary: assets covered and data date, today's decision counts, anomaly alerts in the last
@@ -32,6 +32,16 @@ Every asset in one table: last close and date, one- and five-day change, the pro
 (UP / SIDEWAYS / DOWN, with numbers), the decision and the anomaly score. Click a column header
 to sort (missing values always sort last), filter by decision or search a symbol, and remove
 filters with their chips or "Reset". Click a row to open the asset.
+
+### Market Indices
+Nifty 50, Bank Nifty, Sensex, Nasdaq 100, S&P 500, Dow Jones, FTSE 100 and Nikkei 225 side by
+side: last close, returns over 1 day to 5 years, volatility and distance below the one-year high.
+"Growth compared" sets the chosen indices to 100 on the same week; click a row for an index's own
+chart. Returns are in each index's own currency and mostly exclude dividends, so they are not
+directly comparable with the dividend-adjusted funds (SPY, QQQ) elsewhere. Indices are **tracking
+only**: no predictions, anomaly scores, decisions, risk sizing or backtests. Refresh them with
+`backend/.venv/bin/python scripts/ingest.py --indices`; change the list under `indices` in
+`config/default.yaml`.
 
 ### Asset Research
 Daily candlesticks and volume for one asset with optional SMA 20/50, EMA 12/26 and Bollinger

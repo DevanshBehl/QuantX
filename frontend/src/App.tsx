@@ -15,6 +15,7 @@ const Landing = named(() => import('./pages/landing/Landing'), 'Landing')
 const Overview = named(() => import('./pages/Overview'), 'Overview')
 const Scanner = named(() => import('./pages/Scanner'), 'Scanner')
 const AssetAnalysis = named(() => import('./pages/AssetAnalysis'), 'AssetAnalysis')
+const Indices = named(() => import('./pages/Indices'), 'Indices')
 const Surveillance = named(() => import('./pages/Surveillance'), 'Surveillance')
 const PredictiveResearch = named(() => import('./pages/PredictiveResearch'), 'PredictiveResearch')
 const DecisionIntelligence = named(() => import('./pages/DecisionIntelligence'), 'DecisionIntelligence')
@@ -24,6 +25,7 @@ const Backtesting = named(() => import('./pages/Backtesting'), 'Backtesting')
 const BUILT: Record<string, ReactElement> = {
   [APP]: <Overview />,
   [`${APP}/scanner`]: <Scanner />,
+  [`${APP}/indices/:symbol?`]: <Indices />,
   [`${APP}/assets/:symbol`]: <AssetAnalysis />,
   [`${APP}/surveillance/:symbol?`]: <Surveillance />,
   [`${APP}/predictions/:symbol?`]: <PredictiveResearch />,

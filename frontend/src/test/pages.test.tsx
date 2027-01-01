@@ -118,6 +118,44 @@ describe('Asset Research', () => {
   })
 })
 
+describe('Market Indices', () => {
+  const index = (symbol: string, name: string, change_1y: number | null) => ({
+    symbol, name, exchange: null, currency: symbol === '^NSEI' ? 'INR' : 'USD', first_date: '2010-01-04', last_date: '2026-12-18', last_close: 24000,
+    change_1d: 0.01, change_1m: -0.02, change_1y, change_5y: 0.5, hv_20: 0.12, high_1y: 25000, low_1y: 20000, from_high_1y: -0.04, max_drawdown_1y: -0.15,
+  })
+  const routes = {
+    '/indices': { meta, missing: ['^FTSE'], indices: [index('^NSEI', 'NIFTY 50', null), index('^GSPC', 'S&P 500', 0.1), index('^NDX', 'NASDAQ 100', 0.2)] },
+    '/indices/compare': { meta, base_date: '2021-12-24', dates: ['2021-12-24', '2026-12-18'], series: { '^NSEI': [100, 150], '^GSPC': [100, 160], '^NDX': [100, null] } },
+    '/ohlcv': { meta, symbol: '^NSEI', bars: [] },
+  }
+
+  it('lists the indices, sorts them and names the ones without data', async () => {
+    renderAt('/app/indices', routes)
+    const table = await screen.findByRole('table', { name: 'Market indices' })
+    const names = () => within(table).getAllByRole('link').map((a) => a.textContent)
+    expect(names()).toEqual(['NIFTY 50', 'S&P 500', 'NASDAQ 100'])
+    expect(within(table).getByRole('link', { name: 'NIFTY 50' })).toHaveAttribute('href', '/app/indices/%5ENSEI')
+    fireEvent.click(within(table).getByRole('button', { name: /^1 year/ }))
+    expect(names()).toEqual(['NASDAQ 100', 'S&P 500', 'NIFTY 50']) // missing sorts last
+    expect(screen.getByText('^FTSE')).toBeInTheDocument()
+    expect(await screen.findByText(/100 on 2021-12-24.*NIFTY 50 150/)).toBeInTheDocument()
+  })
+
+  it('opens the index in the URL and removes one from the comparison', async () => {
+    renderAt('/app/indices/%5ENDX', routes)
+    expect(await screen.findByRole('heading', { name: 'NASDAQ 100 (^NDX)' })).toBeInTheDocument()
+    const group = screen.getByRole('group', { name: 'Indices to compare' })
+    fireEvent.click(within(group).getByRole('button', { name: 'NIFTY 50' }))
+    expect(within(group).getByRole('button', { name: 'NIFTY 50' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('keeps indices out of the asset pickers', async () => {
+    renderAt('/app/scanner', { '/signals': SIGNALS, '/assets': [...ASSETS, { ...ASSETS[0], symbol: '^NSEI', asset_type: 'index' }] })
+    expect(await screen.findByRole('option', { name: 'SPY' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: '^NSEI' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Market Surveillance', () => {
   it('lists alerts and shows the evidence, without calling them manipulation', async () => {
     renderAt('/app/surveillance', {

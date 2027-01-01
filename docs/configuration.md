@@ -22,6 +22,12 @@ The assets QUANTX works with, and the one used as the market reference (SPY, an 
 The mix is deliberate: liquid large caps and broad ETFs for prediction, high-volatility names
 (GME, AMC, TSLA) where extreme events occur, and crypto, which trades every day and moves more.
 
+### `indices`
+
+Market indices shown on the Market Indices page, as Yahoo symbols starting with `^` (`^NSEI` is the
+Nifty 50). They are for tracking only and are downloaded with `scripts/ingest.py --indices`. A
+`^` symbol in `universe`, or any other symbol here, is rejected at startup.
+
 ### `data`: Module A
 
 | Key | Default | Meaning |

@@ -23,7 +23,7 @@ from app.api.schemas.trading import (
 from app.core.config import AppConfig
 from app.core.exceptions import InsufficientData
 from app.data.provider import normalize_symbol
-from app.database.repositories.market import get_asset, load_bars
+from app.database.repositories.market import get_tradable_asset, load_bars
 from app.database.session import get_session
 from app.decision.engine import Signal, Thresholds, decision_counts
 from app.features.indicators import atr
@@ -32,7 +32,6 @@ from app.risk.levels import trade_levels
 from app.risk.measures import historical_vol, max_drawdown, shares_for
 from app.risk.portfolio import Holding, overview
 from app.services import live_service
-from app.services.market_data import asset_bars
 
 router = APIRouter(tags=["trading"])
 RISK_NOTE = (
@@ -158,7 +157,8 @@ def get_risk(
 ) -> RiskOut:
     """Stop, target and position size for a long entry at the last close. Prices only; the
     model's probabilities play no part."""
-    asset, bars = asset_bars(session, symbol)
+    asset = get_tradable_asset(session, normalize_symbol(symbol))
+    bars = load_bars(session, asset.symbol)
     if len(bars) < 15:
         raise InsufficientData("ATR(14) needs at least 15 bars.", {"bars": len(bars)})
     a = float(atr(bars["high"], bars["low"], bars["close"], 14).iloc[-1])
@@ -201,7 +201,8 @@ def portfolio(
     positions valued at the latest closes. `equity` is the total account value."""
     holdings = []
     for p in body.positions:
-        bars = load_bars(session, get_asset(session, normalize_symbol(p.symbol)).symbol)
+        held = get_tradable_asset(session, normalize_symbol(p.symbol))
+        bars = load_bars(session, held.symbol)
         if bars.empty:
             raise InsufficientData(f"No stored bars for {p.symbol}.")
         holdings.append(Holding(p.symbol, p.quantity, p.entry_price, bars))

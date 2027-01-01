@@ -95,7 +95,7 @@ the colour, type and spacing tokens are defined once in `frontend/src/index.css`
 Recharts for statistics).
 
 `services/apiClient.ts` converts the backend error envelope into an `ApiError`, so components
-never parse error JSON themselves. The 8 workspaces are declared in one list
+never parse error JSON themselves. The 9 workspaces are declared in one list
 (`pages/registry.ts`, with design.md's names and order), and the sidebar, breadcrumb and router
 are all built from it. They live under `/app`; `/` is the public landing page (design.md §5). Each
 workspace is loaded on first visit (`React.lazy`), so the chart libraries are not part of the first download.
@@ -105,6 +105,7 @@ workspace is loaded on first visit (`React.lazy`), so the chart libraries are no
 | Landing page | `/` | built |
 | Overview | `/app` | built |
 | Market Scanner | `/app/scanner` | built |
+| Market Indices | `/app/indices/:symbol?` | built (tracking only) |
 | Asset Research | `/app/assets/:symbol` | built |
 | Market Surveillance | `/app/surveillance/:symbol?` | built |
 | Predictive Research | `/app/predictions/:symbol?` | built |

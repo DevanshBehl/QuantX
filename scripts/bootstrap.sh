@@ -32,6 +32,8 @@ if [ "${1:-}" = "--offline" ]; then
   "$PY" scripts/ingest.py --provider csv --csv-dir "$snap" --no-snapshot
 else
   step "2/6 data download";  "$PY" scripts/ingest.py
+  # tracking only: a failed index download must not stop the setup
+  "$PY" scripts/ingest.py --indices || echo "Some indices failed; retry with scripts/ingest.py --indices."
 fi
 step "3/6 model tuning";     "$PY" ml/training/tune_models.py
 step "4/6 calibration";      "$PY" ml/training/calibrate_models.py

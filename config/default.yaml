@@ -3,6 +3,9 @@
 
 universe: [SPY, QQQ, IWM, DIA, AAPL, MSFT, AMZN, GOOGL, NVDA, JPM, XOM, JNJ, PG, KO, WMT, BAC, CVX, PFE, INTC, DIS, TSLA, GME, AMC, BTC-USD, ETH-USD, DOGE-USD]
 benchmark: SPY
+# Market indices, shown on the Market Indices page for tracking only. They cannot be traded and
+# never enter the models, the anomaly detector, decisions, backtests or data snapshots.
+indices: ["^NSEI", "^NSEBANK", "^BSESN", "^NDX", "^GSPC", "^DJI", "^FTSE", "^N225"]
 
 data:
   provider: yfinance

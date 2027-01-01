@@ -150,6 +150,7 @@ class BacktestConfig(_Section):
 class AppConfig(_Section):
     universe: list[str] = Field(min_length=1)
     benchmark: str
+    indices: list[str] = Field(default_factory=list)  # tracking only, never modelled
     data: DataConfig
     labels: LabelsConfig
     splits: SplitsConfig
@@ -167,6 +168,12 @@ class AppConfig(_Section):
             raise ValueError(f"benchmark {self.benchmark!r} must be in the universe")
         if len(set(self.universe)) != len(self.universe):
             raise ValueError("universe contains duplicate symbols")
+        if any(s.startswith("^") for s in self.universe):
+            raise ValueError("universe must not contain indices (^ symbols): list them in indices")
+        if not all(s.startswith("^") for s in self.indices):
+            raise ValueError("indices must be index symbols, which start with ^ (e.g. ^NSEI)")
+        if len(set(self.indices)) != len(self.indices):
+            raise ValueError("indices contains duplicate symbols")
         return self
 
 

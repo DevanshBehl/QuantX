@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.api.schemas.common import HealthOut
 from app.core.constants import APP_VERSION
 from app.database.models import ModelVersion, OhlcvBar
+from app.database.repositories.market import INDEX_IDS
 from app.database.session import get_session
 
 router = APIRouter(tags=["system"])
@@ -25,7 +26,9 @@ def health(session: Session = Depends(get_session)) -> HealthOut:  # noqa: B008
         active: str | None = session.scalar(
             select(ModelVersion.version).where(ModelVersion.is_active.is_(True)).limit(1)
         )
-        as_of: date | None = session.scalar(select(func.max(OhlcvBar.date)))
+        as_of: date | None = session.scalar(
+            select(func.max(OhlcvBar.date)).where(OhlcvBar.asset_id.not_in(INDEX_IDS))
+        )
     except SQLAlchemyError:
         log.exception("health check: database unavailable")
         return HealthOut(

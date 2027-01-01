@@ -1384,6 +1384,198 @@
         "title": "HoldoutMetrics",
         "type": "object"
       },
+      "IndexComparisonOut": {
+        "properties": {
+          "base_date": {
+            "format": "date",
+            "title": "Base Date",
+            "type": "string"
+          },
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Dates",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "series": {
+            "additionalProperties": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Series",
+            "type": "object"
+          }
+        },
+        "required": [
+          "meta",
+          "base_date",
+          "dates",
+          "series"
+        ],
+        "title": "IndexComparisonOut",
+        "type": "object"
+      },
+      "IndexSummary": {
+        "description": "Returns are price changes in the index's own currency; null if the history is too short.",
+        "properties": {
+          "change_1d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1D"
+          },
+          "change_1m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1M"
+          },
+          "change_1y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1Y"
+          },
+          "change_5y": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 5Y"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange"
+          },
+          "first_date": {
+            "format": "date",
+            "title": "First Date",
+            "type": "string"
+          },
+          "from_high_1y": {
+            "title": "From High 1Y",
+            "type": "number"
+          },
+          "high_1y": {
+            "title": "High 1Y",
+            "type": "number"
+          },
+          "hv_20": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hv 20"
+          },
+          "last_close": {
+            "title": "Last Close",
+            "type": "number"
+          },
+          "last_date": {
+            "format": "date",
+            "title": "Last Date",
+            "type": "string"
+          },
+          "low_1y": {
+            "title": "Low 1Y",
+            "type": "number"
+          },
+          "max_drawdown_1y": {
+            "title": "Max Drawdown 1Y",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "exchange",
+          "currency",
+          "first_date",
+          "last_date",
+          "last_close",
+          "change_1d",
+          "change_1m",
+          "change_1y",
+          "change_5y",
+          "hv_20",
+          "high_1y",
+          "low_1y",
+          "from_high_1y",
+          "max_drawdown_1y"
+        ],
+        "title": "IndexSummary",
+        "type": "object"
+      },
       "Indicators": {
         "properties": {
           "if_percentile": {
@@ -1518,6 +1710,34 @@
           "series"
         ],
         "title": "IndicatorsOut",
+        "type": "object"
+      },
+      "IndicesOut": {
+        "properties": {
+          "indices": {
+            "items": {
+              "$ref": "#/components/schemas/IndexSummary"
+            },
+            "title": "Indices",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "meta",
+          "indices",
+          "missing"
+        ],
+        "title": "IndicesOut",
         "type": "object"
       },
       "IngestRequest": {
@@ -4272,6 +4492,93 @@
         "summary": "Health",
         "tags": [
           "system"
+        ]
+      }
+    },
+    "/api/v1/indices": {
+      "get": {
+        "description": "Level, returns, volatility and one-year range of every stored market index.",
+        "operationId": "list_indices_api_v1_indices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndicesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Indices",
+        "tags": [
+          "indices"
+        ]
+      }
+    },
+    "/api/v1/indices/compare": {
+      "get": {
+        "description": "Weekly closes, each index rebased to 100 in the first week they all have data.",
+        "operationId": "compare_indices_api_v1_indices_compare_get",
+        "parameters": [
+          {
+            "description": "comma-separated index symbols",
+            "in": "query",
+            "name": "symbols",
+            "required": true,
+            "schema": {
+              "description": "comma-separated index symbols",
+              "title": "Symbols",
+              "type": "string"
+            }
+          },
+          {
+            "description": "default: all history",
+            "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "default: all history",
+              "title": "Years"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Compare Indices",
+        "tags": [
+          "indices"
         ]
       }
     },

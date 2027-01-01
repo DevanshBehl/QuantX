@@ -14,7 +14,7 @@ from app.api.schemas.common import Meta
 from app.api.schemas.market import AlertOut, AnomaliesOut, LayerScores, ScanOut, ScorePoint
 from app.core.config import AppConfig
 from app.data.provider import normalize_symbol
-from app.database.repositories.market import get_asset
+from app.database.repositories.market import get_tradable_asset
 from app.database.session import get_session
 from app.manipulation.scoring import CATEGORIES, DETECTOR_VERSION
 from app.services.anomaly_service import alerts, scored
@@ -78,7 +78,7 @@ def anomalies(
 ) -> AnomaliesOut:
     """Daily scores in the range (≥ min_score) and one alert per MODERATE-or-higher episode."""
     check_range(start, end)
-    asset = get_asset(session, normalize_symbol(symbol))
+    asset = get_tradable_asset(session, normalize_symbol(symbol))
     s = scored(session, cfg)
     rows = in_range(s.table.loc[s.table["symbol"] == asset.symbol], start, end)
     rows = rows.dropna(subset=["sas"])

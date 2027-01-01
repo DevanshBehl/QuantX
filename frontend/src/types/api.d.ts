@@ -200,6 +200,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/indices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Indices
+         * @description Level, returns, volatility and one-year range of every stored market index.
+         */
+        get: operations["list_indices_api_v1_indices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/indices/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Indices
+         * @description Weekly closes, each index rebased to 100 in the first week they all have data.
+         */
+        get: operations["compare_indices_api_v1_indices_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -925,6 +965,65 @@ export interface components {
             /** Roc Auc Ovr */
             roc_auc_ovr?: number | null;
         };
+        /** IndexComparisonOut */
+        IndexComparisonOut: {
+            /**
+             * Base Date
+             * Format: date
+             */
+            base_date: string;
+            /** Dates */
+            dates: string[];
+            meta: components["schemas"]["Meta"];
+            /** Series */
+            series: {
+                [key: string]: (number | null)[];
+            };
+        };
+        /**
+         * IndexSummary
+         * @description Returns are price changes in the index's own currency; null if the history is too short.
+         */
+        IndexSummary: {
+            /** Change 1D */
+            change_1d: number | null;
+            /** Change 1M */
+            change_1m: number | null;
+            /** Change 1Y */
+            change_1y: number | null;
+            /** Change 5Y */
+            change_5y: number | null;
+            /** Currency */
+            currency: string | null;
+            /** Exchange */
+            exchange: string | null;
+            /**
+             * First Date
+             * Format: date
+             */
+            first_date: string;
+            /** From High 1Y */
+            from_high_1y: number;
+            /** High 1Y */
+            high_1y: number;
+            /** Hv 20 */
+            hv_20: number | null;
+            /** Last Close */
+            last_close: number;
+            /**
+             * Last Date
+             * Format: date
+             */
+            last_date: string;
+            /** Low 1Y */
+            low_1y: number;
+            /** Max Drawdown 1Y */
+            max_drawdown_1y: number;
+            /** Name */
+            name: string | null;
+            /** Symbol */
+            symbol: string;
+        };
         /** Indicators */
         Indicators: {
             /** If Percentile */
@@ -955,6 +1054,14 @@ export interface components {
             };
             /** Symbol */
             symbol: string;
+        };
+        /** IndicesOut */
+        IndicesOut: {
+            /** Indices */
+            indices: components["schemas"]["IndexSummary"][];
+            meta: components["schemas"]["Meta"];
+            /** Missing */
+            missing: string[];
         };
         /** IngestRequest */
         IngestRequest: {
@@ -1998,6 +2105,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    list_indices_api_v1_indices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicesOut"];
+                };
+            };
+        };
+    };
+    compare_indices_api_v1_indices_compare_get: {
+        parameters: {
+            query: {
+                /** @description comma-separated index symbols */
+                symbols: string;
+                /** @description default: all history */
+                years?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

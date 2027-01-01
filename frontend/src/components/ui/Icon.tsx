@@ -2,6 +2,7 @@
 const PATHS = {
   overview: 'M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z',
   scanner: 'M2 3.5h12M2 6.5h12M2 9.5h12M2 12.5h12M5.5 2v12',
+  indices: 'M8 14.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM1.5 8h13M8 1.5c-4.3 4-4.3 9 0 13M8 1.5c4.3 4 4.3 9 0 13',
   asset: 'M4 2v12M3 5h2v5H3zM8 3v10M7 6h2v4H7zM12 4v9M11 7h2v3h-2z',
   surveillance: 'M8 1.8l5.2 2v4c0 3-2.2 5.2-5.2 6.4C5 13 2.8 10.8 2.8 7.8v-4zM8 5.5v3M8 10.5v.5',
   predictions: 'M1.5 13.5h13M2.5 13c2-.4 2.6-8.5 5.5-8.5s3.5 8.1 5.5 8.5',

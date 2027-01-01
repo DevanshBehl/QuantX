@@ -1,11 +1,26 @@
 /** React Query hooks over `api`. Query keys start with the endpoint name. */
-import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { api, type BacktestRequest, type Decision, type PortfolioIn } from '../services/endpoints'
+import { api, type Asset, type BacktestRequest, type Decision, type PortfolioIn } from '../services/endpoints'
 
 const MINUTE = 60_000
 
-export const useAssets = () => useQuery({ queryKey: ['assets'], queryFn: () => api.assets(), staleTime: 5 * MINUTE })
+const withoutIndices = (assets: Asset[]) => assets.filter((a) => a.asset_type !== 'index')
+
+/** The asset universe. Indices are tracked on their own page and cannot be analysed or traded. */
+export const useAssets = () =>
+  useQuery({ queryKey: ['assets'], queryFn: () => api.assets(), staleTime: 5 * MINUTE, select: withoutIndices })
+
+export const useIndices = () => useQuery({ queryKey: ['indices'], queryFn: () => api.indices(), staleTime: 5 * MINUTE })
+
+export const useIndexComparison = (symbols: string[], years?: number) =>
+  useQuery({
+    queryKey: ['indexComparison', symbols, years],
+    queryFn: () => api.compareIndices(symbols, years),
+    enabled: symbols.length > 0,
+    staleTime: 5 * MINUTE,
+    placeholderData: keepPreviousData, // no flicker while toggling an index
+  })
 
 export const useOhlcv = (symbol: string, start?: string, end?: string) =>
   useQuery({ queryKey: ['ohlcv', symbol, start, end], queryFn: () => api.ohlcv(symbol, { start, end }), enabled: !!symbol })

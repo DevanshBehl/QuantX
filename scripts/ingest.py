@@ -3,6 +3,7 @@
 Examples (run from the repository root):
 
     backend/.venv/bin/python scripts/ingest.py      # whole universe, dates from config
+    backend/.venv/bin/python scripts/ingest.py --indices   # market indices (tracking only)
     backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
     backend/.venv/bin/python scripts/ingest.py --provider csv \
         --csv-dir ml/datasets/snapshots/2026-12-18
@@ -31,7 +32,11 @@ from app.services.ingest_service import ingest  # noqa: E402
 def main(argv: list[str] | None = None) -> int:
     cfg = get_config()
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    p.add_argument("--symbols", nargs="+", default=cfg.universe, help="default: config universe")
+    what = p.add_mutually_exclusive_group()
+    what.add_argument("--symbols", nargs="+", help="default: config universe")
+    what.add_argument(
+        "--indices", action="store_true", help="the config's market indices instead (no snapshot)"
+    )
     p.add_argument("--start", type=date.fromisoformat, default=cfg.data.start)
     p.add_argument("--end", type=date.fromisoformat, default=cfg.data.end, help="inclusive")
     p.add_argument("--provider", choices=["yfinance", "csv"], default=cfg.data.provider)
@@ -52,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
         result = ingest(
             get_sessionmaker(),
             provider,
-            args.symbols,
+            args.symbols or (cfg.indices if args.indices else cfg.universe),
             args.start,
             args.end,
             max_gap_days=cfg.data.max_gap_days,

@@ -36,7 +36,7 @@ const FACTS: { value: number; suffix?: string; label: string; thousands?: boolea
   { value: 108126, label: 'validated daily price bars', thousands: true },
   { value: 17, suffix: ' years', label: 'of daily history, 2010–2026' },
   { value: 32, label: 'model inputs built without look-ahead' },
-  { value: 24, label: 'API endpoints behind 8 workspaces' },
+  { value: 26, label: 'API endpoints behind 9 workspaces' },
   { value: 394, label: 'automated tests, plus real-browser checks' },
 ]
 
@@ -59,7 +59,7 @@ const MODULES = [
   { id: 'E', title: 'Decision engine', text: 'Buy, sell, hold or no trade, from probabilities, expected return after costs and risk.' },
   { id: 'F', title: 'Risk management', text: 'Stops, targets, position sizes and exposure limits, computed without the model.' },
   { id: 'G', title: 'Backtesting', text: 'Next-day execution, costs, walk-forward forecasts and statistics that check for luck.' },
-  { id: 'H', title: 'Research dashboard', text: 'Eight workspaces that label every number as historical, estimated or simulated.' },
+  { id: 'H', title: 'Research dashboard', text: 'Nine workspaces that label every number as historical, estimated or simulated.' },
 ]
 
 const PIPELINE: { step: string; text: string }[] = [
@@ -418,7 +418,7 @@ export function Landing() {
         <Section>
           <Reveal>
             <h2 className="max-w-2xl text-3xl font-semibold tracking-tight">From market-wide screening to asset-level investigation.</h2>
-            <p className="mt-3 max-w-2xl text-[15px] text-text-muted">Eight connected workspaces, each focused on one analytical question.</p>
+            <p className="mt-3 max-w-2xl text-[15px] text-text-muted">Nine connected workspaces, each focused on one analytical question.</p>
           </Reveal>
           <ol className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
             {PAGES.map((p, i) => (
@@ -470,13 +470,13 @@ export function Landing() {
           <div>
             <p className="eyebrow">Platform</p>
             <ul className="mt-3 space-y-2">
-              {PAGES.slice(0, 4).map((p) => <li key={p.route}><Link to={p.path} className="text-text-muted hover:text-text">{p.title}</Link></li>)}
+              {PAGES.slice(0, 5).map((p) => <li key={p.route}><Link to={p.path} className="text-text-muted hover:text-text">{p.title}</Link></li>)}
             </ul>
           </div>
           <div>
             <p className="eyebrow">Research</p>
             <ul className="mt-3 space-y-2">
-              {PAGES.slice(4).map((p) => <li key={p.route}><Link to={p.path} className="text-text-muted hover:text-text">{p.title}</Link></li>)}
+              {PAGES.slice(5).map((p) => <li key={p.route}><Link to={p.path} className="text-text-muted hover:text-text">{p.title}</Link></li>)}
               <li><a href="#methodology" className="text-text-muted hover:text-text">Methodology</a></li>
             </ul>
           </div>

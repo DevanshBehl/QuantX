@@ -192,6 +192,7 @@ answer.
 - A snapshot folder is a valid `CsvProvider` source, so old experiments can be re-run offline.
 - Prices are written with round-trip float precision: reading a snapshot back gives *exactly*
   the same numbers.
+- Market indices are never written to a snapshot, because training reads the newest one.
 - Re-ingesting on the same day updates that day's folder. A snapshot never mixes providers or
   adjustment modes (that raises `SnapshotInvalid`).
 - Snapshots are git-ignored (they are data, and can be regenerated). The manifest is small enough
@@ -201,6 +202,7 @@ answer.
 
 ```bash
 backend/.venv/bin/python scripts/ingest.py                                   # full universe
+backend/.venv/bin/python scripts/ingest.py --indices                         # market indices, no snapshot
 backend/.venv/bin/python scripts/ingest.py --symbols SPY AAPL --start 2020-01-01
 backend/.venv/bin/python scripts/ingest.py --provider csv --csv-dir <folder>  # offline
 ```

@@ -41,6 +41,9 @@ def test_config_file_path_override(tmp_path: Path, raw: dict[str, Any]) -> None:
         (("benchmark",), "VOO"),  # benchmark not in universe
         (("labels", "threshold_mode"), "quantile"),  # unknown mode
         (("data", "unknown_key"), 1),  # typo protection
+        (("universe",), ["SPY", "^NSEI"]),  # an index would reach the models
+        (("indices",), ["QQQ"]),  # a fund is not an index
+        (("indices",), ["^NSEI", "^NSEI"]),  # duplicates
     ],
 )
 def test_invalid_config_rejected(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:

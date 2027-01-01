@@ -101,6 +101,7 @@ await check('landing page: CTA opens the research workspace', async () => {
 const WORKSPACES = [
   ['/app', 'Data health'],
   ['/app/scanner', 'Market Scanner'],
+  ['/app/indices', 'All indices'],
   ['/app/assets/SPY', 'Price, volume and indicators'],
   ['/app/surveillance', 'Alerts across the universe'],
   ['/app/predictions/SPY', 'Reliability rule'],
@@ -183,6 +184,7 @@ if (SHOTS) {
     ['07-decision-intelligence', '/app/decisions/AMC', 'Buy conditions', 1400],
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
     ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
+    ['10-indices', '/app/indices', 'Growth compared', 1700],
   ]
   for (const [name, path, marker, height] of pages) {
     await check(`screenshot ${name}`, async () => {

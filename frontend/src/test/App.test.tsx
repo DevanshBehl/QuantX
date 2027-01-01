@@ -22,12 +22,12 @@ function renderAt(path: string) {
 }
 
 describe('App shell', () => {
-  it('links to all 8 workspaces in the design order', async () => {
+  it('links to all 9 workspaces in the design order', async () => {
     renderAt('/app')
-    expect(PAGES).toHaveLength(8)
+    expect(PAGES).toHaveLength(9)
     const nav = screen.getByRole('navigation', { name: 'Main' })
     const names = PAGES.map((p) => p.title)
-    expect(names).toEqual(['Overview', 'Market Scanner', 'Asset Research', 'Market Surveillance',
+    expect(names).toEqual(['Overview', 'Market Scanner', 'Market Indices', 'Asset Research', 'Market Surveillance',
       'Predictive Research', 'Decision Intelligence', 'Risk & Exposure', 'Backtesting'])
     for (const p of PAGES) expect(within(nav).getByRole('link', { name: p.title })).toHaveAttribute('href', p.path)
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()

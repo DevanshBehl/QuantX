@@ -53,3 +53,6 @@ export const series = {
   drawdown: colors.negative,
   anomaly: colors.warning,
 } as const
+
+/** Distinct line colours for the index comparison, in the order the indices are listed. */
+export const indexPalette = ['#FBBF24', '#F472B6', '#FB923C', '#60A5FA', '#34D399', '#A78BFA', '#22D3EE', '#F87171'] as const

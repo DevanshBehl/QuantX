@@ -33,6 +33,9 @@ export type Trades = S['TradesOut']
 export type PredictionHistory = S['PredictionHistoryOut']
 export type ModelEvaluation = S['ModelEvaluationOut']
 export type Overview = S['OverviewOut']
+export type Indices = S['IndicesOut']
+export type IndexSummary = S['IndexSummary']
+export type IndexComparison = S['IndexComparisonOut']
 export type LayerScores = S['LayerScores']
 
 type Query = Record<string, string | number | boolean | null | undefined>
@@ -57,6 +60,9 @@ export const api = {
   dataQuality: (symbol: string) => apiFetch<DataQuality>(`/data/quality/${sym(symbol)}`),
   ohlcv: (symbol: string, q?: { start?: string; end?: string; limit?: number }) =>
     apiFetch<Ohlcv>(`/market/${sym(symbol)}/ohlcv${qs(q)}`),
+  indices: () => apiFetch<Indices>('/indices'),
+  compareIndices: (symbols: string[], years?: number) =>
+    apiFetch<IndexComparison>(`/indices/compare${qs({ symbols: symbols.join(','), years })}`),
   indicators: (symbol: string, q?: { start?: string; end?: string; indicators?: string }) =>
     apiFetch<Indicators>(`/analysis/${sym(symbol)}/indicators${qs(q)}`),
   anomalies: (symbol: string, q?: { start?: string; end?: string; min_score?: number }) =>

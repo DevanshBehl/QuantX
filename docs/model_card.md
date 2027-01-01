@@ -1,4 +1,4 @@
-# Model card: QUANTX direction model
+ck# Model card: QUANTX direction model
 
 The model that estimates, for one asset and one trading day, the probabilities that the price is
 UP, SIDEWAYS or DOWN five trading days later. Format after Mitchell et al. (2019), adapted to the

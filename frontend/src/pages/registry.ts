@@ -2,7 +2,7 @@ import type { IconName } from '../components/ui/Icon'
 import type { DataNature } from '../theme/tokens'
 
 /**
- * The 8 research workspaces (design.md §4): labels, order and routes are fixed here, so the
+ * The 9 research workspaces (design.md §4, plus Market Indices): labels, order and routes are fixed here, so the
  * navigation, breadcrumbs and page titles never disagree.
  */
 export interface PageDef {
@@ -22,6 +22,8 @@ export const PAGES: PageDef[] = [
     subtitle: 'Data coverage, model state, alert counts and the latest backtest.' },
   { path: `${APP}/scanner`, route: `${APP}/scanner`, title: 'Market Scanner', icon: 'scanner', nature: 'model_estimate', phase: 'built',
     subtitle: 'Compare the asset universe and find assets worth investigating.' },
+  { path: `${APP}/indices`, route: `${APP}/indices/:symbol?`, title: 'Market Indices', icon: 'indices', nature: 'historical', phase: 'built',
+    subtitle: 'Nifty 50, Nasdaq 100 and other major indices, tracked side by side.' },
   { path: `${APP}/assets/SPY`, route: `${APP}/assets/:symbol`, title: 'Asset Research', icon: 'asset', nature: 'historical', phase: 'built',
     subtitle: "One asset's daily price action, indicators and data coverage." },
   { path: `${APP}/surveillance`, route: `${APP}/surveillance/:symbol?`, title: 'Market Surveillance', icon: 'surveillance', nature: 'model_estimate', phase: 'built',
@@ -44,4 +46,5 @@ export function pageFor(pathname: string): PageDef | undefined {
     .sort((a, b) => base(b).length - base(a).length)[0]
 }
 
+export const indexPath = (symbol: string) => `${APP}/indices/${encodeURIComponent(symbol)}`
 export const assetPath = (symbol: string) => `${APP}/assets/${encodeURIComponent(symbol)}`
