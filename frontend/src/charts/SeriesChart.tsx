@@ -43,10 +43,10 @@ export function SeriesChart({ data, series, format, height = 220, domain, zero =
             {zero && <ReferenceLine y={0} stroke={colors.borderStrong} />}
             {series.map((s) =>
               s.kind === 'area' ? (
-                <Area key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.2}
+                <Area key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.5}
                   fill={s.color} fillOpacity={0.15} connectNulls={false} dot={false} {...animate} />
               ) : (
-                <Line key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.5}
+                <Line key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.75}
                   strokeDasharray={s.dashed ? '4 3' : undefined} connectNulls={false} dot={false} activeDot={{ r: 3 }} {...animate} />
               ),
             )}

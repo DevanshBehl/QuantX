@@ -62,7 +62,7 @@ function LayerBars({ layers, weights }: { layers: LayerScores | null | undefined
               </span>
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden bg-surface-2" aria-hidden="true">
-              <div className="h-full bg-info/80" style={{ width: `${(v ?? 0) * 100}%` }} />
+              <div className="h-full animate-grow-x bg-graph-1" style={{ width: `${(v ?? 0) * 100}%` }} />
             </div>
           </li>
         )
@@ -74,7 +74,7 @@ function LayerBars({ layers, weights }: { layers: LayerScores | null | undefined
 function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScores; cuts: number[] }) {
   const ind = alert.indicators
   const fired = new Set(ind.rules_fired)
-  const z = (v: number | null | undefined) => (v !== null && v !== undefined && Math.abs(v) >= 3 ? 'text-warning' : '')
+  const z = (v: number | null | undefined) => (v !== null && v !== undefined && Math.abs(v) >= 3 ? 'font-semibold text-white' : 'text-text-muted')
   const window = useMemo(
     () => ({ start: addDays(alert.detection_date, -180), end: addDays(alert.detection_date, 90) }),
     [alert.detection_date],
@@ -125,7 +125,7 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
         <ul className="space-y-2.5">
           {RULES.map((r) => (
             <li key={r.id} className="flex gap-2.5 text-xs">
-              <span className={`mt-0.5 flex size-4 items-center justify-center rounded-full ${fired.has(r.id) ? 'bg-warning-mark/15 text-warning' : 'bg-surface-2 text-text-faint'}`}>
+              <span className={`mt-0.5 flex size-4 items-center justify-center rounded-full ${fired.has(r.id) ? 'bg-white text-black' : 'bg-surface-2 text-text-faint'}`}>
                 <Icon name={fired.has(r.id) ? 'check' : 'cross'} className="size-3" />
               </span>
               <span>
@@ -216,12 +216,12 @@ export function Surveillance() {
         )}
       </PageHeader>
 
-      <div role="note" className="flex gap-3 rounded-lg border border-warning-mark/40 bg-notice px-4 py-3 text-[13px] text-text-muted">
+      <div role="note" className="flex gap-3 rounded-lg border border-border-strong bg-surface px-4 py-3 text-[13px] text-text-muted">
         <Icon name="info" className="mt-0.5 size-4 text-warning" />
         {ANOMALY_LIMITATION}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_370px]">
         <Card
           className="xl:sticky xl:top-4" // stays beside the longer evidence column
           title={sym ? `Alerts for ${sym} (all history)` : 'Alerts across the universe'}
@@ -229,7 +229,7 @@ export function Surveillance() {
           description={<>One alert per episode, shown on its peak day. Click a row to see its evidence. Data as of <span className="num">{asOf ?? '–'}</span>.</>}
           actions={
             <div className="flex gap-1.5">
-              {(['CRITICAL', 'HIGH', 'MODERATE'] as const).map((c) => counts[c] ? <Badge key={c} tone={c === 'CRITICAL' ? 'negative' : c === 'HIGH' ? 'high' : 'warning'}>{counts[c]} {c}</Badge> : null)}
+              {(['CRITICAL', 'HIGH', 'MODERATE'] as const).map((c) => counts[c] ? <Badge key={c} tone={c === 'CRITICAL' ? 'solid' : c === 'HIGH' ? 'strong' : 'soft'}>{counts[c]} {c}</Badge> : null)}
             </div>
           }
           flush

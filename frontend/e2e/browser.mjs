@@ -140,17 +140,15 @@ await check('indices: funds outside the US show estimates and open in their own 
   await waitFor(`${text('Equity (INR)')} && ${text('₹')}`, 'rupee amounts')
 })
 
-await check('theme: dark mode recolours the page and survives a reload', async () => {
-  const panel = () => js(`getComputedStyle(document.querySelector('main section section')).backgroundColor`)
-  await go('/app')
-  await waitFor(text('Data health'), 'overview')
-  const light = await panel()
-  await js(`document.querySelector('button[aria-label="Switch to the dark theme"]').click()`)
-  if (await panel() === light) throw new Error('the panels did not change colour')
-  await go('/app')
-  await waitFor(`document.documentElement.dataset.theme === 'dark'`, 'the saved theme')
-  await waitFor(text('Data health'), 'overview')
-  await js(`document.querySelector('button[aria-label="Switch to the light theme"]').click()`)
+await check('search: Ctrl K finds an asset and opens it', async () => {
+  await go('/app/risk')
+  await waitFor(text('Position sizing'), 'risk page')
+  await js(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }))`)
+  await waitFor(`document.querySelectorAll('[role="option"]').length > 30`, 'workspaces and assets')
+  await setValue('input[role="combobox"]', 'gamestop')
+  await waitFor(`document.querySelectorAll('[role="option"]').length === 1`, 'one match')
+  await js(`document.querySelector('[role="option"]').click()`)
+  await waitFor(`location.pathname === '/app/assets/GME'`, 'the asset page')
 })
 
 await check('indices: the growth comparison can use one currency', async () => {

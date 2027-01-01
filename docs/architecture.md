@@ -90,7 +90,7 @@ scripts, from notebooks (`ml/` imports `backend/app`), and from tests.
 
 React + TypeScript (strict) built with Vite, styled with Tailwind CSS. TanStack Query handles
 fetching, caching and loading/error states. The visual design follows [`design.md`](../design.md):
-the colour, type and spacing tokens are defined once in `frontend/src/index.css`, for a light and a dark theme, and named in
+the colour, type and spacing tokens are defined once in `frontend/src/index.css`, and named in
 `frontend/src/theme/tokens.ts` for the chart libraries (Lightweight Charts for prices,
 Recharts for statistics).
 

@@ -138,10 +138,10 @@ function GlobalFunds() {
         : d.funds.length === 0 ? <Empty>No fund data is stored yet. Run scripts/ingest.py --funds to download it.</Empty>
         : (
           <>
-            <p role="note" className="border-b border-border px-5 py-3 text-[13px] leading-relaxed text-text-muted">
+            <p role="note" className="px-5 pb-4 text-[13px] leading-relaxed text-text-muted">
               {m ? (
                 <>
-                  <Badge tone={m.is_reliable ? 'info' : 'warning'} icon={m.is_reliable ? undefined : 'alert'}>{m.is_reliable ? 'EXPERIMENT' : 'NOT RELIABLE'}</Badge>{' '}
+                  <Badge tone={m.is_reliable ? 'soft' : 'soft'} icon={m.is_reliable ? undefined : 'alert'}>{m.is_reliable ? 'EXPERIMENT' : 'NOT RELIABLE'}</Badge>{' '}
                   {m.is_reliable ? 'This separate model passed the reliability rule. '
                     : 'This separate model failed the reliability rule, so do not act on these estimates. '}
                   Against always quoting the usual shares of up, sideways and down, its error was {pct(Math.abs(m.cv_skill), 1)} {m.cv_skill >= 0 ? 'lower' : 'higher'} in
@@ -199,8 +199,8 @@ const PERIODS = [
 
 function LevelBadge({ level }: { level: 'UNUSUAL' | 'EXTREME' }) {
   return level === 'EXTREME'
-    ? <Badge tone="negative" icon="alert" title="Rarer than 1 day in 1,000 in the reference period">EXTREME</Badge>
-    : <Badge tone="warning" title="Rarer than 1 day in 100 in the reference period">UNUSUAL</Badge>
+    ? <Badge tone="solid" icon="alert" title="Rarer than 1 day in 1,000 in the reference period">EXTREME</Badge>
+    : <Badge tone="soft" title="Rarer than 1 day in 100 in the reference period">UNUSUAL</Badge>
 }
 
 /** Price-only alerts, newest first. Neighbouring days are one alert, dated at the most extreme. */

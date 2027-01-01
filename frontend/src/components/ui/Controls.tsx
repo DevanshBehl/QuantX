@@ -1,14 +1,17 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
+import { useSlider } from '../../lib/motion'
+import { Slider } from './Motion'
+
 /**
  * The few controls every page uses, so sizes, paddings and states are identical everywhere
- * (design.md §3: small radius, compact, accent only for the primary action and the selected option).
+ * (design.md §3: compact; solid white marks the primary action and the selected option).
  */
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-bg font-medium hover:bg-accent/90',
-  secondary: 'border border-border-strong bg-surface text-text hover:bg-surface-2 hover:border-text-faint',
+  primary: 'bg-white text-black font-medium hover:bg-white/85',
+  secondary: 'border border-border-strong bg-input text-text hover:bg-surface-2 hover:border-text-faint',
   ghost: 'text-text-muted hover:text-text hover:bg-surface-2',
 }
 
@@ -21,7 +24,7 @@ export function Button({ variant = 'secondary', size = 'md', className = '', chi
     <button
       type="button"
       {...rest}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md ${sz} ${VARIANTS[variant]} disabled:pointer-events-none disabled:opacity-40 ${className}`}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-md active:scale-[0.97] ${sz} ${VARIANTS[variant]} disabled:pointer-events-none disabled:opacity-40 ${className}`}
     >
       {children}
     </button>
@@ -35,8 +38,10 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
   value: T
   onChange: (v: T) => void
 }) {
+  const box = useSlider<HTMLDivElement>(value)
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-md overflow-hidden border border-border-strong bg-input">
+    <div ref={box} role="group" aria-label={label} className="relative inline-flex rounded-md border border-border-strong bg-input p-0.5">
+      <Slider className="rounded-[5px] bg-white" />
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -45,8 +50,9 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             type="button"
             title={o.title}
             aria-pressed={on}
+            data-on={on}
             onClick={() => onChange(o.value)}
-            className={`h-[30px] border-border px-3 text-xs not-first:border-l ${on ? 'bg-accent-soft font-medium text-accent' : 'text-text-muted hover:bg-surface-2 hover:text-text'}`}
+            className={`relative h-[26px] rounded-[5px] px-3 text-xs ${on ? 'font-medium text-black' : 'text-text-muted hover:text-text'}`}
           >
             {o.label}
           </button>
@@ -63,7 +69,7 @@ export function Toggle({ on, onClick, children, swatch }: { on: boolean; onClick
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs ${on ? 'border-border-strong bg-surface-2 text-text' : 'border-border text-text-muted hover:border-border-strong hover:text-text'}`}
+      className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs active:scale-[0.97] ${on ? 'border-border-strong bg-surface-2 text-text' : 'border-border text-text-muted hover:border-border-strong hover:text-text'}`}
     >
       {swatch && <span aria-hidden="true" className="h-0.5 w-3 rounded-full" style={{ background: swatch, opacity: on ? 1 : 0.4 }} />}
       {children}

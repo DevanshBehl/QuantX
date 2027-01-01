@@ -1,6 +1,6 @@
 import { colors, fonts } from '../theme/tokens'
 
-/** Shared Recharts styling (design.md §8): panel background, minimal grid, muted axes. */
+/** Shared Recharts styling (design.md §8): raised background, minimal grid, muted axes. */
 export const axis = {
   stroke: colors.borderStrong,
   tick: { fill: colors.textFaint, fontSize: 11, fontFamily: fonts.sans },
@@ -11,13 +11,13 @@ export const grid = { stroke: colors.border, strokeOpacity: 0.7, strokeDasharray
 
 export const tooltip = {
   contentStyle: {
-    background: colors.surface,
+    background: colors.surface2,
     border: `1px solid ${colors.borderStrong}`,
-    borderRadius: 4,
+    borderRadius: 8,
     fontSize: 12,
     fontFamily: fonts.sans,
     color: colors.text,
-    boxShadow: '0 8px 24px -12px rgb(15 28 48 / 0.35)',
+    boxShadow: '0 16px 40px -12px rgb(0 0 0 / 0.9)',
     padding: '8px 10px',
   },
   labelStyle: { color: colors.textMuted, fontFamily: fonts.sans, marginBottom: 4 },
@@ -31,9 +31,9 @@ export const axisTitle = (value: string, position: 'insideBottom' | 'insideLeft'
     ? { value, angle: -90, position, offset: 12, fill: colors.textFaint, fontSize: 11, style: { textAnchor: 'middle' as const } }
     : { value, position, offset: -2, fill: colors.textFaint, fontSize: 11 }
 
-/** Charts draw in once, briefly; under prefers-reduced-motion they appear at once. */
+/** Charts draw themselves in once; under prefers-reduced-motion they appear at once. */
 export const animate = {
   isAnimationActive: typeof window === 'undefined' || !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-  animationDuration: 250,
+  animationDuration: 1000,
   animationEasing: 'ease-out' as const,
 }

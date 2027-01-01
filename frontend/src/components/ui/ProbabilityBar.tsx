@@ -17,16 +17,16 @@ export function ProbabilityBar({ p, compact = false }: { p: Probs | null | undef
   if (!p) return <span className="text-xs text-text-faint">No estimate</span>
   const text = `Probability up ${pct(p.up)}, sideways ${pct(p.sideways)}, down ${pct(p.down)}`
   return (
-    <div className={compact ? 'w-56' : 'w-full'} aria-label={text} role="img" title={text}>
-      <div className={`flex overflow-hidden rounded-[2px] ${compact ? 'h-1.5' : 'h-2.5'}`}>
-        <div className="flex w-full gap-0.5">
+    <div className={compact ? 'w-52' : 'w-full'} aria-label={text} role="img" title={text}>
+      <div className={`flex overflow-hidden rounded-full ${compact ? 'h-1.5' : 'h-2.5'}`}>
+        <div className="flex w-full gap-0.5 animate-grow-x">
           {PARTS.map((x) => <div key={x.key} style={{ width: `${p[x.key] * 100}%`, background: x.color }} />)}
         </div>
       </div>
-      <div className={`mt-1.5 flex justify-between text-text-muted ${compact ? 'text-[10.5px]' : 'text-xs'}`} aria-hidden="true">
+      <div className={`mt-1.5 flex justify-between text-text-muted ${compact ? 'text-[10px]' : 'text-xs'}`} aria-hidden="true">
         {PARTS.map((x) => (
           <span key={x.key} className="inline-flex items-center gap-1">
-            <span className="size-1.5" style={{ background: x.color }} />
+            <span className="size-1.5 rounded-full" style={{ background: x.color }} />
             {x.label} <span className="num text-text">{pct(p[x.key], compact ? 0 : 1)}</span>
           </span>
         ))}

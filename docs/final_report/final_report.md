@@ -153,7 +153,7 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 419 backend and 48 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| Tests | 419 backend and 49 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
 | End to end | A pipeline test through the API, and 30 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |

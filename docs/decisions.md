@@ -628,6 +628,8 @@ backtests do not use the forecast.
 
 ### D69. A light institutional look replaces the dark emerald one
 
+*Replaced by D70.*
+
 **Choice:** white panels on cool grey with a navy frame, one cobalt accent and IBM Plex Sans; a dark theme
 is one click away and remembered. Labels such as HISTORICAL became quiet marks with different shapes.
 Glow, gradients, hover lifts and staggered animations were removed.
@@ -636,3 +638,15 @@ meaning. Now green and red only mean up and down, or good and bad. A light page 
 **How:** every colour is a CSS variable defined once in `src/index.css`. SVG charts use the variables
 directly; the price chart is a canvas, so it reads their values and redraws when the theme changes. This
 replaces the colours and fonts of D49 and the mirrored token file.
+
+### D70. Jet black and white, with colour only in the graphs
+
+**Choice:** one black theme. The interface uses only shades of white; the `graph-*` colours appear only in
+charts and data bars. The theme switch of D69 is gone. Asset lists in the top bar became a search (⌘K) over
+workspaces and assets, page controls moved into one bar, and the Overview leads with its graphs.
+**Why:** the user's choice of look. It also keeps the point of D69: colour that appears only on data always
+means something.
+**How states stay readable:** by word, icon and weight (outline, tint, solid white). Gains and losses in
+text keep their + or − sign, and gains are brighter.
+**Graph colours:** the usual green and red failed the colour-blind check on black, so up is teal.
+**Motion:** plain CSS and small hooks in `src/lib/motion.ts`, no library; off under `prefers-reduced-motion`.

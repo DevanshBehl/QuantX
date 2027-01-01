@@ -4,7 +4,7 @@
 >
 > **Product:** QUANTX — AI-Powered Market Intelligence & Probabilistic Trading System  
 > **Positioning:** Institutional-style quantitative research and market intelligence workstation  
-> **Primary experience:** Desktop-first, light with a dark option, precise, analytical, information-dense  
+> **Primary experience:** Desktop-first, jet black, precise, analytical, information-dense  
 > **Project status:** Research MVP; historical data and simulated trading only
 
 ---
@@ -51,10 +51,11 @@ The result should feel measured, technical, trustworthy and purpose-built.
 
 ### Visual characteristics
 
-- Light by default (white panels on a cool grey page), with a dark theme the user can switch to.
-- A navy navigation frame in both themes.
-- One accent, cobalt, for links, selection and the primary button.
-- Green and red only for up and down, or good and bad. Never as decoration.
+- Jet black, with everything in the interface drawn in shades of white. There is one theme.
+- Colour belongs to the graphs alone, so the data is the only coloured thing on a page.
+- A state is told by its words, its icon and its weight (outline, tint, solid white), never by a hue.
+- Solid white marks the one selected or primary thing.
+- Motion: sections rise in, figures count up, graphs draw themselves, the selection slides, and a faint light follows the pointer. Each runs once, except the price strip, which can be paused. All of it is off under `prefers-reduced-motion`.
 - Thin, low-contrast structural borders.
 - Compact, consistent spacing.
 - Dense but legible data tables.
@@ -72,20 +73,18 @@ Use these tokens centrally. Do not define unrelated colours or spacing values in
 
 Values live only in `frontend/src/index.css`.
 
-| Token | Light | Dark | Usage |
-|---|---|---|---|
-| `bg` | `#EEF1F5` | `#0C121C` | Page |
-| `surface` | `#FFFFFF` | `#121A27` | Panels |
-| `surface-2` | `#F4F6F9` | `#192333` | Table heads, hover |
-| `chrome` | `#0F1C30` | `#0A101A` | Navigation and landing page bands |
-| `border` / `border-strong` | `#DDE2EA` / `#B9C2CF` | `#243044` / `#3B4A62` | Separators / control outlines |
-| `text` / `text-muted` / `text-faint` | `#101C2E` / `#43516A` / `#5F6D84` | `#E6EBF2` / `#A6B2C4` / `#8492A7` | Text levels |
-| `accent` | `#1F4FA3` | `#7BA7F2` | Links, selection, primary button |
-| `positive` / `negative` | `#0B7F5B` / `#C5362F` | `#3FB68B` / `#EA6B64` | Up / down, good / bad |
-| `warning` / `high` | `#8F5600` / `#B8440C` | `#DBA544` / `#EA8A50` | Text of the anomaly steps |
-| `warning-mark` / `high-mark` | `#E3A008` / `#E8631C` | `#D9A032` / `#E5732F` | Their bars and chart marks |
-| `info` / `neutral` | `#1F5FBF` / `#7D899B` | `#6BA6F0` / `#8492A7` | Model information / neutral |
-| `chart-1` to `chart-8` | see CSS | see CSS | Line colours, a colour-blind-checked set in fixed order |
+| Token | Value | Usage |
+|---|---|---|
+| `bg` | `#000000` | Page, navigation, top bar |
+| `surface` / `surface-2` | `#0A0A0A` / `#161616` | Panels / hover, raised parts |
+| `border` / `border-strong` | `#222222` / `#3D3D3D` | Separators / control outlines |
+| `text` / `text-muted` / `text-faint` | `#F7F7F7` / `#B0B0B0` / `#8A8A8A` | Text levels |
+| `accent` | `#FFFFFF` | Selection, primary button, focus |
+| `graph-up` / `graph-down` | `#12B0A0` / `#E5484D` | Graphs only: up / down |
+| `graph-warning` / `graph-high` | `#D28E05` / `#E76624` | Graphs only: anomaly steps |
+| `graph-1` to `graph-8` | see CSS | Graphs only: series, in fixed order |
+
+The up/down pair and the series set both pass the colour-blind checks on `surface`.
 
 Use semantic colours consistently. Do not use green as a general decorative colour. Pair colour with labels, icons or text so meaning is not conveyed by colour alone.
 
@@ -105,7 +104,7 @@ Typography rules:
 
 - Base spacing unit: 4px.
 - Common spacing: 4, 8, 12, 16, 20, 24, 32px.
-- Panel radius: 5px. Inputs and buttons: 4px. Badges: 3px.
+- Panel radius: 12px. Inputs and buttons: 7px. Badges: 5px.
 - Borders: 1px, low contrast.
 - Avoid pill-shaped controls except compact status badges where appropriate.
 
@@ -152,7 +151,7 @@ The labels may be accompanied by concise explanatory subtitles in page headers. 
 **Left sidebar**
 - QUANTX wordmark and simple geometric mark.
 - Workspace navigation.
-- Active item uses a subtle emerald-tinted background and accent indicator.
+- A solid white highlight slides to the active item.
 - Compact collapse control.
 - Bottom area: environment label and application version if available.
 
@@ -199,13 +198,13 @@ Do not imply institutional adoption, regulatory approval, audited performance, l
 
 ### Landing page visual direction
 
-- Use the same design system as the application, with navy bands for the opening and closing sections.
+- Use the same design system as the application; the closing section inverts to white.
 - Use a restrained editorial layout with strong typography.
 - Introduce generous spacing compared with the dense research application.
 - Use a real product-interface preview or a carefully constructed static mockup based on actual supported modules.
 - Avoid stock photos of traders, skyscrapers, bulls/bears, coins, rockets or AI brains.
 - Avoid fabricated performance charts and unsupported performance claims.
-- No background texture, gradients, glow or floating effects.
+- One background motif: a faint run of white candles behind the headline.
 - Motion should be subtle and respect `prefers-reduced-motion`.
 
 ### Landing page structure

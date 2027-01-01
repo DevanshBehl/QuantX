@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 import { Mark } from '../../components/layout/Sidebar'
 import { Badge, CategoryBadge, DecisionBadge, StatusBadge } from '../../components/ui/Badges'
 import { Icon, type IconName } from '../../components/ui/Icon'
+import { CountUp, Reveal } from '../../components/ui/Motion'
 import { ProbabilityBar } from '../../components/ui/ProbabilityBar'
+import { followPointer } from '../../lib/motion'
 import { APP, PAGES } from '../registry'
 
 /**
@@ -36,7 +38,7 @@ const FACTS: { value: number; suffix?: string; label: string; thousands?: boolea
   { value: 17, suffix: ' years', label: 'of daily history, 2010–2026' },
   { value: 32, label: 'model inputs built without look-ahead' },
   { value: 30, label: 'API endpoints behind 9 workspaces' },
-  { value: 467, label: 'automated tests, plus real-browser checks' },
+  { value: 468, label: 'automated tests, plus real-browser checks' },
 ]
 
 const CAPABILITIES: { icon: IconName; title: string; text: string }[] = [
@@ -80,10 +82,10 @@ const METHOD_POINTS = [
   'Model and data snapshot metadata for reproducibility.',
 ]
 
-const FINDINGS: { metric: string; label: string; text: string; tone: string }[] = [
-  { metric: '94%', label: 'of injected pump-and-dumps detected', text: 'At only 0.47 false alerts per asset-year on real data. Its most extreme real alerts were the 2021 meme-stock episodes and genuine news, none with a finding of manipulation.', tone: 'text-positive' },
-  { metric: '1.3%', label: 'better than the base rates', text: 'On the locked test years (2022–2026) the best model beats always forecasting the historical frequencies, with a calibration error of 0.013. A real edge, but a tiny one.', tone: 'text-info' },
-  { metric: '0', label: 'trades, by design', text: 'The models still fail the full reliability rule, so the system refuses to trade. With that safeguard switched off, the signals return +0.1% over 4.5 years, against +94% for buying and holding.', tone: 'text-warning' },
+const FINDINGS: { metric: string; label: string; text: string }[] = [
+  { metric: '94%', label: 'of injected pump-and-dumps detected', text: 'At only 0.47 false alerts per asset-year on real data. Its most extreme real alerts were the 2021 meme-stock episodes and genuine news, none with a finding of manipulation.' },
+  { metric: '1.3%', label: 'better than the base rates', text: 'On the locked test years (2022–2026) the best model beats always forecasting the historical frequencies, with a calibration error of 0.013. A real edge, but a tiny one.' },
+  { metric: '0', label: 'trades, by design', text: 'The models still fail the full reliability rule, so the system refuses to trade. With that safeguard switched off, the signals return +0.1% over 4.5 years, against +94% for buying and holding.' },
 ]
 
 const PRINCIPLES = [
@@ -99,20 +101,44 @@ const LIMITATION =
   'QUANTX uses historical OHLCV data. Price-volume patterns can arise from legitimate events and cannot establish intent. ' +
   'The platform does not detect order-book or participant-level behaviours such as spoofing, layering or wash trading.'
 
-function Section({ id, children, tint = false }: { id?: string; children: ReactNode; tint?: boolean }) {
+function Section({ id, title, lead, children }: { id?: string; title: string; lead?: string; children: ReactNode }) {
   return (
-    <section id={id} className={`scroll-mt-16 border-b border-border ${tint ? 'bg-surface/60' : ''}`}>
-      <div className="mx-auto max-w-6xl px-5 py-20 md:py-20">{children}</div>
+    <section id={id} className="scroll-mt-16 border-t border-border">
+      <div className="mx-auto max-w-6xl px-5 py-24 md:py-32">
+        <Reveal>
+          <h2 className="max-w-4xl text-4xl font-semibold leading-[1.08] tracking-[-0.03em] md:text-[3.25rem]">{title}</h2>
+          {lead && <p className="mt-6 max-w-2xl text-base leading-relaxed text-text-muted">{lead}</p>}
+        </Reveal>
+        {children}
+      </div>
     </section>
   )
 }
 
-function Fact({ value, suffix = '', label, thousands }: (typeof FACTS)[number]) {
+/** Words that come into focus one after another (the heading carries the sentence as its label). */
+function Words({ text }: { text: string }) {
+  return text.split(' ').map((w, i) => (
+    <span key={i} aria-hidden="true">{i > 0 && ' '}<span className="inline-block animate-word" style={{ animationDelay: `${i * 70}ms` }}>{w}</span></span>
+  ))
+}
+
+/** A made-up run of candles, without prices or dates: behind the headline and in the preview. */
+const CANDLES = Array.from({ length: 72 }, (_, i) => {
+  const level = (x: number) => 150 - x * 1.1 + 34 * Math.sin(x / 7) + 16 * Math.sin(x / 2.3) + 8 * Math.sin(x * 1.9)
+  const [open, close] = [level(i), level(i + 1)]
+  return { x: i * 20 + 6, top: Math.min(open, close), h: Math.max(Math.abs(open - close), 3), wick: 8 + 7 * Math.abs(Math.sin(i * 2.7)), up: close < open }
+})
+function Candles() {
   return (
-    <div className="bg-surface p-5">
-      <p className="num text-3xl font-semibold text-text">{thousands ? value.toLocaleString() : value}{suffix}</p>
-      <p className="mt-1 text-[13px] text-text-muted">{label}</p>
-    </div>
+    <svg viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-24 h-[420px] w-full opacity-45 [mask-image:radial-gradient(ellipse_at_center,transparent_22%,#000_75%)]">
+      {CANDLES.map((c, i) => (
+        <g key={c.x} className="animate-grow-y" style={{ animationDelay: `${300 + i * 16}ms` }} stroke="#fff" fill={c.up ? '#fff' : '#000'}>
+          <path d={`M${c.x + 4} ${c.top - c.wick}v${c.h + c.wick * 2}`} />
+          <rect x={c.x} y={c.top} width="8" height={c.h} />
+        </g>
+      ))}
+    </svg>
   )
 }
 
@@ -124,21 +150,22 @@ function Preview() {
     { s: 'CCC', p: { up: 0.33, sideways: 0.36, down: 0.31 }, d: 'HOLD' as const, c: 'MODERATE' as const },
   ]
   return (
-    <div data-theme="light">
-      <figure className="min-w-0 rounded-xl bg-surface p-5" aria-label="Illustrative preview of the research workspace">
+    <div>
+      <figure onPointerMove={followPointer} className="panel relative min-w-0 rounded-xl p-5 shadow-[0_-40px_120px_-40px_rgb(255_255_255/0.14)] md:p-6" aria-label="Illustrative preview of the research workspace">
         <div className="mb-3 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-text-muted"><Icon name="scanner" /> Market Scanner</div>
-          <Badge tone="neutral">ILLUSTRATIVE</Badge>
+          <Badge tone="outline">ILLUSTRATIVE</Badge>
         </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[440px] text-[12px]">
+          <table className="w-full min-w-[440px] text-[13px]">
             <thead className="text-left text-xs text-text-faint">
               <tr className="border-b border-border"><th className="py-1.5 font-medium">Asset</th><th className="py-1.5 font-medium">Direction probabilities</th><th className="py-1.5 font-medium">Decision</th><th className="py-1.5 font-medium">Anomaly</th></tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.s} className="border-b border-border/60">
-                  <td className="py-2 font-medium">{r.s}</td>
+                  <td className="py-3 font-medium">{r.s}</td>
                   <td className="py-2"><ProbabilityBar p={r.p} compact /></td>
                   <td className="py-2"><DecisionBadge decision={r.d} /></td>
                   <td className="py-2"><CategoryBadge category={r.c} /></td>
@@ -146,12 +173,20 @@ function Preview() {
               ))}
             </tbody>
           </table>
+          <svg viewBox="0 0 800 150" preserveAspectRatio="none" className="mt-5 h-28 w-full" role="img" aria-label="Illustrative price chart">
+            {CANDLES.slice(0, 40).map((c, i) => (
+              <g key={c.x} className={`animate-grow-y ${c.up ? 'fill-graph-up stroke-graph-up' : 'fill-graph-down stroke-graph-down'}`} style={{ animationDelay: `${1000 + i * 20}ms` }}>
+                <path d={`M${c.x + 5} ${c.top - c.wick - 62}v${c.h + c.wick * 2}`} vectorEffect="non-scaling-stroke" />
+                <rect x={c.x} y={c.top - 62} width="10" height={c.h} stroke="none" />
+              </g>
+            ))}
+          </svg>
         </div>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <div className="rounded-lg border border-border p-3">
             <p className="eyebrow">Anomaly evidence · BBB</p>
             <ul className="mt-2 space-y-1 text-[11px] text-text-muted">
-              <li className="flex justify-between gap-2"><span>Volume (z-score)</span><span className="num text-warning">+4.1</span></li>
+              <li className="flex justify-between gap-2"><span>Volume (z-score)</span><span className="num font-semibold text-white">+4.1</span></li>
               <li className="flex justify-between gap-2"><span>Rules triggered</span><span>Volume spike</span></li>
               <li className="flex justify-between gap-2"><span>Isolation Forest rank</span><span className="num">98.7%</span></li>
             </ul>
@@ -163,24 +198,33 @@ function Preview() {
             <p className="mt-2 text-[11px] text-text-muted">The engine abstained: the model has not passed the reliability rule.</p>
           </div>
         </div>
+        </div>
         <figcaption className="mt-3 text-[10px] text-text-faint">Interface preview with illustrative values: not real data, results or recommendations.</figcaption>
       </figure>
     </div>
   )
 }
 
+/** The seven steps, lit one after another along a line. */
 function Pipeline() {
   return (
-    <ol aria-label="Pipeline" className="mt-10 grid gap-x-4 gap-y-6 sm:grid-cols-2 md:grid-cols-7">
+    <ol aria-label="Pipeline" className="mt-16 grid gap-x-4 gap-y-8 sm:grid-cols-2 md:grid-cols-7">
       {PIPELINE.map((p, i) => (
-        <li key={p.step} className="border-t-2 border-accent pt-3">
-          <p className="text-[13px] font-semibold"><span className="num mr-1.5 text-accent">{i + 1}</span>{p.step}</p>
-          <p className="mt-1 text-xs leading-relaxed text-text-muted">{p.text}</p>
+        <li key={p.step}>
+          <Reveal delay={i * 120}>
+            <span aria-hidden="true" className="block h-px bg-white animate-grow-x" style={{ animationDelay: `${i * 120}ms` }} />
+            <p className="num mt-4 text-2xl font-semibold text-text-faint">{i + 1}</p>
+            <p className="mt-2 text-[14px] font-semibold">{p.step}</p>
+            <p className="mt-1.5 text-xs leading-relaxed text-text-muted">{p.text}</p>
+          </Reveal>
         </li>
       ))}
     </ol>
   )
 }
+
+const HEADLINE = 'See the signals. Understand the probabilities. Test the strategy.'
+const PRIMARY = 'inline-flex items-center gap-2 rounded-full bg-white font-medium text-black hover:bg-white/85 active:scale-[0.97]'
 
 export function Landing() {
   const [menu, setMenu] = useState(false)
@@ -192,15 +236,15 @@ export function Landing() {
 
   return (
     <div className="h-full overflow-y-auto overflow-x-hidden scroll-smooth bg-bg motion-reduce:scroll-auto">
-      <header data-theme="dark" className="sticky top-0 z-20 border-b border-white/10 bg-chrome">
+      <header className="sticky top-0 z-20 border-b border-border bg-black/75 backdrop-blur-md">
         <nav aria-label="Site" className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-          <Link to="/" className="group flex items-center gap-2.5" aria-label="QUANTX home">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="QUANTX home">
             <Mark className="size-7" />
             <span className="text-base font-semibold tracking-[0.02em]">QUANTX</span>
           </Link>
           <div className="hidden items-center gap-1 md:flex">
-            {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="rounded-md px-3 py-1.5 text-[13px] text-text-muted hover:bg-white/5 hover:text-text">{n.label}</a>)}
-            <Link to={APP} className="ml-3 rounded-md bg-accent px-4 py-2 text-[13px] font-medium text-bg hover:bg-accent/90">Open Research Terminal</Link>
+            {NAV.map((n) => <a key={n.id} href={`#${n.id}`} className="rounded-full px-3.5 py-1.5 text-[13px] text-text-muted hover:bg-surface-2 hover:text-text">{n.label}</a>)}
+            <Link to={APP} className={`${PRIMARY} ml-3 px-4 py-2 text-[13px]`}>Open Research Terminal</Link>
           </div>
           <button type="button" className="rounded-md p-1.5 text-text-muted hover:bg-surface-2 md:hidden" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu(!menu)}>
             <span className="sr-only">{menu ? 'Close menu' : 'Open menu'}</span>
@@ -208,184 +252,185 @@ export function Landing() {
           </button>
         </nav>
         {menu && (
-          <div id="mobile-menu" className="border-t border-white/10 bg-chrome px-5 py-3 animate-fade md:hidden">
+          <div id="mobile-menu" className="border-t border-border bg-black px-5 py-3 animate-pop md:hidden">
             {NAV.map((n) => <a key={n.id} href={`#${n.id}`} onClick={() => setMenu(false)} className="block py-2 text-sm text-text-muted">{n.label}</a>)}
-            <Link to={APP} className="mt-2 block rounded-md bg-accent px-3 py-2 text-center text-sm font-medium text-bg">Open Research Terminal</Link>
+            <Link to={APP} className={`${PRIMARY} mt-2 w-full justify-center px-3 py-2 text-sm`}>Open Research Terminal</Link>
           </div>
         )}
       </header>
 
       <main>
         {/* hero */}
-        <section data-theme="dark" className="bg-chrome">
-          <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 py-16 lg:grid-cols-[1fr_1.05fr] lg:py-24">
-            <div className="min-w-0">
-              
-              <h1 className="text-4xl font-semibold leading-[1.12] tracking-[-0.015em] md:text-5xl">
-                See the signals. Understand the probabilities. Test the strategy.
-              </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-text-muted">
+        <section className="relative overflow-hidden">
+          <Candles />
+          <div className="relative mx-auto max-w-6xl px-5 pb-24 pt-20 text-center md:pt-28">
+            <h1 aria-label={HEADLINE} className="mx-auto max-w-4xl text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.04em] md:text-7xl">
+              <Words text={HEADLINE} />
+            </h1>
+            <div className="animate-rise" style={{ animationDelay: '650ms' }}>
+              <p className="mx-auto mt-7 max-w-2xl text-[17px] leading-relaxed text-text-muted">
                 QUANTX brings market anomaly detection, calibrated price-direction probabilities, explainable trading decisions and
                 rigorous historical backtesting into one research environment.
               </p>
-              <div className="mt-9 flex flex-wrap gap-3">
-                <Link to={APP} className="group inline-flex items-center gap-2 rounded-md bg-accent px-5 py-3 text-sm font-medium text-bg hover:bg-accent/90">
+              <div className="mt-9 flex flex-wrap justify-center gap-3">
+                <Link to={APP} className={`${PRIMARY} group px-6 py-3 text-sm`}>
                   Explore the Research Platform
-                  <Icon name="expand" className="size-3.5" />
+                  <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
-                <a href="#methodology" className="rounded-md border border-border-strong px-5 py-3 text-sm text-text hover:border-text-faint hover:bg-white/5">Explore the Methodology</a>
+                <a href="#methodology" className="rounded-full border border-border-strong bg-black px-6 py-3 text-sm text-text hover:border-white">Explore the Methodology</a>
               </div>
               <p className="mt-7 text-xs text-text-faint">Historical daily market data · Model estimates clearly identified · Simulated trading only</p>
             </div>
-            <div className="min-w-0"><Preview /></div>
+            <div className="mt-16 text-left animate-rise" style={{ animationDelay: '850ms' }}><Preview /></div>
           </div>
         </section>
 
         {/* motivation */}
-        <Section id="motivation">
-            <h2 className="mt-3 max-w-3xl text-3xl font-semibold md:text-[2.2rem]">Market tools rarely say how much to trust them.</h2>
-            <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-text-muted">
-              QUANTX started from a simple question: what would a market research tool look like if it were honest about uncertainty?
-              Three problems shaped the answer.
-            </p>
-          <div className="mt-12 grid gap-5 md:grid-cols-3">
+        <Section id="motivation" title="Market tools rarely say how much to trust them."
+          lead="QUANTX started from a simple question: what would a market research tool look like if it were honest about uncertainty? Three problems shaped the answer.">
+          <div className="mt-16 border-b border-border">
             {PROBLEMS.map((p) => (
-              <div key={p.title} className="h-full border-t border-border-strong pt-4">
-                  <h3 className="flex items-center gap-2 text-[15px] font-semibold"><Icon name={p.icon} className="size-4 text-accent" />{p.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{p.text}</p>
-                </div>
+              <Reveal key={p.title} className="grid gap-x-10 gap-y-3 border-t border-border py-8 md:grid-cols-2">
+                <h3 className="flex items-start gap-4 text-xl font-semibold tracking-[-0.01em]"><Icon name={p.icon} className="mt-1 size-5 text-text-faint" />{p.title}</h3>
+                <p className="text-[15px] leading-relaxed text-text-muted">{p.text}</p>
+              </Reveal>
             ))}
           </div>
-            <div className="mt-10 rounded-xl border border-border bg-surface p-6 md:p-8">
-              <p className="text-[13px] font-semibold text-text-muted">Our aim</p>
-              <p className="mt-3 max-w-4xl text-lg leading-relaxed text-text">
-                A research environment that <strong className="font-semibold">measures</strong> how reliable each estimate is, <strong className="font-semibold">explains</strong> every
-                alert and decision, and <strong className="font-semibold">refuses to act</strong> when the evidence is weak, then tests all of it on data the models never saw.
-              </p>
-              <p className="mt-4 text-[13px] text-text-muted">Built as a university capstone over 14 weeks, following a written plan and design specification, with every departure recorded.</p>
-            </div>
+          <Reveal className="mt-16">
+            <p className="max-w-4xl text-2xl leading-snug tracking-[-0.01em] text-text-faint md:text-[1.75rem]">
+              A research environment that <strong className="font-semibold text-white">measures</strong> how reliable each estimate is, <strong className="font-semibold text-white">explains</strong> every
+              alert and decision, and <strong className="font-semibold text-white">refuses to act</strong> when the evidence is weak, then tests all of it on data the models never saw.
+            </p>
+            <p className="mt-6 text-[13px] text-text-faint">Built as a university capstone over 14 weeks, following a written plan and design specification, with every departure recorded.</p>
+          </Reveal>
         </Section>
 
         {/* project at a glance */}
-        <Section tint>
-            <h2 className="mt-3 text-3xl font-semibold">Real data, real tests, nothing hidden.</h2>
-          <div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-            {FACTS.map((f) => <Fact key={f.label} {...f} />)}
-          </div>
+        <Section title="Real data, real tests, nothing hidden.">
+          <dl className="mt-16 grid gap-x-10 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+            {FACTS.map((f) => (
+              <div key={f.label} className="flex flex-col-reverse justify-end">
+                <dt className="mt-3 text-[14px] text-text-muted">{f.label}</dt>
+                <dd className="num text-6xl font-semibold tracking-[-0.04em]">
+                  <CountUp value={f.value} format={f.thousands ? undefined : (v) => String(Math.round(v))} />{f.suffix}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </Section>
 
         {/* capabilities + modules */}
-        <Section id="platform">
-            <h2 className="mt-3 max-w-2xl text-3xl font-semibold">One connected workflow. Multiple layers of market analysis.</h2>
-          <div className="mt-10 grid gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-4">
-            {CAPABILITIES.map((c) => (
-              <div key={c.title} className="h-full bg-surface p-6">
-                  <Icon name={c.icon} className="size-5 text-accent" />
-                  <h3 className="mt-4 text-[15px] font-semibold">{c.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{c.text}</p>
+        <Section id="platform" title="One connected workflow. Multiple layers of market analysis.">
+          <div className="mt-16 grid gap-4 sm:grid-cols-2">
+            {CAPABILITIES.map((c, i) => (
+              <Reveal key={c.title} delay={(i % 2) * 90}>
+                <div onPointerMove={followPointer} className="panel relative flex h-full min-h-60 flex-col rounded-xl p-7">
+                  <Icon name={c.icon} className="size-7" />
+                  <h3 className="mt-auto pt-12 text-xl font-semibold tracking-[-0.01em]">{c.title}</h3>
+                  <p className="mt-2 text-[14px] leading-relaxed text-text-muted">{c.text}</p>
                 </div>
+              </Reveal>
             ))}
           </div>
-            <h3 className="mt-16 text-lg font-semibold">Eight modules, one pipeline</h3>
-            <p className="mt-1 text-[13px] text-text-muted">Each module has its own documentation, tests and recorded design decisions.</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Reveal className="mt-24">
+            <h3 className="text-2xl font-semibold tracking-[-0.02em]">Eight modules, one pipeline</h3>
+            <p className="mt-2 text-[14px] text-text-muted">Each module has its own documentation, tests and recorded design decisions.</p>
+          </Reveal>
+          <div className="mt-8 grid gap-x-12 md:grid-cols-2">
             {MODULES.map((m) => (
-              <div key={m.id} className="h-full rounded-lg border border-border bg-surface p-4">
-                  <p className="flex items-center gap-2"><span className="num flex size-6 items-center justify-center rounded bg-accent-soft text-[11px] font-semibold text-accent">{m.id}</span><span className="text-[13px] font-semibold">{m.title}</span></p>
-                  <p className="mt-2 text-xs leading-relaxed text-text-muted">{m.text}</p>
+              <Reveal key={m.id} className="flex gap-5 border-t border-border py-5">
+                <span className="w-5 text-lg font-semibold text-text-faint">{m.id}</span>
+                <div>
+                  <p className="text-[15px] font-semibold">{m.title}</p>
+                  <p className="mt-1 text-[13px] leading-relaxed text-text-muted">{m.text}</p>
                 </div>
+              </Reveal>
             ))}
           </div>
         </Section>
 
         {/* methodology */}
-        <Section id="methodology" tint>
-            <h2 className="mt-3 text-3xl font-semibold">A transparent analytical pipeline.</h2>
+        <Section id="methodology" title="A transparent analytical pipeline.">
           <Pipeline />
-          <div className="mt-14 grid gap-10 lg:grid-cols-2">
-              <ul className="space-y-3">
-                {METHOD_POINTS.map((m) => (
-                  <li key={m} className="flex gap-3 text-[14px] text-text-muted">
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md bg-accent-soft text-accent"><Icon name="check" className="size-3" /></span>{m}
-                  </li>
-                ))}
-              </ul>
-              <p className="text-[15px] leading-relaxed text-text-muted">
-                QUANTX does not assume that a model predicts the market. It measures how uncertain each estimate is, refuses to act
-                when that uncertainty is too high, and tests on data the models never saw whether the estimates would have had any
-                economic value after costs. A neutral or negative result is reported as a result.
-              </p>
+          <div className="mt-20 grid gap-12 lg:grid-cols-2">
+            <ul className="space-y-4">
+              {METHOD_POINTS.map((m) => (
+                <li key={m} className="flex gap-3.5 text-[15px] text-text">
+                  <Icon name="check" className="mt-1 size-4 text-text-faint" />{m}
+                </li>
+              ))}
+            </ul>
+            <p className="text-[15px] leading-relaxed text-text-muted">
+              QUANTX does not assume that a model predicts the market. It measures how uncertain each estimate is, refuses to act
+              when that uncertainty is too high, and tests on data the models never saw whether the estimates would have had any
+              economic value after costs. A neutral or negative result is reported as a result.
+            </p>
           </div>
         </Section>
 
         {/* findings */}
-        <Section id="findings">
-            <h2 className="mt-3 max-w-3xl text-3xl font-semibold">The detector works. The forecasts are honest about how little they know.</h2>
-            <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-text-muted">
-              Results of the project's final evaluation on data the models never saw. These are research findings, not performance claims.
-            </p>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {FINDINGS.map((f) => (
-              <div key={f.label} className="h-full rounded-xl border border-border bg-surface p-6">
-                  <p className={`num text-4xl font-semibold ${f.tone}`}>{f.metric}</p>
-                  <p className="mt-1 text-[13px] font-medium text-text">{f.label}</p>
+        <Section id="findings" title="The detector works. The forecasts are honest about how little they know."
+          lead="Results of the project's final evaluation on data the models never saw. These are research findings, not performance claims.">
+          <div className="mt-16 grid gap-4 md:grid-cols-3">
+            {FINDINGS.map((f, i) => (
+              <Reveal key={f.label} delay={i * 90}>
+                <div onPointerMove={followPointer} className="panel relative h-full rounded-xl p-7">
+                  <p className="num text-7xl font-semibold tracking-[-0.05em]">{f.metric}</p>
+                  <p className="mt-4 text-[15px] font-medium">{f.label}</p>
                   <p className="mt-3 text-[13px] leading-relaxed text-text-muted">{f.text}</p>
                 </div>
+              </Reveal>
             ))}
           </div>
         </Section>
 
         {/* integrity */}
-        <Section id="research" tint>
-            <h2 className="mt-3 text-3xl font-semibold">Designed to measure uncertainty, not hide it.</h2>
-          <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+        <Section id="research" title="Designed to measure uncertainty, not hide it.">
+          <div className="mt-16 grid gap-x-12 gap-y-10 sm:grid-cols-2">
             {PRINCIPLES.map((p) => (
-              <div key={p.title} className="border-t border-border-strong pt-4">
-                  <h3 className="text-[15px] font-semibold">{p.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-text-muted">{p.text}</p>
-                </div>
+              <Reveal key={p.title}>
+                <h3 className="text-xl font-semibold tracking-[-0.01em]">{p.title}</h3>
+                <p className="mt-2 max-w-md text-[14px] leading-relaxed text-text-muted">{p.text}</p>
+              </Reveal>
             ))}
           </div>
-            <p role="note" className="mt-12 flex gap-3 rounded-xl border border-warning-mark/30 bg-warning-mark/5 p-5 text-[13px] leading-relaxed text-text-muted">
-              <Icon name="info" className="mt-0.5 size-4 text-warning" />{LIMITATION}
-            </p>
+          <p role="note" className="mt-16 flex gap-3.5 rounded-xl border border-border-strong p-6 text-[14px] leading-relaxed text-text-muted">
+            <Icon name="info" className="mt-1 size-4 text-white" />{LIMITATION}
+          </p>
         </Section>
 
         {/* workspaces + stack */}
-        <Section>
-            <h2 className="max-w-2xl text-3xl font-semibold">From market-wide screening to asset-level investigation.</h2>
-            <p className="mt-3 max-w-2xl text-[15px] text-text-muted">Nine connected workspaces, each focused on one analytical question.</p>
-          <ol className="mt-10 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-            {PAGES.map((p, i) => (
-              <li key={p.route}>
-                  <div className="group border-t border-border pt-4 transition-colors hover:border-accent/60">
-                    <p className="num text-[11px] text-text-faint">{String(i + 1).padStart(2, '0')}</p>
-                    <Link to={p.path} className="mt-1 flex items-center gap-2 text-[15px] font-medium group-hover:text-accent">
-                      <Icon name={p.icon} className="text-text-faint group-hover:text-accent" />{p.title}
-                    </Link>
-                    <p className="mt-1.5 text-[13px] leading-relaxed text-text-muted">{p.subtitle}</p>
-                  </div>
+        <Section title="From market-wide screening to asset-level investigation." lead="Nine connected workspaces, each focused on one analytical question.">
+          <ul className="mt-16 border-b border-border">
+            {PAGES.map((p) => (
+              <li key={p.route} className="border-t border-border">
+                <Link to={p.path} className="group flex items-center gap-5 py-5 transition-[padding,background-color,color] duration-300 ease-out hover:bg-white hover:px-5 hover:text-black">
+                  <Icon name={p.icon} className="size-5" />
+                  <span className="w-60 shrink-0 text-lg font-semibold tracking-[-0.01em]">{p.title}</span>
+                  <span className="hidden flex-1 text-[14px] text-text-muted group-hover:text-black/70 md:block">{p.subtitle}</span>
+                  <Icon name="arrow" className="ml-auto size-5 opacity-40 transition-opacity group-hover:opacity-100" />
+                </Link>
               </li>
             ))}
-          </ol>
-            <div className="mt-14 flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t border-border pt-5">
-              <span className="text-[13px] text-text-faint">Built with</span>
-              {STACK.map((t) => <span key={t} className="text-[13px] text-text">{t}</span>)}
-            </div>
+          </ul>
+          <div className="mt-14 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+            <span className="text-[13px] text-text-faint">Built with</span>
+            {STACK.map((t) => <span key={t} className="text-[13px] text-text">{t}</span>)}
+          </div>
         </Section>
 
         {/* closing */}
-        <section data-theme="dark" className="bg-chrome">
-            <div className="mx-auto max-w-6xl px-5 py-20 text-center">
-              <h2 className="text-3xl font-semibold md:text-4xl">Research the signal. Validate the decision.</h2>
-              <p className="mx-auto mt-4 max-w-xl text-[15px] text-text-muted">
-                Explore a connected environment for market surveillance, probabilistic research and historical strategy evaluation.
-              </p>
-              <Link to={APP} className="group mt-9 inline-flex items-center gap-2 rounded-md bg-accent px-6 py-3 text-sm font-medium text-bg hover:bg-accent/90">
-                Open QUANTX <Icon name="expand" className="size-3.5" />
-              </Link>
-              <p className="mt-5 text-xs text-text-faint">Research environment · Historical data · No real-money execution</p>
-            </div>
+        <section className="bg-white text-black">
+          <Reveal className="mx-auto max-w-6xl px-5 py-28 text-center">
+            <h2 className="text-4xl font-semibold leading-[1.05] tracking-[-0.035em] md:text-6xl">Research the signal. Validate the decision.</h2>
+            <p className="mx-auto mt-6 max-w-xl text-base text-black/70">
+              Explore a connected environment for market surveillance, probabilistic research and historical strategy evaluation.
+            </p>
+            <Link to={APP} className="group mt-10 inline-flex items-center gap-2 rounded-full bg-black px-7 py-3.5 text-sm font-medium text-white hover:bg-black/80 active:scale-[0.97]">
+              Open QUANTX <Icon name="arrow" className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            </Link>
+            <p className="mt-6 text-xs text-black/60">Research environment · Historical data · No real-money execution</p>
+          </Reveal>
         </section>
       </main>
 

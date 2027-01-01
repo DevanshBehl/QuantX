@@ -23,8 +23,8 @@ const range = (h: Horizon) => `${price(h.range_low)} to ${price(h.range_high)}`
 
 function Method({ h }: { h: Horizon }) {
   return h.method === 'formula'
-    ? <Badge tone="info" title="The fitted formula beat every simple guess on data it had not seen.">FORMULA</Badge>
-    : <Badge tone="neutral" title="The fitted formula did not pass its check for this group, so this is a weighted average of recent daily moves.">SIMPLE</Badge>
+    ? <Badge tone="soft" title="The fitted formula beat every simple guess on data it had not seen.">FORMULA</Badge>
+    : <Badge tone="quiet" title="The fitted formula did not pass its check for this group, so this is a weighted average of recent daily moves.">SIMPLE</Badge>
 }
 
 export function VolatilityForecast({ symbol }: { symbol: string }) {

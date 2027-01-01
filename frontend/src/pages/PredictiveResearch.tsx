@@ -62,11 +62,11 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
   ]
   return (
     <>
-      <p className="px-5 pt-4 text-xs leading-relaxed text-text-faint">
+      <p className="px-5 pb-4 text-xs leading-relaxed text-text-faint">
         {period ? <>Development figures: the same {period.rows.toLocaleString()} held-out days, <span className="num">{period.start} to {period.end}</span>. </> : null}
         Climatology's log loss and Brier score are recovered exactly from the stored skill scores; it has no calibration error or accuracy to report.
         {tested
-          ? <> <span className="text-info">Test figures</span>: the locked test split (July 2022 onwards), evaluated once on <span className="num">{tested.slice(0, 10)}</span>; nothing was chosen after it.</>
+          ? <> <span className="font-medium text-text">Test figures</span>: the locked test split (July 2022 onwards), evaluated once on <span className="num">{tested.slice(0, 10)}</span>; nothing was chosen after it.</>
           : ' The locked test split has not been evaluated yet.'}
       </p>
       <Table minWidth={tested ? 1000 : 760} label="Model comparison">
@@ -79,7 +79,7 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
           <Th numeric>Accuracy</Th>
           <Th><Term tip={TERMS.reliability}>Reliability</Term></Th>
           {tested && ['Test log loss', 'Test skill', 'Test calib. error'].map((h, i) => (
-            <Th key={h} numeric className={`text-info ${i === 0 ? 'border-l border-border' : ''} ${i === 2 ? 'pr-5' : ''}`}>{h}</Th>
+            <Th key={h} numeric className={`text-text ${i === 0 ? 'border-l border-border' : ''} ${i === 2 ? 'pr-5' : ''}`}>{h}</Th>
           ))}
         </THead>
         <tbody>
@@ -87,7 +87,7 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
             <Tr key={r.key}>
               <Td first>
                 <span className="font-medium">{r.name}</span>
-                {r.version === active && <span className="ml-2"><Badge tone="accent">ACTIVE</Badge></span>}
+                {r.version === active && <span className="ml-2"><Badge tone="outline">ACTIVE</Badge></span>}
                 <span className="num block text-[10.5px] text-text-faint">{r.version}</span>
               </Td>
               <Td numeric>{num(r.ll, 4)}</Td>
@@ -131,7 +131,7 @@ function FeatureImportance({ evals }: { evals: ModelEvaluation[] }) {
           <li key={f.feature} className="grid grid-cols-[minmax(0,210px)_1fr_48px] items-center gap-3 text-xs">
             <span className="truncate text-text-muted" title={f.feature}>{featureName(f.feature)}</span>
             <span className="h-2 overflow-hidden bg-surface-2" aria-hidden="true">
-              <span className="block h-full bg-info/75" style={{ width: `${(f.share / max) * 100}%` }} />
+              <span className="block h-full rounded-full animate-grow-x bg-graph-1" style={{ width: `${(f.share / max) * 100}%` }} />
             </span>
             <span className="num text-right">{pct(f.share, 1)}</span>
           </li>
@@ -148,7 +148,7 @@ function FeatureImportance({ evals }: { evals: ModelEvaluation[] }) {
 function Check({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
   return (
     <li className="flex gap-3 py-3">
-      <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative'}`}>
+      <span className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full ${ok ? 'bg-white text-black' : 'border border-border-strong text-text-muted'}`}>
         <Icon name={ok ? 'check' : 'cross'} label={ok ? 'passed' : 'failed'} className="size-3" />
       </span>
       <div>
@@ -238,7 +238,7 @@ function ConfusionMatrix({ ev }: { ev: ModelEvaluation }) {
                 <th scope="row" className="py-1 pr-2 text-left text-xs font-medium text-text-muted">{CLASS_LABEL[ev.classes[i] ?? ''] ?? ev.classes[i]}</th>
                 {row.map((v, j) => (
                   <td key={j} className="p-0.5">
-                    <div className="num px-2 py-2 text-right" style={{ background: `color-mix(in srgb, var(--color-info) ${6 + (40 * v) / max}%, transparent)`, outline: i === j ? '1px solid rgba(96,165,250,0.5)' : undefined }}>
+                    <div className="num px-2 py-2 text-right" style={{ background: `color-mix(in srgb, var(--color-graph-1) ${6 + (40 * v) / max}%, transparent)`, outline: i === j ? '1px solid rgba(96,165,250,0.5)' : undefined }}>
                       {v.toLocaleString()} <span className="text-[10.5px] text-text-faint">({Math.round((100 * v) / total)}%)</span>
                     </div>
                   </td>
@@ -305,7 +305,7 @@ export function PredictiveResearch() {
                 <ProbabilityBar p={p.probabilities} />
                 <div className="flex flex-wrap items-center gap-2">
                   {p.status === 'OK'
-                    ? <Badge tone="info">Most likely: {CLASS_LABEL[p.predicted_class ?? ''] ?? p.predicted_class}</Badge>
+                    ? <Badge tone="soft">Most likely: {CLASS_LABEL[p.predicted_class ?? ''] ?? p.predicted_class}</Badge>
                     : <StatusBadge status="ABSTAINED" title="The model declined to predict; see the reasons below." />}
                   <ReliabilityBadge reliable={p.is_model_reliable} />
                   {p.in_sample && <StatusBadge status="IN-SAMPLE" title="The model or its calibrator was fitted on this date's period; this is not a forecast." />}
@@ -316,7 +316,7 @@ export function PredictiveResearch() {
                     <ul className="space-y-2 text-xs">
                       {p.abstain_reasons.map((r) => (
                         <li key={r} className="flex gap-2">
-                          <span className="mt-1 size-1.5 shrink-0 rounded-full bg-warning-mark" />
+                          <span className="mt-1 size-1.5 shrink-0 rounded-full bg-white" />
                           <span><span className="font-medium text-text" title={`Reason code ${r}`}>{codeTitle(r)}</span>
                             <span className="block text-text-muted">{ABSTAIN_REASONS[r] ?? r}</span></span>
                         </li>
@@ -325,7 +325,7 @@ export function PredictiveResearch() {
                   </div>
                 )}
                 <MetricGrid>
-                  <MetricValue label="Model" value={p.model_version} />
+                  <MetricValue label="Model" value={<span className="block whitespace-normal break-words text-[13px] leading-snug">{p.model_version}</span>} />
                   <MetricValue label="Calibration method" value={METHOD_LABEL[p.calibration_method] ?? p.calibration_method} />
                 </MetricGrid>
                 <p className="text-[11px] leading-relaxed text-text-faint">
@@ -456,7 +456,7 @@ export function PredictiveResearch() {
                       <Td numeric>{num(mm.accuracy, 3)}</Td>
                       <Td className="pr-5">
                         <span className="flex gap-1.5">
-                          {m.is_active && <Badge tone="accent">ACTIVE</Badge>}
+                          {m.is_active && <Badge tone="outline">ACTIVE</Badge>}
                           <ReliabilityBadge reliable={m.is_reliable} />
                         </span>
                       </Td>

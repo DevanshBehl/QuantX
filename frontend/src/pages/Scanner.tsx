@@ -84,7 +84,7 @@ export function Scanner() {
       </PageHeader>
 
       {unreliable && (
-        <div role="note" className="flex gap-3 rounded-lg border border-warning-mark/40 bg-notice px-4 py-3 text-[13px] text-text-muted">
+        <div role="note" className="flex gap-3 rounded-lg border border-border-strong bg-surface px-4 py-3 text-[13px] text-text-muted">
           <Icon name="alert" className="mt-0.5 size-4 text-warning" />
           <span>
             <span className="font-medium text-text">The active model has not passed the reliability rule</span> (calibration error, skill over a
@@ -130,7 +130,7 @@ export function Scanner() {
                     <Tr key={s.symbol} onClick={() => navigate(assetPath(s.symbol))}>
                       <Td first>
                         <Link to={assetPath(s.symbol)} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>{s.symbol}</Link>
-                        {names[s.symbol] && <span className="block max-w-44 truncate text-[11px] text-text-faint">{names[s.symbol]}</span>}
+                        {names[s.symbol] && <span className="block max-w-40 truncate text-[11px] text-text-faint">{names[s.symbol]}</span>}
                       </Td>
                       <Td numeric>
                         {price(s.entry_reference_price)}

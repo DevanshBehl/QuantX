@@ -17,10 +17,10 @@ export function ErrorState({ error }: { error: unknown }) {
   const e = error instanceof ApiError ? error : null
   const next = e ? NEXT[e.code] : 'Check that the backend is running, then reload.'
   return (
-    <div role="alert" className="flex gap-2 rounded-md border border-negative/40 bg-negative/5 p-3 text-sm">
-      <Icon name="alert" className="mt-0.5 size-4 text-negative" />
+    <div role="alert" className="flex gap-2 rounded-md border border-white/40 bg-white/5 p-3 text-sm">
+      <Icon name="alert" className="mt-0.5 size-4" />
       <div>
-        <p className="font-medium text-negative">{e ? e.code.replaceAll('_', ' ') : 'Could not load data'}</p>
+        <p className="font-medium text-white">{e ? e.code.replaceAll('_', ' ') : 'Could not load data'}</p>
         <p className="mt-0.5 text-text-muted">{e?.message ?? String(error)}</p>
         {next && <p className="mt-1 text-xs text-text-faint">{next}</p>}
       </div>

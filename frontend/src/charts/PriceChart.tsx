@@ -10,7 +10,6 @@ import {
 import { useEffect, useMemo, useRef } from 'react'
 
 import { colors, fonts, resolve, series as palette } from '../theme/tokens'
-import { useTheme } from '../lib/theme'
 import { Legend, type LegendItem } from './Legend'
 
 export interface Bar { date: string; open: number; high: number; low: number; close: number; volume: number }
@@ -55,7 +54,6 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
   height?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [theme] = useTheme() // a canvas cannot follow CSS variables, so it is drawn again
   const nPanes = (panes.rsi ? 1 : 0) + (panes.macd ? 1 : 0)
   const height = base + PANE * nPanes
 
@@ -137,7 +135,7 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? height - TIME_AXIS - PANE * nPanes : PANE))
     chart.timeScale().fitContent()
     return () => chart.remove()
-  }, [bars, dates, series, overlays, panes, markers, height, nPanes, theme])
+  }, [bars, dates, series, overlays, panes, markers, height, nPanes])
 
   const legend = useMemo<LegendItem[]>(() => {
     const items: LegendItem[] = [

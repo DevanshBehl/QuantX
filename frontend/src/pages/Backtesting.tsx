@@ -78,7 +78,7 @@ function RunForm() {
           </legend>
           <div className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-5 xl:grid-cols-7">
             {(assets.data ?? []).map((a) => (
-              <label key={a.symbol} className={`flex cursor-pointer items-center gap-1.5 rounded-[5px] border px-2 py-1 text-xs ${symbols.includes(a.symbol) ? 'border-accent/60 bg-accent-soft/50' : 'border-border'}`}>
+              <label key={a.symbol} className={`flex cursor-pointer items-center gap-1.5 rounded-[5px] border px-2 py-1 text-xs ${symbols.includes(a.symbol) ? 'border-white/50 bg-accent-soft' : 'border-border'}`}>
                 <input type="checkbox" checked={symbols.includes(a.symbol)} onChange={() => toggle(a.symbol)} className="accent-accent" />
                 {a.symbol}
               </label>
@@ -110,7 +110,7 @@ function RunForm() {
           </span>
         </label>
         {intoTest && (
-          <p className="flex gap-1.5 rounded-md border border-warning-mark/40 bg-warning-mark/5 p-2 text-xs text-text-muted">
+          <p className="flex gap-1.5 rounded-md border border-border-strong bg-surface-2 p-2 text-xs text-text-muted">
             <Icon name="alert" className="mt-px size-3.5 text-warning" />
             This period reaches past {DEVELOPMENT_END}, into the locked test period reserved for the final evaluation. The run will be marked TEST PERIOD.
           </p>
@@ -216,8 +216,8 @@ function TradeLog({ id }: { id: number }) {
                     <td className="num px-3 py-2 text-right">{price(t.exit_price)}</td>
                     <td className="num px-3 py-2 text-right">{num(t.quantity, t.quantity % 1 ? 4 : 0)}</td>
                     <td className="num px-3 py-2 text-right text-text-muted">{num(t.costs, 2)}</td>
-                    <td className={`num px-2 py-1.5 text-right ${(t.pnl ?? 0) >= 0 ? 'text-positive' : 'text-negative'}`}>{num(t.pnl, 0)}</td>
-                    <td className={`num px-2 py-1.5 text-right ${(t.return_pct ?? 0) >= 0 ? 'text-positive' : 'text-negative'}`}>{pct(t.return_pct, 2, true)}</td>
+                    <td className={`num px-2 py-1.5 text-right ${(t.pnl ?? 0) >= 0 ? 'text-text' : 'text-text-faint'}`}>{num(t.pnl, 0)}</td>
+                    <td className={`num px-2 py-1.5 text-right ${(t.return_pct ?? 0) >= 0 ? 'text-text' : 'text-text-faint'}`}>{pct(t.return_pct, 2, true)}</td>
                     <td className="px-3 py-2 pr-5 text-xs text-text-muted">{exitReason(t.exit_reason)}</td>
                   </tr>
                 ))}
@@ -281,18 +281,18 @@ function Detail({ id }: { id: number }) {
       {(run.status === 'queued' || run.status === 'running') && (
         <Card>
           <div className="flex items-center gap-3 text-sm" role="status">
-            <Icon name="clock" className="text-info" />
+            <Icon name="clock" className="animate-breathe" />
             <span>{run.status === 'queued' ? 'Queued…' : 'Running: simulating the strategy, the benchmark and the statistics.'}</span>
           </div>
           {job.data && (
             <div className="mt-3 h-1.5 rounded-sm bg-surface-2" role="progressbar" aria-valuenow={Math.round(job.data.progress * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Backtest progress">
-              <div className="h-full rounded-sm bg-info transition-[width] duration-150" style={{ width: `${job.data.progress * 100}%` }} />
+              <div className="h-full rounded-sm bg-white transition-[width] duration-500" style={{ width: `${job.data.progress * 100}%` }} />
             </div>
           )}
         </Card>
       )}
       {run.status === 'failed' && (
-        <div role="alert" className="rounded-md border border-negative/40 bg-negative/5 p-3 text-sm">
+        <div role="alert" className="rounded-md border border-white/40 bg-white/5 p-3 text-sm">
           <p className="font-medium text-negative">The run failed</p>
           <p className="mt-0.5 text-text-muted">{run.error ?? 'No error message was recorded.'}</p>
         </div>

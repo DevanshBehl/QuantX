@@ -125,9 +125,9 @@ function Detail({ symbol, overrides, setOverrides }: {
           Decision after the close of <span className="num text-text-muted">{s.as_of}</span>, for the next {HORIZON_DAYS} trading days, using model <span className="num">{s.model_version}</span>.
         </p>
         {exploring && (
-          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/40 bg-info/5 px-4 py-3 text-xs">
+          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-strong bg-surface-2 px-4 py-3 text-xs">
             <span className="text-text-muted">
-              <span className="font-medium text-info">Exploring thresholds.</span> This decision uses{' '}
+              <span className="font-medium text-white">Exploring thresholds.</span> This decision uses{' '}
               {Object.entries(overrides).map(([k, v]) => `${THRESHOLD_LABELS[k as keyof typeof THRESHOLD_LABELS]?.toLowerCase() ?? k} = ${v}`).join(', ')} instead of the frozen values. The
               system's own decision is <span className="font-medium text-text">{DECISION_WORD[frozen.data.decision]}</span>.
             </span>
@@ -152,7 +152,7 @@ function Detail({ symbol, overrides, setOverrides }: {
                   <Td className="text-xs text-text-faint">{c.rule}</Td>
                   <Td numeric className="pr-5">
                     {c.ok === null ? <span className="text-xs text-text-faint">n/a</span>
-                      : <span className={`inline-flex items-center gap-1 rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium ${c.ok ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative'}`}>
+                      : <span className={`inline-flex items-center gap-1 rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium ${c.ok ? 'bg-white/15 text-white' : 'border border-border text-text-faint'}`}>
                         <Icon name={c.ok ? 'check' : 'cross'} className="size-3" />{c.ok ? 'pass' : 'fail'}
                       </span>}
                   </Td>

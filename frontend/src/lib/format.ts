@@ -22,8 +22,9 @@ export function yearsBefore(from: string, years: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** The sign says which way; a rise is also drawn brighter than a fall. */
 export const signClass = (v: number | null | undefined) =>
-  !ok(v) || v === 0 ? 'text-text-muted' : v > 0 ? 'text-positive' : 'text-negative'
+  !ok(v) || v === 0 ? 'text-text-muted' : v > 0 ? 'text-text' : 'text-text-faint'
 
 /** ISO date `days` after `from` (negative for before). */
 export function addDays(from: string, days: number): string {

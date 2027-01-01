@@ -1,15 +1,10 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" style="background: #000">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
     <title>QUANTX</title>
-    <script>
-      // before the first paint, so a saved dark theme does not flash white
-      try {
-        if (localStorage.getItem('quantx.theme') === 'dark') document.documentElement.dataset.theme = 'dark'
-      } catch {}
-    </script>
   </head>
   <body>
     <div id="root"></div>

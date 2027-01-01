@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 
 import { useHealth } from '../../hooks/useHealth'
-import { APP, PAGES } from '../../pages/registry'
+import { useSlider } from '../../lib/motion'
+import { APP, PAGE_GROUPS } from '../../pages/registry'
 import { Icon } from '../ui/Icon'
+import { Slider } from '../ui/Motion'
 
 const KEY = 'quantx.sidebar.collapsed'
 
@@ -11,21 +13,11 @@ const KEY = 'quantx.sidebar.collapsed'
 export function Mark({ className = 'size-6' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <rect width="24" height="24" rx="4" fill="#2F6BD0" />
-      <path d="M6 18v-4h3v4zM10.5 18v-8h3v8zM15 18V6h3v12z" fill="#fff" />
+      <rect width="24" height="24" rx="6" fill="#fff" />
+      <path d="M6 18v-4h3v4zM10.5 18v-8h3v8zM15 18V6h3v12z" fill="#000" />
     </svg>
   )
 }
-
-/** The workspaces in registry order, under three headings (the number of pages in each). */
-const GROUPS = [
-  { title: 'Markets', size: 4 },
-  { title: 'Analysis', size: 2 },
-  { title: 'Simulation', size: 3 },
-].map((g, i, all) => {
-  const from = all.slice(0, i).reduce((n, x) => n + x.size, 0)
-  return { title: g.title, pages: PAGES.slice(from, from + g.size) }
-})
 
 export function Sidebar() {
   // the user's choice wins; otherwise start as an icon rail on narrow screens (design.md §11)
@@ -38,21 +30,22 @@ export function Sidebar() {
     localStorage.setItem(KEY, collapsed ? '0' : '1')
     setCollapsed(!collapsed)
   }
-  const quiet = `flex w-full items-center gap-2.5 rounded-md py-1.5 text-xs text-text-muted hover:bg-white/5 hover:text-text ${collapsed ? 'justify-center' : 'px-2.5'}`
+  const list = useSlider<HTMLDivElement>(`${useLocation().pathname}${collapsed}`)
+  const quiet = `flex w-full items-center gap-2.5 rounded-md py-1.5 text-xs text-text-muted hover:bg-surface-2 hover:text-text ${collapsed ? 'justify-center' : 'px-2.5'}`
 
   return (
-    // the frame is navy in both themes, so it always uses the dark text colours
-    <nav aria-label="Main" data-theme="dark" className={`flex shrink-0 flex-col overflow-y-auto bg-chrome ${collapsed ? 'w-14' : 'w-56'}`}>
-      <Link to="/" title="QUANTX: about the project" className={`flex h-14 shrink-0 items-center ${collapsed ? 'justify-center' : 'gap-2.5 px-4'}`}>
+    <nav aria-label="Main" className={`flex shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border bg-bg transition-[width] duration-300 ease-out ${collapsed ? 'w-16' : 'w-60'}`}>
+      <Link to="/" title="QUANTX: about the project" className={`flex h-16 shrink-0 items-center ${collapsed ? 'justify-center' : 'gap-3 px-5'}`}>
         <Mark className="size-6" />
-        {!collapsed && <span className="text-[15px] font-semibold tracking-[0.02em]">QUANTX</span>}
+        {!collapsed && <span className="text-base font-semibold tracking-[0.02em]">QUANTX</span>}
       </Link>
 
-      <div className="flex-1 px-2 pb-4">
-        {GROUPS.map((g) => (
-          <div key={g.title} className={collapsed ? 'mt-2 border-t border-white/10 pt-2' : 'mt-4 first:mt-2'}>
+      <div ref={list} className="relative flex-1 px-3 pb-4">
+        <Slider className="rounded-md bg-white" />
+        {PAGE_GROUPS.map((g) => (
+          <div key={g.title} className={collapsed ? 'mt-2 border-t border-border pt-2' : 'mt-6 first-of-type:mt-2'}>
             {!collapsed && <p className="mb-1 px-2.5 text-[11.5px] text-text-faint">{g.title}</p>}
-            <ul className="space-y-px">
+            <ul className="space-y-0.5">
               {g.pages.map((p) => (
                 <li key={p.route}>
                   <NavLink
@@ -61,8 +54,8 @@ export function Sidebar() {
                     title={collapsed ? p.title : undefined}
                     aria-label={collapsed ? p.title : undefined}
                     className={({ isActive }) =>
-                      `flex h-8 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'} ${
-                        isActive ? 'bg-white/12 font-medium text-white' : 'text-text-muted hover:bg-white/5 hover:text-text'
+                      `relative flex h-9 items-center gap-3 rounded-md text-[13px] ${collapsed ? 'justify-center' : 'px-2.5'} ${
+                        isActive ? 'font-medium text-black' : 'text-text-muted hover:bg-surface-2 hover:text-text'
                       }`
                     }
                   >
@@ -76,7 +69,7 @@ export function Sidebar() {
         ))}
       </div>
 
-      <div className="border-t border-white/10 p-2">
+      <div className="border-t border-border p-3">
         <Link to="/" title={collapsed ? 'About the project' : undefined} aria-label={collapsed ? 'About the project' : undefined} className={quiet}>
           <Icon name="info" />
           {!collapsed && <span className="flex flex-1 justify-between">About the project{health.data && <span className="num text-text-faint">v{health.data.version}</span>}</span>}

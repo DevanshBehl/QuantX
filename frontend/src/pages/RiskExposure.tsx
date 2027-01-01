@@ -170,7 +170,7 @@ function PortfolioPanel({ assets }: { assets: Asset[] }) {
                 return (
                   <li key={String(x.symbol)} className="grid grid-cols-[112px_1fr_56px_96px] items-center gap-2 text-xs">
                     <span className="font-medium">{String(x.symbol)}</span>
-                    <span className="h-2 rounded-sm bg-surface-2" aria-hidden="true"><span className="block h-full rounded-sm bg-info/70" style={{ width: `${Math.min(w, 1) * 100}%` }} /></span>
+                    <span className="h-2 rounded-sm bg-surface-2" aria-hidden="true"><span className="block h-full rounded-sm animate-grow-x bg-graph-1" style={{ width: `${Math.min(w, 1) * 100}%` }} /></span>
                     <span className="num text-right">{pct(w, 1)}</span>
                     <span className={`num text-right ${signClass(Number(x.unrealized_pnl))}`}>{Number(x.unrealized_pnl) >= 0 ? '+' : '−'}{money(Math.abs(Number(x.unrealized_pnl)), result.currency)}</span>
                   </li>
@@ -184,7 +184,7 @@ function PortfolioPanel({ assets }: { assets: Asset[] }) {
               <ul className="space-y-1">
                 {result.limit_breaches.map((b, i) => (
                   <li key={i} className="flex flex-wrap items-center gap-2 text-xs">
-                    <Badge tone="negative" icon="alert">LIMIT</Badge>
+                    <Badge tone="solid" icon="alert">LIMIT</Badge>
                     <span>{LIMIT_TEXT[String(b.limit)] ?? String(b.limit)}{b.symbol ? ` (${String(b.symbol)})` : ''}:</span>
                     <span className="num">{typeof b.value === 'number' && b.value <= 1 ? pct(b.value, 1) : String(b.value)} vs max {typeof b.max === 'number' && b.max <= 1 ? pct(b.max, 0) : String(b.max)}</span>
                   </li>

@@ -53,14 +53,29 @@ describe('App shell', () => {
     expect(screen.getAllByText(/Page not found/)[0]).toBeInTheDocument()
   })
 
-  it('switches the theme and remembers it', () => {
+  it('opens the search with the keyboard and jumps to a workspace', async () => {
     renderAt('/app/risk')
-    expect(document.documentElement.dataset.theme ?? 'light').toBe('light')
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to the dark theme' }))
-    expect(document.documentElement.dataset.theme).toBe('dark')
-    expect(localStorage.getItem('quantx.theme')).toBe('dark')
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to the light theme' }))
-    expect(document.documentElement.dataset.theme).toBe('light')
+    fireEvent.keyDown(window, { key: 'k', metaKey: true })
+    const field = screen.getByRole('combobox', { name: 'Search workspaces and assets' })
+    expect(field).toHaveFocus()
+    expect(screen.getAllByRole('option')).toHaveLength(9)
+    fireEvent.change(field, { target: { value: 'market' } })
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Market ScannerWorkspace', 'Market IndicesWorkspace', 'Market SurveillanceWorkspace'])
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true')
+    fireEvent.change(field, { target: { value: 'nothing like this' } })
+    expect(screen.getByText(/Nothing matches/)).toBeInTheDocument()
+    fireEvent.change(field, { target: { value: 'scanner' } })
+    fireEvent.keyDown(field, { key: 'Enter' })
+    expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull()
+    expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Market Scanner')).toBeInTheDocument()
+  })
+
+  it('closes the search with Escape', () => {
+    renderAt('/app/risk')
+    fireEvent.click(screen.getByRole('button', { name: 'Search workspaces and assets' }))
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Search workspaces and assets' }), { key: 'Escape' })
+    expect(screen.queryByRole('dialog', { name: 'Search' })).toBeNull()
   })
 
   it('shows offline status when the backend is unreachable', async () => {

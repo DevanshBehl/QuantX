@@ -3,115 +3,53 @@
 
 /*
  * Design tokens (design.md §3), the only place colours are defined.
- *   bg = page, surface = panels, surface-2 = table heads and hover, chrome = the navy frame.
- * Cobalt is the one accent (links, selection, the primary button). Green and red only mean up and
- * down or good and bad; amber → orange → red are the anomaly steps; their text needs darker values
- * than their bars and markers, which use the -mark tokens.
+ * The interface is jet black and shades of white. Colour belongs to the graphs alone, through the
+ * --color-graph-* tokens, so the data is the only coloured thing on a page. In the interface a
+ * state is told by its words, its icon and how strongly it is drawn, never by a hue.
  */
 @theme static {
-  --color-bg: #eef1f5;
-  --color-surface: #ffffff;
-  --color-surface-2: #f4f6f9;
-  --color-input: #ffffff;
-  --color-border: #dde2ea;
-  --color-border-strong: #b9c2cf;
-  --color-text: #101c2e;
-  --color-text-muted: #43516a;
-  --color-text-faint: #5f6d84;
-  --color-accent: #1f4fa3;
-  --color-accent-soft: #e4ecf9;
-  --color-positive: #0b7f5b;
-  --color-negative: #c5362f;
-  --color-warning: #8f5600;
-  --color-warning-mark: #e3a008;
-  --color-notice: #fdf6e4;
-  --color-high: #b8440c;
-  --color-high-mark: #e8631c;
-  --color-info: #1f5fbf;
-  --color-neutral: #7d899b;
-  --color-chrome: #0f1c30;
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-2: #161616;
+  --color-input: #0f0f0f;
+  --color-border: #222222;
+  --color-border-strong: #3d3d3d;
+  --color-text: #f7f7f7;
+  --color-text-muted: #b0b0b0;
+  --color-text-faint: #8a8a8a;
+  --color-accent: #ffffff;
+  --color-accent-soft: #212121;
+  --color-positive: #ffffff;
+  --color-negative: #c4c4c4;
+  --color-warning: #e4e4e4;
+  --color-neutral: #6f6f6f;
+
+  /* graphs: colour-blind-checked against --color-surface, series colours in fixed order */
+  --color-graph-up: #12b0a0;
+  --color-graph-down: #e5484d;
+  --color-graph-neutral: #8a8a8a;
+  --color-graph-warning: #d28e05;
+  --color-graph-high: #e76624;
+  --color-graph-1: #338ced;
+  --color-graph-2: #e76624;
+  --color-graph-3: #00a888;
+  --color-graph-4: #d28e05;
+  --color-graph-5: #e24d8b;
+  --color-graph-6: #0aac23;
+  --color-graph-7: #9887ef;
+  --color-graph-8: #eb6263;
 
   --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-md: 4px;
-  --radius-lg: 5px;
-  --radius-xl: 6px;
-}
+  --radius-md: 7px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 
-/* chart series: a colour-blind-checked set, in fixed order */
-:root,
-[data-theme='light'] {
-  color-scheme: light;
-  --chart-1: #257de0;
-  --chart-2: #f47230;
-  --chart-3: #00b894;
-  --chart-4: #f2a600;
-  --chart-5: #ee7fac;
-  --chart-6: #008a17;
-  --chart-7: #6a4ce2;
-  --chart-8: #ec4647;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-/* The light values again, for a light panel inside a dark area (the landing page preview). */
-[data-theme='light'] {
-  --color-bg: #eef1f5;
-  --color-surface: #ffffff;
-  --color-surface-2: #f4f6f9;
-  --color-input: #ffffff;
-  --color-border: #dde2ea;
-  --color-border-strong: #b9c2cf;
-  --color-text: #101c2e;
-  --color-text-muted: #43516a;
-  --color-text-faint: #5f6d84;
-  --color-accent: #1f4fa3;
-  --color-accent-soft: #e4ecf9;
-  --color-positive: #0b7f5b;
-  --color-negative: #c5362f;
-  --color-warning: #8f5600;
-  --color-warning-mark: #e3a008;
-  --color-notice: #fdf6e4;
-  --color-high: #b8440c;
-  --color-high-mark: #e8631c;
-  --color-info: #1f5fbf;
-  --color-neutral: #7d899b;
-}
-
-[data-theme='dark'] {
-  color-scheme: dark;
-  --color-bg: #0c121c;
-  --color-surface: #121a27;
-  --color-surface-2: #192333;
-  --color-input: #0e1520;
-  --color-border: #243044;
-  --color-border-strong: #3b4a62;
-  --color-text: #e6ebf2;
-  --color-text-muted: #a6b2c4;
-  --color-text-faint: #8492a7;
-  --color-accent: #7ba7f2;
-  --color-accent-soft: #1c2f50;
-  --color-positive: #3fb68b;
-  --color-negative: #ea6b64;
-  --color-warning: #dba544;
-  --color-warning-mark: #d9a032;
-  --color-notice: #221f18;
-  --color-high: #ea8a50;
-  --color-high-mark: #e5732f;
-  --color-info: #6ba6f0;
-  --color-neutral: #8492a7;
-  --chart-1: #338ced;
-  --chart-2: #e76624;
-  --chart-3: #00a888;
-  --chart-4: #d28e05;
-  --chart-5: #e24d8b;
-  --chart-6: #0aac23;
-  --chart-7: #9887ef;
-  --chart-8: #eb6263;
-}
-html[data-theme='dark'] { --color-chrome: #0a101a; }
-/* a themed area inside the page restates its text colour, which is otherwise inherited */
-[data-theme] { color: var(--color-text); }
 
 @layer base {
+  :root { color-scheme: dark; scrollbar-color: #3d3d3d transparent; scrollbar-width: thin; }
   html,
   body,
   #root {
@@ -120,6 +58,7 @@ html[data-theme='dark'] { --color-chrome: #0a101a; }
   body {
     @apply bg-bg font-sans text-sm text-text antialiased;
   }
+  ::selection { background: #fff; color: #000; }
   h1, h2, h3 { text-wrap: balance; }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
@@ -131,18 +70,22 @@ html[data-theme='dark'] { --color-chrome: #0a101a; }
   select {
     appearance: none;
     padding-right: 1.75rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237d899b' stroke-width='1.6'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%238a8a8a' stroke-width='1.6'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.4rem center;
     background-size: 1rem;
   }
-  input[type='checkbox'] { accent-color: var(--color-accent); }
+  input[type='checkbox'] { accent-color: #fff; }
   input::placeholder {
     @apply text-text-faint;
   }
-  a, button, select, input { transition: color 120ms, background-color 120ms, border-color 120ms; }
+  a, button, select, input { transition: color 160ms, background-color 160ms, border-color 160ms, transform 160ms; }
   input:hover, select:hover { border-color: var(--color-text-faint); }
-  input:focus, select:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent); }
+  input:focus, select:focus { border-color: #fff; outline: none; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.12); }
+  /* a clickable row answers with a white edge that grows from its middle */
+  tbody tr > :first-child { background: linear-gradient(#fff, #fff) no-repeat left center / 2px 0; transition: background-size 220ms var(--ease-out); }
+  tbody tr.cursor-pointer:hover > :first-child,
+  tbody tr[aria-selected='true'] > :first-child { background-size: 2px 100%; }
 }
 
 /* Prices, percentages, scores and dates: digits of equal width, so columns line up. */
@@ -157,18 +100,54 @@ html[data-theme='dark'] { --color-chrome: #0a101a; }
   color: var(--color-text-faint);
 }
 
-/* Motion is limited to short fades; it is off under prefers-reduced-motion. */
-@keyframes qx-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes qx-slide-left { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
-@keyframes qx-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@utility animate-fade { animation: qx-fade 160ms ease-out both; }
-@utility animate-slide-left { animation: qx-slide-left 180ms ease-out both; }
+/* A panel. A faint light follows the pointer across it (--mx and --my are set by lib/motion). */
+@utility panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  transition: border-color 250ms;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms;
+    background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0), rgb(255 255 255 / 0.055), transparent 70%);
+  }
+  &:hover { border-color: var(--color-border-strong); }
+  &:hover::before { opacity: 1; }
+}
+
+/*
+ * Motion. Entrances use `backwards`, not `both`: a finished animation must leave no transform
+ * behind, or fixed and sticky children would be positioned against the animated box.
+ */
+@keyframes qx-fade { from { opacity: 0; } }
+@keyframes qx-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes qx-word { from { opacity: 0; transform: translateY(0.5em); filter: blur(6px); } }
+@keyframes qx-pop { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
+@keyframes qx-slide-left { from { opacity: 0; transform: translateX(32px); } }
+@keyframes qx-grow-x { from { transform: scaleX(0); } }
+@keyframes qx-grow-y { from { transform: scaleY(0); } }
+@keyframes qx-pulse-dot { 50% { opacity: 0.35; } }
+@keyframes qx-marquee { to { transform: translateX(-50%); } }
+@keyframes qx-shimmer { from { background-position: 150% 0; } to { background-position: -150% 0; } }
+@utility animate-fade { animation: qx-fade 250ms ease-out backwards; }
+@utility animate-rise { animation: qx-rise 600ms var(--ease-out) backwards; }
+@utility animate-word { animation: qx-word 800ms var(--ease-out) backwards; }
+@utility animate-pop { animation: qx-pop 220ms var(--ease-out) backwards; }
+@utility animate-slide-left { animation: qx-slide-left 350ms var(--ease-out) backwards; }
+@utility animate-grow-x { transform-origin: left; animation: qx-grow-x 800ms var(--ease-out) backwards; }
+@utility animate-grow-y { transform-box: fill-box; transform-origin: bottom; animation: qx-grow-y 900ms var(--ease-out) backwards; }
+@utility animate-marquee { animation: qx-marquee 70s linear infinite; }
 /* status dots breathe while something is running */
 @utility animate-breathe { animation: qx-pulse-dot 1.8s ease-in-out infinite; }
 /* loading placeholder */
 @utility skeleton {
-  background: var(--color-surface-2);
-  animation: qx-pulse-dot 1.6s ease-in-out infinite;
+  background: linear-gradient(100deg, #111 35%, #222 50%, #111 65%) 0 0 / 250% 100%;
+  animation: qx-shimmer 1.6s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -176,6 +155,8 @@ html[data-theme='dark'] { --color-chrome: #0a101a; }
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

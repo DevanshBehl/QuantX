@@ -21,8 +21,8 @@ export function Table({ children, minWidth, label, scroll = true }: {
 
 export function THead({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
   return (
-    <thead className={`text-left bg-surface-2 text-xs font-medium text-text-faint ${sticky ? 'sticky top-0 z-10' : ''}`}>
-      <tr className="border-b border-border">{children}</tr>
+    <thead className={`text-left bg-surface text-xs font-medium text-text-faint ${sticky ? 'sticky top-0 z-10' : ''}`}>
+      <tr className="border-y border-border">{children}</tr>
     </thead>
   )
 }
@@ -43,7 +43,7 @@ export function Td({ children, numeric = false, first = false, className = '', .
   first?: boolean
 } & TdHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <td {...rest} className={`py-2 ${first ? 'pl-5 pr-3' : 'px-3'} ${numeric ? 'num text-right' : ''} ${className}`}>
+    <td {...rest} className={`py-2.5 ${first ? 'pl-5 pr-3' : 'px-3'} ${numeric ? 'num text-right' : ''} ${className}`}>
       {children}
     </td>
   )
@@ -60,7 +60,7 @@ export function Tr({ children, selected = false, onClick, className = '' }: {
     <tr
       onClick={onClick}
       aria-selected={onClick ? selected : undefined}
-      className={`border-b border-border/60 last:border-0 ${onClick ? 'cursor-pointer' : ''} ${selected ? 'bg-accent-soft/70' : 'hover:bg-surface-2'} ${className}`}
+      className={`border-b border-border/60 transition-colors last:border-0 ${onClick ? 'cursor-pointer' : ''} ${selected ? 'bg-accent-soft' : 'hover:bg-surface-2'} ${className}`}
     >
       {children}
     </tr>

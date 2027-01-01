@@ -4,26 +4,24 @@ import { CATEGORY_BAR } from '../../lib/status'
 import { Icon, type IconName } from './Icon'
 
 /**
- * Status vocabulary (design.md §7). Every state is a text label first; colour and icon only
- * repeat it. `title` explains the state where the reason is not obvious.
+ * Status vocabulary (design.md §7). Every state is a text label first. There is no
+ * colour: the more a state matters, the more strongly its badge is drawn (outline → tint → solid). `title` explains the state where the reason is not obvious.
  */
-type Tone = 'positive' | 'negative' | 'warning' | 'high' | 'info' | 'neutral' | 'accent'
+type Tone = 'quiet' | 'outline' | 'soft' | 'strong' | 'solid'
 
 const TONES: Record<Tone, string> = {
-  positive: 'bg-positive/10 text-positive',
-  negative: 'bg-negative/10 text-negative',
-  warning: 'bg-warning-mark/15 text-warning',
-  high: 'bg-high-mark/12 text-high',
-  info: 'bg-info/10 text-info',
-  neutral: 'bg-neutral/15 text-text-muted',
-  accent: 'bg-accent/10 text-accent',
+  quiet: 'border-border text-text-faint',
+  outline: 'border-white/35 text-text',
+  soft: 'border-transparent bg-white/12 text-text',
+  strong: 'border-transparent bg-white/30 text-white',
+  solid: 'border-transparent bg-white text-black',
 }
 
 export function Badge({ tone, icon, title, children }: { tone: Tone; icon?: IconName; title?: string; children: ReactNode }) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] px-1.5 py-0.5 text-[10.5px] font-semibold leading-[1.3] tracking-[0.02em] ${TONES[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border px-1.5 py-0.5 text-[10.5px] font-semibold leading-[1.3] tracking-[0.02em] ${TONES[tone]}`}
     >
       {icon && <Icon name={icon} className="size-3" />}
       {children}
@@ -36,18 +34,18 @@ export type Status =
   | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'QUEUED' | 'NO TRADE' | 'ABSTAINED' | 'IN-SAMPLE' | 'TEST PERIOD'
 
 const STATUS: Record<Status, { tone: Tone; icon: IconName }> = {
-  RELIABLE: { tone: 'positive', icon: 'check' },
-  UNRELIABLE: { tone: 'warning', icon: 'alert' },
-  'STALE DATA': { tone: 'warning', icon: 'clock' },
-  'INSUFFICIENT HISTORY': { tone: 'neutral', icon: 'info' },
-  RUNNING: { tone: 'info', icon: 'clock' },
-  QUEUED: { tone: 'neutral', icon: 'clock' },
-  COMPLETED: { tone: 'positive', icon: 'check' },
-  FAILED: { tone: 'negative', icon: 'cross' },
-  'NO TRADE': { tone: 'neutral', icon: 'pause' },
-  ABSTAINED: { tone: 'neutral', icon: 'pause' },
-  'IN-SAMPLE': { tone: 'warning', icon: 'info' },
-  'TEST PERIOD': { tone: 'warning', icon: 'alert' },
+  RELIABLE: { tone: 'outline', icon: 'check' },
+  UNRELIABLE: { tone: 'soft', icon: 'alert' },
+  'STALE DATA': { tone: 'soft', icon: 'clock' },
+  'INSUFFICIENT HISTORY': { tone: 'quiet', icon: 'info' },
+  RUNNING: { tone: 'soft', icon: 'clock' },
+  QUEUED: { tone: 'quiet', icon: 'clock' },
+  COMPLETED: { tone: 'outline', icon: 'check' },
+  FAILED: { tone: 'solid', icon: 'cross' },
+  'NO TRADE': { tone: 'quiet', icon: 'pause' },
+  ABSTAINED: { tone: 'quiet', icon: 'pause' },
+  'IN-SAMPLE': { tone: 'soft', icon: 'info' },
+  'TEST PERIOD': { tone: 'soft', icon: 'alert' },
 }
 
 export function StatusBadge({ status, title }: { status: Status; title?: string }) {
@@ -64,10 +62,10 @@ export function ReliabilityBadge({ reliable }: { reliable: boolean }) {
 export type Decision = 'BUY' | 'SELL' | 'HOLD' | 'NO_TRADE'
 
 const DECISIONS: Record<Decision, { tone: Tone; icon?: IconName; label: string }> = {
-  BUY: { tone: 'positive', label: 'BUY' },
-  SELL: { tone: 'negative', label: 'SELL' },
-  HOLD: { tone: 'neutral', label: 'HOLD' },
-  NO_TRADE: { tone: 'neutral', icon: 'pause', label: 'NO TRADE' },
+  BUY: { tone: 'solid', label: 'BUY' },
+  SELL: { tone: 'strong', label: 'SELL' },
+  HOLD: { tone: 'outline', label: 'HOLD' },
+  NO_TRADE: { tone: 'quiet', icon: 'pause', label: 'NO TRADE' },
 }
 
 export function DecisionBadge({ decision, title }: { decision: Decision; title?: string }) {
@@ -79,7 +77,7 @@ export type { Category } from '../../lib/status'
 import type { Category } from '../../lib/status'
 
 const CATEGORY_TONE: Record<Category, Tone> = {
-  LOW: 'neutral', MODERATE: 'warning', HIGH: 'high', CRITICAL: 'negative',
+  LOW: 'quiet', MODERATE: 'soft', HIGH: 'strong', CRITICAL: 'solid',
 }
 
 const CATEGORY_TEXT: Record<Category, string> = {
@@ -99,8 +97,8 @@ export function SASBadge({ score, category }: { score: number | null | undefined
   return (
     <span className="inline-flex items-center gap-2" title={`Anomaly score ${score.toFixed(0)} of 100 (${category.toLowerCase()})`}>
       <span className="num w-7 text-right text-xs">{score.toFixed(0)}</span>
-      <span className="h-1.5 w-14 overflow-hidden bg-surface-2" aria-hidden="true">
-        <span className={`block h-full ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
+      <span className="h-1 w-14 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+        <span className={`block h-full rounded-full animate-grow-x ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
       </span>
       <CategoryBadge category={category} />
     </span>

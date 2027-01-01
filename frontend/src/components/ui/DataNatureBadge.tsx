@@ -2,12 +2,12 @@ import type { DataNature } from '../../theme/tokens'
 
 /**
  * Every analytics panel states what kind of numbers it shows (plan.md §19.2). It is a quiet label,
- * because it is on every panel; its shape differs as well as its colour (accessibility).
+ * because it is on every panel; each kind has its own shape.
  */
 const STYLES: Record<DataNature, { label: string; mark: string }> = {
   historical: { label: 'HISTORICAL', mark: 'bg-neutral' },
-  model_estimate: { label: 'MODEL ESTIMATE', mark: 'rotate-45 bg-info' },
-  simulated: { label: 'SIMULATED', mark: 'rounded-full border-[1.5px] border-warning-mark' },
+  model_estimate: { label: 'MODEL ESTIMATE', mark: 'rotate-45 bg-white' },
+  simulated: { label: 'SIMULATED', mark: 'rounded-full border-[1.5px] border-white' },
 }
 
 export function DataNatureBadge({ nature }: { nature: DataNature }) {

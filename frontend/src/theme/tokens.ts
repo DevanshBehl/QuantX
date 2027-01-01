@@ -1,6 +1,7 @@
 /**
- * Design tokens as CSS variables. Every value lives once, in src/index.css, for both themes; this
- * file only names them for the chart code. SVG charts (Recharts) use the variables directly; a
+ * Design tokens as CSS variables. Every value lives once, in src/index.css; this file only names
+ * them for the chart code. The meaning colours here (positive, warning, …) are the graph colours:
+ * the interface itself is black and white. SVG charts (Recharts) use the variables directly; a
  * canvas chart (Lightweight Charts) needs real values, so it calls `resolve`.
  */
 export const colors = {
@@ -12,20 +13,20 @@ export const colors = {
   text: 'var(--color-text)',
   textMuted: 'var(--color-text-muted)',
   textFaint: 'var(--color-text-faint)',
-  accent: 'var(--color-accent)',
-  positive: 'var(--color-positive)',
-  negative: 'var(--color-negative)',
-  warning: 'var(--color-warning-mark)', // chart marks; text uses the text-warning class
-  high: 'var(--color-high-mark)',
-  info: 'var(--color-info)',
-  neutral: 'var(--color-neutral)',
+  accent: 'var(--color-graph-1)',
+  positive: 'var(--color-graph-up)',
+  negative: 'var(--color-graph-down)',
+  warning: 'var(--color-graph-warning)',
+  high: 'var(--color-graph-high)',
+  info: 'var(--color-graph-1)',
+  neutral: 'var(--color-graph-neutral)',
 } as const
 
 export const fonts = { sans: "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif" } as const
 
 export type DataNature = 'historical' | 'model_estimate' | 'simulated'
 
-const slot = (n: number) => `var(--chart-${n})`
+const slot = (n: number) => `var(--color-graph-${n})`
 
 /**
  * One colour per meaning, used by every chart and its legend (so "Up", "Strategy" or "SMA 20" is
@@ -55,7 +56,7 @@ export const series = {
 /** Distinct line colours for the index comparison, in the order the indices are listed. */
 export const indexPalette = [slot(1), slot(4), slot(5), slot(2), slot(3), slot(7), slot(6), slot(8)] as const
 
-/** The #rrggbb value of a token under the current theme, with an optional two-digit alpha. */
+/** The #rrggbb value of a token, with an optional two-digit alpha. */
 export function resolve(token: string, alpha = ''): string {
   const name = /^var\((.+)\)$/.exec(token)?.[1]
   const raw = name ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : token

@@ -55,7 +55,7 @@ export function ThresholdDrawer({ frozen, value, onApply, onClose }: {
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-[#0f1c30]/40 animate-fade" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 z-30 bg-black/70 backdrop-blur-sm animate-fade" onClick={onClose} aria-hidden="true" />
       <div role="dialog" aria-modal="false" aria-labelledby="threshold-title"
         className="fixed inset-y-0 right-0 z-40 flex w-96 max-w-full flex-col border-l border-border-strong bg-surface shadow-2xl animate-slide-left">
         <header className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -68,7 +68,7 @@ export function ThresholdDrawer({ frozen, value, onApply, onClose }: {
           </button>
         </header>
         <div className="flex-1 space-y-5 overflow-auto p-5">
-          <p className="rounded-lg border border-info/30 bg-info/5 p-3 text-xs leading-relaxed text-text-muted">
+          <p className="rounded-lg border border-border-strong bg-surface-2 p-3 text-xs leading-relaxed text-text-muted">
             For exploration only. The frozen thresholds were chosen on validation data and drive every signal and
             backtest; changing them here only recomputes this one decision.
           </p>
@@ -84,9 +84,9 @@ export function ThresholdDrawer({ frozen, value, onApply, onClose }: {
                 value={draft[f.key] ?? ''}
                 onChange={(e) => setDraft({ ...draft, [f.key]: e.target.value })}
                 aria-invalid={invalid.includes(f.key)}
-                className={`num mt-1.5 h-9 w-full ${invalid.includes(f.key) ? 'border-negative' : ''}`}
+                className={`num mt-1.5 h-9 w-full ${invalid.includes(f.key) ? 'border-white' : ''}`}
               />
-              <span className={`mt-1 block text-[11px] ${invalid.includes(f.key) ? 'text-negative' : 'text-text-faint'}`}>{f.hint}; between {f.min} and {f.max}</span>
+              <span className={`mt-1 block text-[11px] ${invalid.includes(f.key) ? 'text-white' : 'text-text-faint'}`}>{f.hint}; between {f.min} and {f.max}</span>
             </label>
           ))}
         </div>

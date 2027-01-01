@@ -64,7 +64,7 @@ function Shell({ children }: { children: ReactElement }) {
 function AppRoutes() {
   return (
     <Shell>
-            <Routes>
+      <Routes>
               <Route path="assets" element={<Navigate to={`${APP}/assets/SPY`} replace />} />
               {PAGES.map((p) => (
                 <Route key={p.route} path={p.route.slice(APP.length + 1) || undefined} index={p.route === APP}

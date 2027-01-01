@@ -38,6 +38,16 @@ export const PAGES: PageDef[] = [
     subtitle: 'Out-of-sample strategy runs against buy-and-hold, with costs.' },
 ]
 
+/** The workspaces in order, under three headings (`size` is the number of pages in each). */
+export const PAGE_GROUPS = [
+  { title: 'Markets', size: 4 },
+  { title: 'Analysis', size: 2 },
+  { title: 'Simulation', size: 3 },
+].map((g, i, all) => {
+  const from = all.slice(0, i).reduce((n, x) => n + x.size, 0)
+  return { title: g.title, pages: PAGES.slice(from, from + g.size) }
+})
+
 /** The page a URL belongs to (longest matching prefix), for breadcrumbs. */
 export function pageFor(pathname: string): PageDef | undefined {
   const base = (p: PageDef) => p.route.split('/:')[0]!

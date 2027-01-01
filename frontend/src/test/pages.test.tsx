@@ -198,10 +198,10 @@ describe('Market Indices', () => {
   })
 
   it('keeps indices and funds outside the US out of the asset pickers', async () => {
-    renderAt('/app/scanner', { '/signals': SIGNALS, '/assets': [...ASSETS, { ...ASSETS[0], symbol: '^NSEI', asset_type: 'index', group: 'index' }, NIFTYBEES] })
-    expect(await screen.findByRole('option', { name: 'SPY' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: '^NSEI' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'NIFTYBEES.NS' })).not.toBeInTheDocument() // no main-model results
+    renderAt('/app/surveillance', { '/assets': [...ASSETS, { ...ASSETS[0], symbol: '^NSEI', asset_type: 'index', group: 'index' }, NIFTYBEES] })
+    expect(await screen.findByRole('option', { name: /^SPY/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /NSEI/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /NIFTYBEES/ })).not.toBeInTheDocument() // no main-model results
   })
 })
 
