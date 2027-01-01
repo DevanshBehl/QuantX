@@ -1,0 +1,215 @@
+{
+  "version": "volatility-20270101-bb1b9f2",
+  "created_at": "2027-01-01T12:26:58+00:00",
+  "git_commit": "bb1b9f2d5b58d1c4415ea171586cf1f2a699b824+dirty",
+  "libraries": {
+    "python": "3.12.16",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "scikit-learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "experiment": "volatility",
+  "candidate": "own volatility + daily ranges",
+  "candidate_scores": {
+    "own volatility": 0.49949150567622236,
+    "own volatility + daily ranges": 0.4779895603432177,
+    "own volatility + daily ranges + SPY": 0.47883285484797605
+  },
+  "fallback": "weighted recent days (EWMA)",
+  "range_share": 0.8,
+  "horizons": {
+    "5": {
+      "formula": {
+        "features": [
+          "var_5",
+          "var_20",
+          "var_60",
+          "var_250",
+          "range_1",
+          "range_5",
+          "range_20",
+          "fall_5"
+        ],
+        "weights": [
+          0.09594180694724193,
+          0.27607821824534134,
+          0.09349240276001229,
+          0.34455610250110325,
+          0.12856509142854822,
+          0.17958601523128856,
+          -0.14151379174871756,
+          0.3371619677121813
+        ],
+        "intercept": -0.0695710151312543,
+        "move_quantiles": [
+          -1.1150645027711192,
+          1.1833777104437484
+        ]
+      },
+      "simple": {
+        "features": [
+          "ewma"
+        ],
+        "weights": [
+          1.0
+        ],
+        "intercept": 0.0,
+        "move_quantiles": [
+          -1.2197301972070413,
+          1.3088565970984993
+        ]
+      },
+      "groups": {
+        "US stocks and ETFs": {
+          "better": true,
+          "best_simple": "weighted recent days (EWMA)",
+          "cv_improvement": 0.1164412489302723,
+          "improvement": 0.08273424150174147,
+          "gain_interval": [
+            0.007414568170493736,
+            0.07345339611468216
+          ],
+          "range_coverage": {
+            "formula": 0.8007345101291317,
+            "simple": 0.7878213481814951
+          },
+          "rows": 8441
+        },
+        "Crypto": {
+          "better": false,
+          "best_simple": "weighted recent days (EWMA)",
+          "cv_improvement": 0.21189793653820777,
+          "improvement": -0.2530534173018686,
+          "gain_interval": [
+            -0.6331968852053188,
+            0.07080663930715064
+          ],
+          "range_coverage": {
+            "formula": 0.8089887640449438,
+            "simple": 0.815230961298377
+          },
+          "rows": 1602
+        },
+        "Global index funds": {
+          "better": false,
+          "best_simple": "weighted recent days (EWMA)",
+          "cv_improvement": 0.06264895133194237,
+          "improvement": 0.025132104587189175,
+          "gain_interval": [
+            -0.06555059015434628,
+            0.08049651292076856
+          ],
+          "range_coverage": {
+            "formula": 0.8393700787401575,
+            "simple": 0.7996062992125984
+          },
+          "rows": 2540
+        }
+      }
+    },
+    "20": {
+      "formula": {
+        "features": [
+          "var_5",
+          "var_20",
+          "var_60",
+          "var_250",
+          "range_1",
+          "range_5",
+          "range_20",
+          "fall_5"
+        ],
+        "weights": [
+          0.042334936661867495,
+          0.36906835143581146,
+          -0.07583322416991148,
+          0.447919107667169,
+          0.10775838096521718,
+          0.14190194080773083,
+          -0.11804842616385336,
+          0.2339667627950846
+        ],
+        "intercept": -0.48794863940399846,
+        "move_quantiles": [
+          -1.0199921585712417,
+          1.2060734257028909
+        ]
+      },
+      "simple": {
+        "features": [
+          "ewma"
+        ],
+        "weights": [
+          1.0
+        ],
+        "intercept": 0.0,
+        "move_quantiles": [
+          -1.1935574938217817,
+          1.4114969254488743
+        ]
+      },
+      "groups": {
+        "US stocks and ETFs": {
+          "better": false,
+          "best_simple": "last 60 days",
+          "cv_improvement": 0.1931094750544543,
+          "improvement": -0.09598748542186608,
+          "gain_interval": [
+            -0.05617285986743086,
+            0.03130613745276329
+          ],
+          "range_coverage": {
+            "formula": 0.8091650197628458,
+            "simple": 0.8075592885375494
+          },
+          "rows": 8096
+        },
+        "Crypto": {
+          "better": false,
+          "best_simple": "weighted recent days (EWMA)",
+          "cv_improvement": 0.28343942968706126,
+          "improvement": -0.49232295671280335,
+          "gain_interval": [
+            -0.5340115893186573,
+            0.06114999103519583
+          ],
+          "range_coverage": {
+            "formula": 0.7501605651894669,
+            "simple": 0.7784200385356455
+          },
+          "rows": 1557
+        },
+        "Global index funds": {
+          "better": false,
+          "best_simple": "last 60 days",
+          "cv_improvement": 0.133503251577213,
+          "improvement": -0.16025218561839139,
+          "gain_interval": [
+            -0.11613689933781503,
+            0.025533274246307185
+          ],
+          "range_coverage": {
+            "formula": 0.8566735112936344,
+            "simple": 0.8246406570841889
+          },
+          "rows": 2435
+        }
+      }
+    }
+  },
+  "checked_on": [
+    "2021-01-08",
+    "2022-06-25"
+  ],
+  "data_snapshot_sha256": "08cac21df1d817b26dbd90939bb50f7ecc3ce5e2c5f4029fbfd208e604924b44",
+  "splits": {
+    "train_end": "2018-12-31",
+    "val_end": "2020-12-31",
+    "calib_end": "2022-06-30",
+    "embargo_days": 5
+  },
+  "benchmark": "SPY"
+}

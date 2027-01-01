@@ -92,6 +92,12 @@ asset's volatility, ATR and drawdown history, the assumptions behind each number
 simulated portfolio: add holdings, press "Evaluate portfolio" and see exposure, cash, open risk to
 stops, volatility, drawdown and any limit breaches. Nothing is stored.
 
+"Volatility forecast" says how much each asset or fund is likely to move over the next 5 and 20 sessions,
+**not which way**. The likely price range is meant to hold 8 in 10 outcomes, so about 2 in 10 fall outside
+it. FORMULA marks forecasts from the fitted formula, shown only where it beat simple guesses on later data
+(US stocks and ETFs, 5 sessions). SIMPLE marks a weighted average of recent moves
+([report](../ml/evaluation/volatility.md)). Position sizes do not use the forecast.
+
 ### Backtesting
 Run a backtest of the full system on out-of-sample (walk-forward) predictions: choose assets,
 dates (at least a year), capital, costs, sizing and benchmark, and whether the reliability gate

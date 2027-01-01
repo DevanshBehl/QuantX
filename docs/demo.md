@@ -43,6 +43,8 @@ not depend on the network. Backup screenshots of every step are in
   such as NIFTYBEES. It beat base rates by 0.8% up to 2020 and was 0.5% worse in the 2022 holdout.
 - *Would a simple strategy have made money on the Nifty?* Yes, but less than holding: 12.3% a year for buy
   and hold on NIFTYBEES since 2014, against 7.2% and 4.8% for the two moving-average rules.
+- *Can you predict anything well?* Volatility, in part: for US stocks over 5 sessions the formula had 8% less
+  error than the best simple guess on later data. It failed for crypto, global funds and 20 sessions.
 - *Did the Nifty beat the S&P 500?* Not over the last five years: +46% in rupees, but +16% in dollars,
   against +52% for the S&P 500. Switch "Growth compared" to USD to show it.
 - *Why not use the same day's S&P 500 for India?* New York closes hours after Mumbai, so that would be

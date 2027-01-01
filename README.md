@@ -162,6 +162,7 @@ Useful options:
 - `tune_models.py --trials 5`: a quick training run. `--no-save` prints results without registering.
 - `calibrate_models.py --no-save`: shows calibration and reliability without activating anything.
 - `ml/training/train_baselines.py`: the untuned first fit, for comparison.
+- `ml/experiments/volatility.py`: the volatility forecast for all assets and funds (needs the funds snapshot too).
 - `ml/experiments/global_funds.py`: the separate experimental model for index funds outside the US (run `scripts/ingest.py --funds` first).
 
 Evaluation and reproducibility:

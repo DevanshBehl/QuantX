@@ -371,6 +371,25 @@ describe('Risk & Exposure', () => {
     expect(JSON.parse(String(post[1]!.body))).toMatchObject({ currency: 'GBP', positions: [{ symbol: 'NIFTYBEES.NS' }, { symbol: 'SPY' }] })
   })
 
+  it('forecasts volatility for the asset and for every other one', async () => {
+    const horizon = (sessions: number, method: string, volatility: number) => ({ sessions, method, volatility, range_low: 690.5, range_high: 751.25 })
+    renderAt('/app/risk/SPY', { '/assets': ASSETS, '/risk/SPY': RISK, '/indicators': { meta, symbol: 'SPY', series: { date: [] } }, '/volatility': {
+      meta, range_share: 0.8, checked_from: '2021-01-08', checked_to: '2022-06-25',
+      checks: [{ group: 'US stocks and ETFs', sessions: 5, passed: true, improvement: 0.08, range_coverage: 0.8 }, { group: 'Global index funds', sessions: 5, passed: false, improvement: 0.02, range_coverage: 0.78 }],
+      forecasts: [
+        { symbol: 'NIFTYBEES.NS', name: 'Nifty', currency: 'INR', group: 'Global index funds', as_of: '2026-12-31', close: 288, usual_volatility: 0.12, horizons: [horizon(5, 'simple', 0.09), horizon(20, 'simple', 0.12)] },
+        { symbol: 'SPY', name: 'S&P', currency: 'USD', group: 'US stocks and ETFs', as_of: '2026-12-17', close: 719, usual_volatility: 0.2, horizons: [horizon(5, 'formula', 0.25), horizon(20, 'simple', 0.21)] },
+      ] } })
+    const own = await screen.findByRole('region', { name: 'Volatility forecast for SPY' })
+    expect(own).toHaveTextContent('25.0% a year')
+    const table = screen.getByRole('table', { name: 'Volatility forecast for all assets and funds' })
+    expect(within(table).getAllByText('SIMPLE')).toHaveLength(3)
+    expect(within(table).getAllByText('FORMULA')).toHaveLength(1)
+    expect(within(table).getByText('calmer than usual')).toBeInTheDocument()
+    expect(within(table).getByRole('link', { name: 'NIFTYBEES.NS' })).toHaveAttribute('href', '/app/risk/NIFTYBEES.NS')
+    expect(screen.getByText(/the price ranges held 78% to 80%/)).toBeInTheDocument()
+  })
+
   it('does not convert without a stored rate', async () => {
     renderAt('/app/risk/SPY', { '/assets': [...ASSETS, NIFTYBEES], '/risk/SPY': RISK, '/currencies': { currencies: [CURRENCIES.currencies[0]], missing: ['INR', 'GBP'] },
       '/indicators': { meta, symbol: 'SPY', series: { date: [] } } })

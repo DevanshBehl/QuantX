@@ -147,6 +147,12 @@ await check('indices: the growth comparison can use one currency', async () => {
   await waitFor(text(', in USD. Now:'), 'converted comparison')
 })
 
+await check('risk: volatility is forecast for every asset and fund', async () => {
+  await go('/app/risk/NIFTYBEES.NS')
+  await waitFor(`document.querySelectorAll('table[aria-label="Volatility forecast for all assets and funds"] tbody tr').length === 33`, 'forecast for 33 assets')
+  await waitFor(text('Likely price after 20 sessions (INR)'), 'the selected fund')
+})
+
 await check('risk: a portfolio in rupees and dollars is converted', async () => {
   await go('/app/risk/SPY')
   await waitFor(text('Add position'), 'portfolio form')

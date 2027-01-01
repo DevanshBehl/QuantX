@@ -174,6 +174,65 @@
         "title": "AssetCreate",
         "type": "object"
       },
+      "AssetForecast": {
+        "properties": {
+          "as_of": {
+            "format": "date",
+            "title": "As Of",
+            "type": "string"
+          },
+          "close": {
+            "title": "Close",
+            "type": "number"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/HorizonForecast"
+            },
+            "title": "Horizons",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "usual_volatility": {
+            "title": "Usual Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "currency",
+          "group",
+          "as_of",
+          "close",
+          "usual_volatility",
+          "horizons"
+        ],
+        "title": "AssetForecast",
+        "type": "object"
+      },
       "AssetOut": {
         "properties": {
           "asset_type": {
@@ -1157,6 +1216,40 @@
         "title": "FeatureShare",
         "type": "object"
       },
+      "ForecastCheck": {
+        "description": "How the formula did against the best simple guess on data it had not seen.",
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "improvement": {
+            "title": "Improvement",
+            "type": "number"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "range_coverage": {
+            "title": "Range Coverage",
+            "type": "number"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "group",
+          "sessions",
+          "passed",
+          "improvement",
+          "range_coverage"
+        ],
+        "title": "ForecastCheck",
+        "type": "object"
+      },
       "FundBacktestOut": {
         "description": "Model-free rules on one fund. Amounts are in the fund's currency; taxes are not included.",
         "properties": {
@@ -1895,6 +1988,44 @@
           "accuracy"
         ],
         "title": "HoldoutMetrics",
+        "type": "object"
+      },
+      "HorizonForecast": {
+        "properties": {
+          "method": {
+            "enum": [
+              "formula",
+              "simple"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "range_high": {
+            "title": "Range High",
+            "type": "number"
+          },
+          "range_low": {
+            "title": "Range Low",
+            "type": "number"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "volatility": {
+            "exclusiveMinimum": 0.0,
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "sessions",
+          "method",
+          "volatility",
+          "range_low",
+          "range_high"
+        ],
+        "title": "HorizonForecast",
         "type": "object"
       },
       "IndexAlert": {
@@ -4567,6 +4698,51 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VolatilityOut": {
+        "properties": {
+          "checked_from": {
+            "format": "date",
+            "title": "Checked From",
+            "type": "string"
+          },
+          "checked_to": {
+            "format": "date",
+            "title": "Checked To",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "forecasts": {
+            "items": {
+              "$ref": "#/components/schemas/AssetForecast"
+            },
+            "title": "Forecasts",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "range_share": {
+            "title": "Range Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "forecasts",
+          "checks",
+          "checked_from",
+          "checked_to",
+          "range_share",
+          "meta"
+        ],
+        "title": "VolatilityOut",
+        "type": "object"
       }
     }
   },
@@ -6308,6 +6484,28 @@
         "summary": "Get Signal",
         "tags": [
           "trading"
+        ]
+      }
+    },
+    "/api/v1/volatility": {
+      "get": {
+        "description": "Forecast volatility and a likely price range over the next 5 and 20 sessions. Experimental:\nsignals, position sizes and backtests do not use it.",
+        "operationId": "get_volatility_api_v1_volatility_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VolatilityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Volatility",
+        "tags": [
+          "volatility"
         ]
       }
     }

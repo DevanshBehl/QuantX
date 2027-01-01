@@ -17,7 +17,7 @@ QUANTX is a local research environment for daily market data. It ingests and val
 history for 26 assets, scores every asset-day for unusual price-volume activity, estimates
 calibrated probabilities that the price ends UP, SIDEWAYS or DOWN after five trading days, turns
 those into simulated BUY / SELL / HOLD / NO TRADE decisions with stops, targets and position
-sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 29
+sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 30
 endpoints, and a React dashboard presents them in nine workspaces. A later extension tracks eight
 market indices and seven index funds listed outside the US.
 
@@ -153,8 +153,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 410 backend and 46 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 28 real-browser checks, covering every workspace at 1280 and 768 px |
+| Tests | 419 backend and 47 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 29 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |
@@ -307,6 +307,27 @@ Monday. After moving them back one day, they agree with US-listed currency funds
 
 Currency changes the answer. In the five years to December 2026 the Nifty 50 rose 46% in rupees but only
 16% in US dollars, because the rupee fell from about 74.5 to 93.7 per dollar. Dividends are not included.
+
+### 7.5 Experiment: can volatility be forecast?
+
+How much a price moves is easier to predict than which way. One formula, based on each asset's past
+volatility and daily ranges, was fitted for all 33 assets and funds. It had to beat four simple guesses
+in walk-forward folds to 2020 and again on January 2021 to June 2022 (D68).
+
+| Group | Sessions | Less error, folds | Less error, later data | Passed |
+|---|---|---|---|---|
+| US stocks and ETFs | 5 | 11.6% | 8.3% | yes |
+| Crypto | 5 | 21.2% | −25.3% | no |
+| Global index funds | 5 | 6.3% | 2.5% (interval includes zero) | no |
+| US stocks and ETFs | 20 | 19.3% | −9.6% | no |
+| Crypto | 20 | 28.3% | −49.2% | no |
+| Global index funds | 20 | 13.4% | −16.0% | no |
+
+Error is QLIKE, against the best simple guess of each period. The cross-validation gains were large
+everywhere, and most did not survive: the formula was fitted on data ending in the COVID year and then
+mostly forecast too much movement, and it missed the GME, AMC and DOGE surges of January 2021. The app
+uses the formula only where it passed, and a labelled weighted average of recent moves elsewhere. The 80%
+price ranges it shows held 78% to 82% of outcomes on the later data. The locked test split was not read.
 
 ## 8. Discussion
 

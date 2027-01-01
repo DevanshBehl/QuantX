@@ -606,3 +606,18 @@ USD/INR on two days in January 2012.
 rate are not known. Asian and European markets close before the end-of-day rate is set, so a single
 day's converted move can be slightly off; over weeks it evens out.
 **Unchanged:** models, detector, signals and backtests do not use exchange rates.
+
+### D68. Volatility forecast: the formula is used only where it passed
+
+**Choice:** one formula for all 33 assets and funds forecasts how much prices move over the next 5 and
+20 sessions, from each asset's own past volatility and daily ranges. It had to beat four simple guesses
+in walk-forward folds to 2020 and again on 2021 to mid 2022, with a bootstrap interval above zero.
+**Result:** it beat them in the folds for every group, but on later data it passed only for US stocks and
+ETFs over 5 sessions (8% less error). It failed for crypto, for global funds and for 20 sessions. Two
+causes are visible: the GME, AMC and DOGE surges of January 2021, and a training period ending in the
+COVID year, after which forecasts were mostly too high. It was not changed after seeing this.
+**Where it failed** the app shows an exponentially weighted average of recent squared moves (EWMA), the
+simple guess with the best fold score, and labels it SIMPLE. This fallback was added after the verdict.
+**Price ranges:** the 80% ranges shown held 78% to 82% of outcomes on the later data.
+**Limits:** the later period is 18 months. The locked test split was not read. Signals, position sizes and
+backtests do not use the forecast.

@@ -557,6 +557,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/volatility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Volatility
+         * @description Forecast volatility and a likely price range over the next 5 and 20 sessions. Experimental:
+         *     signals, position sizes and backtests do not use it.
+         */
+        get: operations["get_volatility_api_v1_volatility_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -616,6 +637,28 @@ export interface components {
             asset_type?: ("equity" | "etf" | "crypto" | "index") | null;
             /** Symbol */
             symbol: string;
+        };
+        /** AssetForecast */
+        AssetForecast: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Close */
+            close: number;
+            /** Currency */
+            currency: string;
+            /** Group */
+            group: string;
+            /** Horizons */
+            horizons: components["schemas"]["HorizonForecast"][];
+            /** Name */
+            name: string | null;
+            /** Symbol */
+            symbol: string;
+            /** Usual Volatility */
+            usual_volatility: number;
         };
         /** AssetOut */
         AssetOut: {
@@ -989,6 +1032,22 @@ export interface components {
             share: number;
         };
         /**
+         * ForecastCheck
+         * @description How the formula did against the best simple guess on data it had not seen.
+         */
+        ForecastCheck: {
+            /** Group */
+            group: string;
+            /** Improvement */
+            improvement: number;
+            /** Passed */
+            passed: boolean;
+            /** Range Coverage */
+            range_coverage: number;
+            /** Sessions */
+            sessions: number;
+        };
+        /**
          * FundBacktestOut
          * @description Model-free rules on one fund. Amounts are in the fund's currency; taxes are not included.
          */
@@ -1221,6 +1280,22 @@ export interface components {
             n: number;
             /** Roc Auc Ovr */
             roc_auc_ovr?: number | null;
+        };
+        /** HorizonForecast */
+        HorizonForecast: {
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "formula" | "simple";
+            /** Range High */
+            range_high: number;
+            /** Range Low */
+            range_low: number;
+            /** Sessions */
+            sessions: number;
+            /** Volatility */
+            volatility: number;
         };
         /**
          * IndexAlert
@@ -2038,6 +2113,26 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** VolatilityOut */
+        VolatilityOut: {
+            /**
+             * Checked From
+             * Format: date
+             */
+            checked_from: string;
+            /**
+             * Checked To
+             * Format: date
+             */
+            checked_to: string;
+            /** Checks */
+            checks: components["schemas"]["ForecastCheck"][];
+            /** Forecasts */
+            forecasts: components["schemas"]["AssetForecast"][];
+            meta: components["schemas"]["Meta"];
+            /** Range Share */
+            range_share: number;
         };
     };
     responses: never;
@@ -2973,6 +3068,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_volatility_api_v1_volatility_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VolatilityOut"];
                 };
             };
         };

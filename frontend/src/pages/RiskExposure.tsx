@@ -17,6 +17,7 @@ import type { Asset, Portfolio } from '../services/endpoints'
 import { TERMS } from '../lib/glossary'
 import { series as palette } from '../theme/tokens'
 import { APP } from './registry'
+import { VolatilityForecast } from './VolatilityForecast'
 
 const RANGES = [
   { value: '1Y', label: '1 year', years: 1 },
@@ -225,7 +226,7 @@ export function RiskExposure() {
   return (
     <Page>
       <PageHeader title="Risk & Exposure" nature="simulated"
-        subtitle="Risk measured without the model: volatility, stop-loss and take-profit levels, position sizing, drawdowns and the exposure of a simulated portfolio.">
+        subtitle="Risk measured without the direction model: volatility and its forecast, stop-loss and take-profit levels, position sizing, drawdowns and the exposure of a simulated portfolio.">
         <InlineField label="Asset">
           <select aria-label="Asset" value={sym} onChange={(e) => navigate(`${APP}/risk/${e.target.value}`)} className="h-8">
             {(assets.data ?? [{ symbol: sym, name: '' }]).map((a) => <option key={a.symbol} value={a.symbol}>{a.symbol}{a.name ? ` · ${a.name}` : ''}</option>)}
@@ -274,6 +275,8 @@ export function RiskExposure() {
           </Card>
         </div>
       )}
+
+      <VolatilityForecast symbol={sym} />
 
       <PortfolioPanel assets={assets.data ?? []} />
     </Page>
