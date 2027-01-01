@@ -73,6 +73,8 @@ convention.
 
 ### D9. Tailwind CSS v4 with tokens in CSS
 
+*The mirrored TypeScript copy was removed in D69.*
+
 **Choice:** design tokens in an `@theme` block in `src/index.css`, mirrored in `src/theme/tokens.ts`.
 **Alternatives:** `tailwind.config.ts` (the plan's wording, from Tailwind v3).
 **Why:** Tailwind v4 is configured in CSS; the JS config is legacy. Chart libraries cannot read
@@ -411,6 +413,8 @@ of a run is not a trading exit, so it is recorded as an absence.
 
 ### D49. design.md drives the UI; the workspace lives under /app
 
+*The colours and fonts were replaced in D69.*
+
 **Choice:** the dashboard follows design.md: its tokens, its workspace names (Asset Research,
 Market Surveillance, Predictive Research, Decision Intelligence, Risk & Exposure) and its routes
 under `/app`. `/` redirects to `/app` until the landing page is built in Week 12. One colour
@@ -621,3 +625,14 @@ simple guess with the best fold score, and labels it SIMPLE. This fallback was a
 **Price ranges:** the 80% ranges shown held 78% to 82% of outcomes on the later data.
 **Limits:** the later period is 18 months. The locked test split was not read. Signals, position sizes and
 backtests do not use the forecast.
+
+### D69. A light institutional look replaces the dark emerald one
+
+**Choice:** white panels on cool grey with a navy frame, one cobalt accent and IBM Plex Sans; a dark theme
+is one click away and remembered. Labels such as HISTORICAL became quiet marks with different shapes.
+Glow, gradients, hover lifts and staggered animations were removed.
+**Why:** emerald was the brand, the buttons, "model estimate" and rising prices at once, so it carried no
+meaning. Now green and red only mean up and down, or good and bad. A light page also projects and prints better.
+**How:** every colour is a CSS variable defined once in `src/index.css`. SVG charts use the variables
+directly; the price chart is a canvas, so it reads their values and redraws when the theme changes. This
+replaces the colours and fonts of D49 and the mirrored token file.

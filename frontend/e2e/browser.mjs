@@ -140,6 +140,19 @@ await check('indices: funds outside the US show estimates and open in their own 
   await waitFor(`${text('Equity (INR)')} && ${text('₹')}`, 'rupee amounts')
 })
 
+await check('theme: dark mode recolours the page and survives a reload', async () => {
+  const panel = () => js(`getComputedStyle(document.querySelector('main section section')).backgroundColor`)
+  await go('/app')
+  await waitFor(text('Data health'), 'overview')
+  const light = await panel()
+  await js(`document.querySelector('button[aria-label="Switch to the dark theme"]').click()`)
+  if (await panel() === light) throw new Error('the panels did not change colour')
+  await go('/app')
+  await waitFor(`document.documentElement.dataset.theme === 'dark'`, 'the saved theme')
+  await waitFor(text('Data health'), 'overview')
+  await js(`document.querySelector('button[aria-label="Switch to the light theme"]').click()`)
+})
+
 await check('indices: the growth comparison can use one currency', async () => {
   await go('/app/indices')
   await waitFor(`document.querySelectorAll('select[aria-label="Comparison currency"] option').length > 2`, 'currencies')

@@ -2,6 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 
 import { useAssets } from '../../hooks/useApi'
 import { useHealth } from '../../hooks/useHealth'
+import { useTheme } from '../../lib/theme'
 import { assetPath, pageFor } from '../../pages/registry'
 import { Icon } from '../ui/Icon'
 
@@ -13,16 +14,17 @@ export function TopBar() {
   const { data, isError, isPending } = useHealth()
   const assets = useAssets()
   const navigate = useNavigate()
+  const [theme, toggleTheme] = useTheme()
   const page = pageFor(useLocation().pathname)
 
   let status: { text: string; dot: string }
   if (isPending) status = { text: 'Connecting…', dot: 'bg-neutral' }
   else if (isError) status = { text: 'Backend offline', dot: 'bg-negative' }
-  else if (data.status === 'ok') status = { text: 'Backend online', dot: 'bg-accent' }
+  else if (data.status === 'ok') status = { text: 'Backend online', dot: 'bg-positive' }
   else status = { text: 'Backend degraded', dot: 'bg-warning' }
 
   return (
-    <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-5">
+    <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b border-border bg-surface px-5">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1.5 text-[13px]">
         <span className="text-text-faint">QUANTX</span>
         <span className="text-text-faint" aria-hidden="true">/</span>
@@ -51,6 +53,10 @@ export function TopBar() {
           <span aria-hidden="true" className={`size-1.5 rounded-full ${status.dot}`} />
           {status.text}
         </p>
+        <button type="button" onClick={toggleTheme} aria-label={`Switch to the ${theme === 'dark' ? 'light' : 'dark'} theme`} title={`Switch to the ${theme === 'dark' ? 'light' : 'dark'} theme`}
+          className="rounded-md p-1.5 text-text-muted hover:bg-surface-2 hover:text-text">
+          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+        </button>
       </div>
     </header>
   )

@@ -55,7 +55,7 @@ export function ThresholdDrawer({ frozen, value, onApply, onClose }: {
 
   return (
     <>
-      <div className="fixed inset-0 z-30 bg-bg/60 backdrop-blur-[1px] animate-fade" onClick={onClose} aria-hidden="true" />
+      <div className="fixed inset-0 z-30 bg-[#0f1c30]/40 animate-fade" onClick={onClose} aria-hidden="true" />
       <div role="dialog" aria-modal="false" aria-labelledby="threshold-title"
         className="fixed inset-y-0 right-0 z-40 flex w-96 max-w-full flex-col border-l border-border-strong bg-surface shadow-2xl animate-slide-left">
         <header className="flex items-center justify-between border-b border-border px-5 py-4">

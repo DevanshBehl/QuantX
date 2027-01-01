@@ -56,9 +56,9 @@ export function VolatilityForecast({ symbol }: { symbol: string }) {
                 outcomes. Sudden news can move prices far outside them.
               </p>
             </div>
-            <div className="max-h-[520px] overflow-y-auto">
-              <Table minWidth={900} label="Volatility forecast for all assets and funds">
-                <THead>
+            <div className="max-h-[520px] overflow-auto">
+              <Table minWidth={900} label="Volatility forecast for all assets and funds" scroll={false}>
+                <THead sticky>
                   <Th first>Asset</Th>
                   <Th numeric>Last close</Th>
                   <Th numeric>Last year</Th>
@@ -66,8 +66,8 @@ export function VolatilityForecast({ symbol }: { symbol: string }) {
                   {d.forecasts[0]!.horizons.map((h) => <Th key={`r${h.sessions}`} numeric className="pr-5">Likely price, {h.sessions} sessions</Th>)}
                 </THead>
                 <tbody>
-                  {d.forecasts.map((f, n) => (
-                    <Tr key={f.symbol} index={n}>
+                  {d.forecasts.map((f) => (
+                    <Tr key={f.symbol}>
                       <Td first>
                         <Link to={`${APP}/risk/${encodeURIComponent(f.symbol)}`} aria-current={f.symbol === symbol || undefined} className={`font-medium hover:text-accent ${f.symbol === symbol ? 'text-accent' : ''}`}>{f.symbol}</Link>
                         <span className="block text-[11px] text-text-faint">{f.group}</span>

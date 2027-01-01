@@ -83,8 +83,8 @@ function Comparison({ evals, active }: { evals: ModelEvaluation[]; active?: stri
           ))}
         </THead>
         <tbody>
-          {rows.map((r, i) => (
-            <Tr key={r.key} index={i}>
+          {rows.map((r) => (
+            <Tr key={r.key}>
               <Td first>
                 <span className="font-medium">{r.name}</span>
                 {r.version === active && <span className="ml-2"><Badge tone="accent">ACTIVE</Badge></span>}
@@ -127,11 +127,11 @@ function FeatureImportance({ evals }: { evals: ModelEvaluation[] }) {
         </span>
       </div>
       <ol className="space-y-1.5">
-        {top.map((f, i) => (
+        {top.map((f) => (
           <li key={f.feature} className="grid grid-cols-[minmax(0,210px)_1fr_48px] items-center gap-3 text-xs">
             <span className="truncate text-text-muted" title={f.feature}>{featureName(f.feature)}</span>
-            <span className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-              <span className="block h-full animate-grow-x rounded-full bg-info/75" style={{ width: `${(f.share / max) * 100}%`, animationDelay: `${i * 30}ms` }} />
+            <span className="h-2 overflow-hidden bg-surface-2" aria-hidden="true">
+              <span className="block h-full bg-info/75" style={{ width: `${(f.share / max) * 100}%` }} />
             </span>
             <span className="num text-right">{pct(f.share, 1)}</span>
           </li>
@@ -199,8 +199,8 @@ function MetricsTable({ ev }: { ev: ModelEvaluation }) {
         {ev.cv_mean && <Th numeric className="pr-5" title="Walk-forward cross-validation on train + validation, before calibration">Cross-validation</Th>}
       </THead>
       <tbody>
-        {METRICS.map((m, i) => (
-          <Tr key={m.k} index={i}>
+        {METRICS.map((m) => (
+          <Tr key={m.k}>
             <Td first className="text-text-muted">
               <Term tip={m.tip}>{m.label}</Term> <span className="text-[10.5px] text-text-faint">({m.better} is better)</span>
             </Td>
@@ -225,7 +225,7 @@ function ConfusionMatrix({ ev }: { ev: ModelEvaluation }) {
       <table className="w-full text-[13px]">
         <caption className="mb-3 text-left text-xs text-text-faint">Rows: what actually happened. Columns: the model's most likely class. In brackets: the share of each row.</caption>
         <thead>
-          <tr className="text-[11px] uppercase tracking-wide text-text-faint">
+          <tr className="text-xs text-text-faint">
             <td className="pb-2 text-left">Actual ↓ / Predicted →</td>
             {ev.classes.map((c) => <th key={c} scope="col" className="px-2 pb-2 text-right font-medium">{CLASS_LABEL[c] ?? c}</th>)}
           </tr>
@@ -238,7 +238,7 @@ function ConfusionMatrix({ ev }: { ev: ModelEvaluation }) {
                 <th scope="row" className="py-1 pr-2 text-left text-xs font-medium text-text-muted">{CLASS_LABEL[ev.classes[i] ?? ''] ?? ev.classes[i]}</th>
                 {row.map((v, j) => (
                   <td key={j} className="p-0.5">
-                    <div className="num animate-fade rounded-md px-2 py-2 text-right" style={{ background: `rgba(96,165,250,${0.06 + (0.4 * v) / max})`, animationDelay: `${(i * 3 + j) * 40}ms`, outline: i === j ? '1px solid rgba(96,165,250,0.5)' : undefined }}>
+                    <div className="num px-2 py-2 text-right" style={{ background: `color-mix(in srgb, var(--color-info) ${6 + (40 * v) / max}%, transparent)`, outline: i === j ? '1px solid rgba(96,165,250,0.5)' : undefined }}>
                       {v.toLocaleString()} <span className="text-[10.5px] text-text-faint">({Math.round((100 * v) / total)}%)</span>
                     </div>
                   </td>
@@ -295,13 +295,13 @@ export function PredictiveResearch() {
         </InlineField>
       </PageHeader>
 
-      <div className="grid gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
+      <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
         <Card title="Latest estimate" nature="model_estimate" info={TERMS.probability}
           description={p ? <>{sym}, after the close of <span className="num">{p.as_of}</span>, for the next {p.horizon} trading days</> : undefined}>
           {prediction.isError ? <ErrorState error={prediction.error} />
             : !p ? <Skeleton className="h-48" />
             : (
-              <div className="space-y-5">
+              <div className="space-y-4">
                 <ProbabilityBar p={p.probabilities} />
                 <div className="flex flex-wrap items-center gap-2">
                   {p.status === 'OK'
@@ -316,7 +316,7 @@ export function PredictiveResearch() {
                     <ul className="space-y-2 text-xs">
                       {p.abstain_reasons.map((r) => (
                         <li key={r} className="flex gap-2">
-                          <span className="mt-1 size-1.5 shrink-0 rounded-full bg-warning" />
+                          <span className="mt-1 size-1.5 shrink-0 rounded-full bg-warning-mark" />
                           <span><span className="font-medium text-text" title={`Reason code ${r}`}>{codeTitle(r)}</span>
                             <span className="block text-text-muted">{ABSTAIN_REASONS[r] ?? r}</span></span>
                         </li>
@@ -361,7 +361,7 @@ export function PredictiveResearch() {
       </div>
 
       <div className="pt-1">
-        <h2 className="text-base font-semibold tracking-tight">How good are these probabilities?</h2>
+        <h2 className="text-base font-semibold">How good are these probabilities?</h2>
         <p className="mt-1 text-xs text-text-faint">
           Active model <span className="num">{active?.version ?? '–'}</span>
           {ev?.calibration_holdout && <>, judged on held-out days from <span className="num">{ev.calibration_holdout.start}</span> to <span className="num">{ev.calibration_holdout.end}</span> ({ev.calibration_holdout.rows.toLocaleString()} rows, all assets)</>}
@@ -374,8 +374,8 @@ export function PredictiveResearch() {
         : evaluation.isError ? <ErrorState error={evaluation.error} />
         : !ev ? <Skeleton className="h-64" />
         : (
-          <div className="space-y-5">
-            <div className="grid gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
+          <div className="space-y-4">
+            <div className="grid gap-4 xl:grid-cols-[400px_minmax(0,1fr)]">
               <Card title="Reliability rule" info={TERMS.reliability} description="When the model fails it, every decision is No trade."><ReliabilityRule ev={ev} /></Card>
               <Card title="Probability quality" nature="model_estimate" description="Held-out metrics for each calibration method; the model uses the one marked." flush>
                 <MetricsTable ev={ev} />
@@ -385,7 +385,7 @@ export function PredictiveResearch() {
             <Card title="Reliability diagrams" nature="model_estimate"
               description="Observed frequency against forecast probability for each outcome, on the held-out days. Points on the diagonal are perfectly calibrated; bins with few days are noisy.">
               <Legend items={RELIABILITY_LEGEND} className="mb-4" />
-              <div className="grid gap-5 lg:grid-cols-3">
+              <div className="grid gap-4 lg:grid-cols-3">
                 {ev.classes.map((c) => (
                   <ReliabilityDiagram key={c} label={`${CLASS_LABEL[c] ?? c}`} before={ev.curves.before?.[c.toLowerCase()]} after={ev.curves.after?.[c.toLowerCase()]} />
                 ))}
@@ -396,7 +396,7 @@ export function PredictiveResearch() {
               {evalsLoading ? <div className="p-5"><Skeleton className="h-32" /></div> : <Comparison evals={evals} active={active?.version} />}
             </Card>
 
-            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
               <Card title="Feature importance" nature="model_estimate" description="Which inputs each model leans on most.">
                 {evalsLoading ? <Skeleton className="h-64" /> : <FeatureImportance evals={evals} />}
               </Card>
@@ -411,11 +411,11 @@ export function PredictiveResearch() {
                 <div>
                   <p className="eyebrow mb-3">Reasons for abstaining (share of held-out days)</p>
                   <ul className="space-y-2.5">
-                    {Object.entries(ev.abstention_reasons).sort((a, b) => b[1] - a[1]).map(([code, share], i) => (
+                    {Object.entries(ev.abstention_reasons).sort((a, b) => b[1] - a[1]).map(([code, share]) => (
                       <li key={code} className="grid grid-cols-[minmax(0,190px)_1fr_44px] items-center gap-3 text-xs" title={ABSTAIN_REASONS[code]}>
                         <span className="truncate text-text-muted">{codeTitle(code)}</span>
-                        <span className="h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-                          <span className="block h-full animate-grow-x rounded-full bg-neutral" style={{ width: `${share * 100}%`, animationDelay: `${i * 50}ms` }} />
+                        <span className="h-1.5 overflow-hidden bg-surface-2" aria-hidden="true">
+                          <span className="block h-full bg-neutral" style={{ width: `${share * 100}%` }} />
                         </span>
                         <span className="num text-right">{pct(share, 0)}</span>
                       </li>
@@ -440,12 +440,12 @@ export function PredictiveResearch() {
                 <Th numeric>Log loss</Th><Th numeric>Skill</Th><Th numeric>Calib. error</Th><Th numeric>Accuracy</Th><Th className="pr-5">State</Th>
               </THead>
               <tbody>
-                {models.data.map((m, i) => {
+                {models.data.map((m) => {
                   // the development split each version was judged on (the test split is shown in the comparison)
                   const split = m.metrics.calib ? 'calib' : m.metrics.val ? 'val' : '–'
                   const mm: Record<string, number> = m.metrics[split] ?? {}
                   return (
-                    <Tr key={m.version} index={i}>
+                    <Tr key={m.version}>
                       <Td first className="num">{m.version}</Td>
                       <Td>{TYPE_LABEL[m.model_type] ?? m.model_type}</Td>
                       <Td className="text-text-muted">{METHOD_LABEL[m.calibration_method ?? 'none']}</Td>

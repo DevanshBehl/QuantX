@@ -82,7 +82,7 @@ export function Indices() {
           : all.length === 0 ? <Empty>No index data is stored yet.</Empty>
           : (
             <Table minWidth={920} label="Market indices">
-              <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+              <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
                 <tr className="border-b border-border">
                   <Th first>Index</Th>
                   <Th numeric>Last close</Th>
@@ -94,8 +94,8 @@ export function Indices() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((i, n) => (
-                  <Tr key={i.symbol} index={n} selected={i.symbol === selected?.symbol} onClick={() => navigate(indexPath(i.symbol))}>
+                {rows.map((i) => (
+                  <Tr key={i.symbol} selected={i.symbol === selected?.symbol} onClick={() => navigate(indexPath(i.symbol))}>
                     <Td first>
                       <Link to={indexPath(i.symbol)} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>{label(i)}</Link>
                       <span className="block text-[11px] text-text-faint">{i.symbol}{i.currency ? ` · ${i.currency}` : ''}</span>
@@ -161,8 +161,8 @@ function GlobalFunds() {
                 <Th className="pr-5">Estimate, next 5 sessions</Th>
               </THead>
               <tbody>
-                {d.funds.map((f, n) => (
-                  <Tr key={f.symbol} index={n}>
+                {d.funds.map((f) => (
+                  <Tr key={f.symbol}>
                     <Td first>
                       <Link to={`${APP}/risk/${encodeURIComponent(f.symbol)}`} title="Risk and position sizing" className="font-medium hover:text-accent">{f.symbol}</Link>
                       <span className="block max-w-56 truncate text-[11px] text-text-faint">{f.name}</span>

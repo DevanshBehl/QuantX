@@ -1,6 +1,7 @@
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { Legend } from './Legend'
+import { colors } from '../theme/tokens'
 import { animate, axis, axisTitle, grid, tooltip } from './theme'
 
 export interface SeriesDef {
@@ -39,7 +40,7 @@ export function SeriesChart({ data, series, format, height = 220, domain, zero =
             <YAxis {...axis} width={64} tickFormatter={(v: number) => format(v)} domain={domain ?? ['auto', 'auto']}
               scale={log ? 'log' : 'auto'} allowDataOverflow={false} label={yLabel ? axisTitle(yLabel, 'insideLeft') : undefined} />
             <Tooltip {...tooltip} formatter={(v, name) => [v === null || v === undefined ? 'n/a' : format(Number(v)), String(name)]} />
-            {zero && <ReferenceLine y={0} stroke="#39454B" />}
+            {zero && <ReferenceLine y={0} stroke={colors.borderStrong} />}
             {series.map((s) =>
               s.kind === 'area' ? (
                 <Area key={s.key} dataKey={s.key} name={s.label} type="linear" stroke={s.color} strokeWidth={1.2}

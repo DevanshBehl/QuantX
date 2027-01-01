@@ -84,7 +84,7 @@ export function Scanner() {
       </PageHeader>
 
       {unreliable && (
-        <div role="note" className="flex gap-3 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-[13px] text-text-muted">
+        <div role="note" className="flex gap-3 rounded-lg border border-warning-mark/40 bg-notice px-4 py-3 text-[13px] text-text-muted">
           <Icon name="alert" className="mt-0.5 size-4 text-warning" />
           <span>
             <span className="font-medium text-text">The active model has not passed the reliability rule</span> (calibration error, skill over a
@@ -97,7 +97,7 @@ export function Scanner() {
         <div className="flex flex-wrap items-center gap-2 text-xs" aria-label="Active filters">
           {chips.map((c) => (
             <button key={c.label} type="button" onClick={c.clear} aria-label={`Remove filter ${c.label}`}
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border-strong bg-surface-2 pl-3 pr-2 text-text-muted hover:border-text-faint hover:text-text">
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 pl-3 pr-2 text-text-muted hover:border-text-faint hover:text-text">
               {c.label} <Icon name="cross" className="size-3" />
             </button>
           ))}
@@ -112,8 +112,8 @@ export function Scanner() {
           : rows.length === 0 ? <Empty>No assets match the filters.</Empty>
           : (
             <div className="max-h-[calc(100vh-280px)] overflow-auto">
-              <Table minWidth={1080} label="Assets">
-                <thead className="sticky top-0 z-10 bg-surface text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+              <Table minWidth={1080} label="Assets" scroll={false}>
+                <thead className="sticky top-0 z-10 bg-surface-2 text-left text-xs font-medium text-text-faint">
                   <tr className="border-b border-border">
                     <SortTh first label="Asset" {...sortProps('symbol')} />
                     <SortTh numeric label="Last close" {...sortProps('close')} />
@@ -126,8 +126,8 @@ export function Scanner() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((s, i) => (
-                    <Tr key={s.symbol} index={i} onClick={() => navigate(assetPath(s.symbol))}>
+                  {rows.map((s) => (
+                    <Tr key={s.symbol} onClick={() => navigate(assetPath(s.symbol))}>
                       <Td first>
                         <Link to={assetPath(s.symbol)} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>{s.symbol}</Link>
                         {names[s.symbol] && <span className="block max-w-44 truncate text-[11px] text-text-faint">{names[s.symbol]}</span>}
@@ -142,10 +142,10 @@ export function Scanner() {
                       <Td title={s.explanation}><DecisionBadge decision={s.decision as Decision} /></Td>
                       <Td><SASBadge score={s.manipulation_risk.score} category={s.manipulation_risk.category} /></Td>
                       <Td className="pr-5">
-                        <span className="flex gap-1">
-                          {s.prediction_status === 'ABSTAIN' && <StatusBadge status="ABSTAINED" title={`The model declined to predict: ${s.abstain_reasons.join(', ')}`} />}
-                          {!s.is_model_reliable && <StatusBadge status="UNRELIABLE" title="The model failed the reliability rule" />}
-                        </span>
+                        {/* the model's reliability is the same for every row: the notice above states it */}
+                        {s.prediction_status === 'ABSTAIN'
+                          ? <StatusBadge status="ABSTAINED" title={`The model declined to predict: ${s.abstain_reasons.join(', ')}`} />
+                          : <span className="text-xs text-text-muted">Predicted</span>}
                       </Td>
                     </Tr>
                   ))}

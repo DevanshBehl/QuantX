@@ -2,5 +2,5 @@
 export type Category = 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL'
 
 export const CATEGORY_BAR: Record<Category, string> = {
-  LOW: 'bg-neutral', MODERATE: 'bg-warning', HIGH: 'bg-high', CRITICAL: 'bg-negative',
+  LOW: 'bg-neutral', MODERATE: 'bg-warning-mark', HIGH: 'bg-high-mark', CRITICAL: 'bg-negative',
 }

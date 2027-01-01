@@ -1,38 +1,115 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/ibm-plex-sans';
 
 /*
- * Design tokens (design.md §3). Mirrored in src/theme/tokens.ts for chart libraries.
- * Tailwind names → design names:
- *   bg = --bg-app, surface = --bg-panel, surface-2 = --bg-elevated, input = --bg-input,
- *   border = --border-subtle, border-strong, text = --text-primary,
- *   text-muted = --text-secondary, text-faint = --text-muted.
- * `high` is the one addition: the anomaly HIGH category needs a step between warning and
- * negative (LOW neutral · MODERATE warning · HIGH high · CRITICAL negative).
+ * Design tokens (design.md §3), the only place colours are defined.
+ *   bg = page, surface = panels, surface-2 = table heads and hover, chrome = the navy frame.
+ * Cobalt is the one accent (links, selection, the primary button). Green and red only mean up and
+ * down or good and bad; amber → orange → red are the anomaly steps; their text needs darker values
+ * than their bars and markers, which use the -mark tokens.
  */
-@theme {
-  --color-bg: #090b0d;
-  --color-surface: #101417;
-  --color-surface-2: #171d21;
-  --color-input: #0d1114;
-  --color-border: #283137;
-  --color-border-strong: #39454b;
-  --color-text: #e7ecef;
-  --color-text-muted: #a0abb2;
-  --color-text-faint: #718087;
-  --color-accent: #10b981;
-  --color-accent-soft: #12372b;
-  --color-positive: #34d399;
-  --color-negative: #f87171;
-  --color-warning: #f59e0b;
-  --color-high: #fb923c;
-  --color-info: #60a5fa;
-  --color-neutral: #94a3a8;
+@theme static {
+  --color-bg: #eef1f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f6f9;
+  --color-input: #ffffff;
+  --color-border: #dde2ea;
+  --color-border-strong: #b9c2cf;
+  --color-text: #101c2e;
+  --color-text-muted: #43516a;
+  --color-text-faint: #5f6d84;
+  --color-accent: #1f4fa3;
+  --color-accent-soft: #e4ecf9;
+  --color-positive: #0b7f5b;
+  --color-negative: #c5362f;
+  --color-warning: #8f5600;
+  --color-warning-mark: #e3a008;
+  --color-notice: #fdf6e4;
+  --color-high: #b8440c;
+  --color-high-mark: #e8631c;
+  --color-info: #1f5fbf;
+  --color-neutral: #7d899b;
+  --color-chrome: #0f1c30;
 
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-md: 4px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
 }
+
+/* chart series: a colour-blind-checked set, in fixed order */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+  --chart-7: #6a4ce2;
+  --chart-8: #ec4647;
+}
+
+/* The light values again, for a light panel inside a dark area (the landing page preview). */
+[data-theme='light'] {
+  --color-bg: #eef1f5;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f6f9;
+  --color-input: #ffffff;
+  --color-border: #dde2ea;
+  --color-border-strong: #b9c2cf;
+  --color-text: #101c2e;
+  --color-text-muted: #43516a;
+  --color-text-faint: #5f6d84;
+  --color-accent: #1f4fa3;
+  --color-accent-soft: #e4ecf9;
+  --color-positive: #0b7f5b;
+  --color-negative: #c5362f;
+  --color-warning: #8f5600;
+  --color-warning-mark: #e3a008;
+  --color-notice: #fdf6e4;
+  --color-high: #b8440c;
+  --color-high-mark: #e8631c;
+  --color-info: #1f5fbf;
+  --color-neutral: #7d899b;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #0c121c;
+  --color-surface: #121a27;
+  --color-surface-2: #192333;
+  --color-input: #0e1520;
+  --color-border: #243044;
+  --color-border-strong: #3b4a62;
+  --color-text: #e6ebf2;
+  --color-text-muted: #a6b2c4;
+  --color-text-faint: #8492a7;
+  --color-accent: #7ba7f2;
+  --color-accent-soft: #1c2f50;
+  --color-positive: #3fb68b;
+  --color-negative: #ea6b64;
+  --color-warning: #dba544;
+  --color-warning-mark: #d9a032;
+  --color-notice: #221f18;
+  --color-high: #ea8a50;
+  --color-high-mark: #e5732f;
+  --color-info: #6ba6f0;
+  --color-neutral: #8492a7;
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
+  --chart-7: #9887ef;
+  --chart-8: #eb6263;
+}
+html[data-theme='dark'] { --color-chrome: #0a101a; }
+/* a themed area inside the page restates its text colour, which is otherwise inherited */
+[data-theme] { color: var(--color-text); }
 
 @layer base {
   html,
@@ -43,86 +120,58 @@
   body {
     @apply bg-bg font-sans text-sm text-text antialiased;
   }
+  h1, h2, h3 { text-wrap: balance; }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
   input,
   select {
-    @apply rounded-[5px] border border-border bg-input px-2 py-1 text-sm text-text;
+    @apply rounded-md border border-border-strong bg-input px-2.5 py-1 text-[13px] text-text;
   }
+  select {
+    appearance: none;
+    padding-right: 1.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%237d899b' stroke-width='1.6'%3E%3Cpath d='M4.5 6.5 8 10l3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.4rem center;
+    background-size: 1rem;
+  }
+  input[type='checkbox'] { accent-color: var(--color-accent); }
   input::placeholder {
     @apply text-text-faint;
   }
+  a, button, select, input { transition: color 120ms, background-color 120ms, border-color 120ms; }
+  input:hover, select:hover { border-color: var(--color-text-faint); }
+  input:focus, select:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent); }
 }
 
-/* Prices, percentages, scores, dates and IDs: monospaced, tabular. */
+/* Prices, percentages, scores and dates: digits of equal width, so columns line up. */
 @utility num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Compact uppercase metadata labels. */
+/* Small labels above a group of values. */
 @utility eyebrow {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 11.5px;
+  font-weight: 500;
   color: var(--color-text-faint);
 }
 
-/* ---------------------------------------------------------------- motion
- * Short, purposeful animation (120–600 ms): content entering, values growing into place, panels
- * sliding in. Everything is disabled under prefers-reduced-motion (bottom of this file). */
-@keyframes qx-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
+/* Motion is limited to short fades; it is off under prefers-reduced-motion. */
 @keyframes qx-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes qx-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes qx-slide-left { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
-@keyframes qx-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes qx-slide-left { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes qx-pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
-@keyframes qx-drift { from { background-position: 0 0; } to { background-position: 64px 64px; } }
-@keyframes qx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes qx-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 0.6; } }
-@keyframes qx-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-
-/* content enters: page sections, cards (stagger with style={{ animationDelay }}) */
-@utility animate-enter { animation: qx-enter 380ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@utility animate-fade { animation: qx-fade 240ms ease-out both; }
-/* bars grow from the left to their value */
-@utility animate-grow-x { transform-origin: left; animation: qx-grow-x 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@utility animate-slide-left { animation: qx-slide-left 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-/* status dots breathe while something is live or running */
+@utility animate-fade { animation: qx-fade 160ms ease-out both; }
+@utility animate-slide-left { animation: qx-slide-left 180ms ease-out both; }
+/* status dots breathe while something is running */
 @utility animate-breathe { animation: qx-pulse-dot 1.8s ease-in-out infinite; }
-/* loading placeholder: a soft moving sheen */
+/* loading placeholder */
 @utility skeleton {
-  background: linear-gradient(90deg, var(--color-surface-2) 0%, #1f262b 50%, var(--color-surface-2) 100%);
-  background-size: 200% 100%;
-  animation: qx-shimmer 1.6s linear infinite;
-}
-/* the landing page's background grid drifts very slowly */
-@utility animate-drift { animation: qx-drift 18s linear infinite; }
-/* the landing page's product preview floats gently; its glow breathes */
-@utility animate-float { animation: qx-float 7s ease-in-out infinite; }
-@utility animate-glow { animation: qx-glow 6s ease-in-out infinite; }
-/* the pipeline line draws from left to right when revealed */
-@utility animate-draw { transform-origin: left; animation: qx-draw 1200ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-
-/* scroll-reveal (landing page): .reveal elements fade up when they enter the viewport */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
-.reveal.is-visible { opacity: 1; transform: none; }
-
-/* every interactive element responds the same way */
-@layer base {
-  a, button, select, input, [role='button'] { transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 120ms, opacity 150ms; }
-  button:not(:disabled):active, [role='button']:active { transform: scale(0.97); }
-  input:hover, select:hover { border-color: var(--color-border-strong); }
-  input:focus, select:focus { border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgb(16 185 129 / 0.15); }
+  background: var(--color-surface-2);
+  animation: qx-pulse-dot 1.6s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
   *,
   *::before,
   *::after {

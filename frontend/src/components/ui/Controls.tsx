@@ -2,13 +2,13 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
  * The few controls every page uses, so sizes, paddings and states are identical everywhere
- * (design.md §3: 5–6 px radius, compact, accent only for the primary action).
+ * (design.md §3: small radius, compact, accent only for the primary action and the selected option).
  */
 
 type Variant = 'primary' | 'secondary' | 'ghost'
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-accent text-bg font-medium hover:bg-positive shadow-[0_0_0_1px_rgb(16_185_129/0.4)] hover:shadow-[0_4px_16px_-4px_rgb(16_185_129/0.5)]',
-  secondary: 'border border-border-strong text-text hover:bg-surface-2 hover:border-text-faint',
+  primary: 'bg-accent text-bg font-medium hover:bg-accent/90',
+  secondary: 'border border-border-strong bg-surface text-text hover:bg-surface-2 hover:border-text-faint',
   ghost: 'text-text-muted hover:text-text hover:bg-surface-2',
 }
 
@@ -36,7 +36,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
   onChange: (v: T) => void
 }) {
   return (
-    <div role="group" aria-label={label} className="inline-flex rounded-md border border-border bg-input p-0.5">
+    <div role="group" aria-label={label} className="inline-flex rounded-md overflow-hidden border border-border-strong bg-input">
       {options.map((o) => {
         const on = o.value === value
         return (
@@ -46,7 +46,7 @@ export function Segmented<T extends string>({ label, options, value, onChange }:
             title={o.title}
             aria-pressed={on}
             onClick={() => onChange(o.value)}
-            className={`h-6 rounded-[5px] px-2.5 text-xs ${on ? 'bg-surface-2 font-medium text-text shadow-[inset_0_0_0_1px_var(--color-border-strong)]' : 'text-text-muted hover:text-text'}`}
+            className={`h-[30px] border-border px-3 text-xs not-first:border-l ${on ? 'bg-accent-soft font-medium text-accent' : 'text-text-muted hover:bg-surface-2 hover:text-text'}`}
           >
             {o.label}
           </button>
@@ -63,7 +63,7 @@ export function Toggle({ on, onClick, children, swatch }: { on: boolean; onClick
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs ${on ? 'border-accent/60 bg-accent-soft/60 text-text' : 'border-border text-text-muted hover:border-border-strong hover:text-text'}`}
+      className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs ${on ? 'border-border-strong bg-surface-2 text-text' : 'border-border text-text-muted hover:border-border-strong hover:text-text'}`}
     >
       {swatch && <span aria-hidden="true" className="h-0.5 w-3 rounded-full" style={{ background: swatch, opacity: on ? 1 : 0.4 }} />}
       {children}

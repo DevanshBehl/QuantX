@@ -9,7 +9,8 @@ import {
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef } from 'react'
 
-import { colors, fonts, series as palette } from '../theme/tokens'
+import { colors, fonts, resolve, series as palette } from '../theme/tokens'
+import { useTheme } from '../lib/theme'
 import { Legend, type LegendItem } from './Legend'
 
 export interface Bar { date: string; open: number; high: number; low: number; close: number; volume: number }
@@ -54,6 +55,7 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
   height?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  const [theme] = useTheme() // a canvas cannot follow CSS variables, so it is drawn again
   const nPanes = (panes.rsi ? 1 : 0) + (panes.macd ? 1 : 0)
   const height = base + PANE * nPanes
 
@@ -63,22 +65,25 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
     const chart: IChartApi = createChart(el, {
       autoSize: true,
       layout: {
-        background: { color: colors.surface },
-        textColor: colors.textMuted,
+        background: { color: resolve(colors.surface) },
+        textColor: resolve(colors.textMuted),
         fontFamily: fonts.sans,
         fontSize: 11,
         attributionLogo: true,
-        panes: { separatorColor: colors.border, separatorHoverColor: colors.borderStrong },
+        panes: { separatorColor: resolve(colors.border), separatorHoverColor: resolve(colors.borderStrong) },
       },
-      grid: { vertLines: { color: colors.surface2 }, horzLines: { color: colors.surface2 } },
-      rightPriceScale: { borderColor: colors.border },
-      timeScale: { borderColor: colors.border },
-      crosshair: { mode: 0, vertLine: { color: colors.borderStrong, labelBackgroundColor: colors.surface2 }, horzLine: { color: colors.borderStrong, labelBackgroundColor: colors.surface2 } },
+      grid: { vertLines: { color: resolve(colors.surface2) }, horzLines: { color: resolve(colors.surface2) } },
+      rightPriceScale: { borderColor: resolve(colors.border) },
+      timeScale: { borderColor: resolve(colors.border) },
+      crosshair: { mode: 0, vertLine: { color: resolve(colors.borderStrong), labelBackgroundColor: resolve(colors.textMuted) }, horzLine: { color: resolve(colors.borderStrong), labelBackgroundColor: resolve(colors.textMuted) } },
     })
 
+    const [upTint, downTint] = [resolve(palette.up, '55'), resolve(palette.down, '55')]
+    const [upBar, downBar] = [resolve(palette.up, 'aa'), resolve(palette.down, 'aa')]
+
     const candles = chart.addSeries(CandlestickSeries, {
-      upColor: palette.up, downColor: palette.down, borderVisible: false,
-      wickUpColor: palette.up, wickDownColor: palette.down, title: '',
+      upColor: resolve(palette.up), downColor: resolve(palette.down), borderVisible: false,
+      wickUpColor: resolve(palette.up), wickDownColor: resolve(palette.down), title: '',
     })
     candles.setData(bars.map((b) => ({ time: b.date as Time, open: b.open, high: b.high, low: b.low, close: b.close })))
     if (markers.length) {
@@ -87,23 +92,23 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
       const sorted = [...markers].sort((a, b) => a.date.localeCompare(b.date)) // the library needs time order
       createSeriesMarkers(candles, sorted.map((m) =>
         m.kind === 'entry'
-          ? { time: m.date as Time, position: 'belowBar' as const, shape: 'arrowUp' as const, color: palette.strategy, text: crowded ? '' : m.label }
+          ? { time: m.date as Time, position: 'belowBar' as const, shape: 'arrowUp' as const, color: resolve(palette.strategy), text: crowded ? '' : m.label }
           : m.kind === 'exit'
-            ? { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: colors.neutral, text: crowded ? '' : m.label }
-            : { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: m.severe ? colors.negative : colors.warning, text: crowded ? '' : m.label },
+            ? { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: resolve(colors.neutral), text: crowded ? '' : m.label }
+            : { time: m.date as Time, position: 'aboveBar' as const, shape: 'arrowDown' as const, color: m.severe ? resolve(colors.negative) : resolve(colors.warning), text: crowded ? '' : m.label },
       ))
     }
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false })
     chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } })
     volume.setData(bars.map((b) => ({
       time: b.date as Time, value: b.volume,
-      color: b.close >= b.open ? `${palette.up}55` : `${palette.down}55`,
+      color: b.close >= b.open ? upTint : downTint,
     })))
 
     for (const o of overlays) {
       for (const s of OVERLAYS[o]) {
         chart.addSeries(LineSeries, {
-          color: s.color, lineWidth: 1, lineStyle: s.dashed ? 2 : 0,
+          color: resolve(s.color), lineWidth: 1, lineStyle: s.dashed ? 2 : 0,
           priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
         }).setData(line(dates, series[s.key]))
       }
@@ -111,10 +116,10 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
 
     let pane = 1
     if (panes.rsi) {
-      const rsi = chart.addSeries(LineSeries, { color: palette.rsi, lineWidth: 1, priceLineVisible: false }, pane)
+      const rsi = chart.addSeries(LineSeries, { color: resolve(palette.rsi), lineWidth: 1, priceLineVisible: false }, pane)
       rsi.setData(line(dates, series.rsi_14))
-      rsi.createPriceLine({ price: 70, color: colors.neutral, lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'overbought' })
-      rsi.createPriceLine({ price: 30, color: colors.neutral, lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'oversold' })
+      rsi.createPriceLine({ price: 70, color: resolve(colors.neutral), lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'overbought' })
+      rsi.createPriceLine({ price: 30, color: resolve(colors.neutral), lineStyle: 2, lineWidth: 1, axisLabelVisible: true, title: 'oversold' })
       pane += 1
     }
     if (panes.macd) {
@@ -122,17 +127,17 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
       chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane).setData(
         dates.flatMap((d, i) => {
           const v = hist[i]
-          return v === null || v === undefined ? [] : [{ time: d as Time, value: v, color: v >= 0 ? `${palette.up}aa` : `${palette.down}aa` }]
+          return v === null || v === undefined ? [] : [{ time: d as Time, value: v, color: v >= 0 ? upBar : downBar }]
         }),
       )
-      chart.addSeries(LineSeries, { color: palette.macd, lineWidth: 1, priceLineVisible: false }, pane).setData(line(dates, series.macd))
-      chart.addSeries(LineSeries, { color: palette.macdSignal, lineWidth: 1, priceLineVisible: false }, pane).setData(line(dates, series.macd_signal))
+      chart.addSeries(LineSeries, { color: resolve(palette.macd), lineWidth: 1, priceLineVisible: false }, pane).setData(line(dates, series.macd))
+      chart.addSeries(LineSeries, { color: resolve(palette.macdSignal), lineWidth: 1, priceLineVisible: false }, pane).setData(line(dates, series.macd_signal))
     }
     // stretch factors share the height in proportion (setHeight on each pane in turn steals from its neighbour)
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? height - TIME_AXIS - PANE * nPanes : PANE))
     chart.timeScale().fitContent()
     return () => chart.remove()
-  }, [bars, dates, series, overlays, panes, markers, height, nPanes])
+  }, [bars, dates, series, overlays, panes, markers, height, nPanes, theme])
 
   const legend = useMemo<LegendItem[]>(() => {
     const items: LegendItem[] = [

@@ -17,9 +17,9 @@ export function PriceLadder({ entry, stop, target }: { entry: number; stop: numb
   const span = target - stop || 1
   return (
     <div className="flex gap-4" role="img" aria-label={`Target ${price(target)}, entry ${price(entry)}, stop ${price(stop)}`}>
-      <div className="relative w-2 shrink-0 rounded-full bg-surface-2" style={{ height: 132 }} aria-hidden="true">
-        <div className="absolute inset-x-0 top-0 origin-bottom animate-fade rounded-t-full bg-positive/40" style={{ height: `${((target - entry) / span) * 100}%` }} />
-        <div className="absolute inset-x-0 bottom-0 rounded-b-full bg-negative/40" style={{ height: `${((entry - stop) / span) * 100}%` }} />
+      <div className="relative w-1.5 shrink-0 bg-surface-2" style={{ height: 132 }} aria-hidden="true">
+        <div className="absolute inset-x-0 top-0 bg-positive/50" style={{ height: `${((target - entry) / span) * 100}%` }} />
+        <div className="absolute inset-x-0 bottom-0 bg-negative/50" style={{ height: `${((entry - stop) / span) * 100}%` }} />
       </div>
       <ul className="flex flex-1 flex-col justify-between" style={{ height: 132 }} aria-hidden="true">
         {rungs.map((r) => (

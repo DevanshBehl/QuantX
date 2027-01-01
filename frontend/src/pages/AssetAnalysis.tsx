@@ -79,7 +79,7 @@ export function AssetAnalysis() {
         <Segmented label="Date range" options={RANGES} value={range} onChange={setRange} />
       </PageHeader>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <Card
           title="Price, volume and indicators"
           nature="historical"
@@ -102,7 +102,7 @@ export function AssetAnalysis() {
             : <PriceChart bars={bars} dates={dates} series={series} overlays={overlays} panes={panes} markers={markers} />}
         </Card>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           <Card title="Model estimate" nature="model_estimate" info={TERMS.probability}
             actions={<Link to={`${APP}/predictions/${sym}`} className="text-xs text-accent hover:underline">Details →</Link>}>
             {prediction.isError ? <ErrorState error={prediction.error} />

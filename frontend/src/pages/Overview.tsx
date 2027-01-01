@@ -22,13 +22,11 @@ import { APP, assetPath } from './registry'
 /** One cell of the metric strip: label, value, its data nature and where it comes from. */
 function Kpi({ label, nature, children, foot }: { label: string; nature: DataNature; children: React.ReactNode; foot?: React.ReactNode }) {
   return (
-    <div className="min-w-0 border-border p-4 [&:not(:last-child)]:border-b sm:[&:not(:last-child)]:border-r xl:[&:not(:last-child)]:border-b-0">
-      <div className="flex items-center justify-between gap-2">
-        <p className="eyebrow">{label}</p>
-        <DataNatureBadge nature={nature} />
-      </div>
-      <div className="mt-2">{children}</div>
-      {foot && <div className="mt-1.5 text-[11px] text-text-faint">{foot}</div>}
+    <div className="flex min-w-0 flex-col border-border p-4 [&:not(:last-child)]:border-b sm:[&:not(:last-child)]:border-r xl:[&:not(:last-child)]:border-b-0">
+      <p className="text-xs font-medium text-text-muted">{label}</p>
+      <div className="mt-2 min-h-8">{children}</div>
+      {foot && <div className="mb-3 mt-1 text-[11.5px] leading-snug text-text-faint">{foot}</div>}
+      <div className="mt-auto"><DataNatureBadge nature={nature} /></div>
     </div>
   )
 }
@@ -38,11 +36,11 @@ function Breadth({ rows }: { rows: { symbol: string; r: number }[] }) {
   return (
     <figure className="space-y-2">
       <Legend items={[{ label: 'Rose over 5 days', color: colors.positive, kind: 'bar' }, { label: 'Fell over 5 days', color: colors.negative, kind: 'bar' }]} />
-      <div className="h-56" aria-hidden="true">
+      <div className="h-60" aria-hidden="true">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid {...grid} vertical={false} />
-            <XAxis dataKey="symbol" {...axis} interval={0} angle={-50} textAnchor="end" height={52} />
+            <XAxis dataKey="symbol" {...axis} interval={0} angle={-50} textAnchor="end" height={62} />
             <YAxis {...axis} width={60} tickFormatter={(v: number) => pct(v, 0)} label={axisTitle('5-day return', 'insideLeft')} />
             <Tooltip {...tooltip} formatter={(v) => [pct(Number(v), 2, true), '5-day return']} />
             <ReferenceLine y={0} stroke={colors.borderStrong} />
@@ -91,21 +89,24 @@ export function Overview() {
       {!o ? <Skeleton className="h-32" /> : (
         <div className="grid overflow-hidden rounded-lg border border-border bg-surface sm:grid-cols-2 xl:grid-cols-5">
           <Kpi label="Assets covered" nature="historical" foot={<>Daily bars to <span className="num">{o.data_as_of ?? '–'}</span></>}>
-            <p className="num text-2xl font-semibold">{o.universe_size}</p>
+            <p className="num text-2xl font-semibold leading-8">{o.universe_size}</p>
           </Kpi>
           <Kpi label="Decisions today" nature="model_estimate" foot={counts ? 'Simulated decisions; nothing is executed.' : 'No active model.'}>
             {counts ? (
-              <div className="flex flex-wrap gap-1.5">
-                {(['BUY', 'SELL', 'HOLD', 'NO_TRADE'] as const).map((d) => (
-                  <span key={d} className="inline-flex items-center gap-1"><DecisionBadge decision={d} /><span className="num text-sm">{counts[d] ?? 0}</span></span>
+              <dl className="flex justify-between gap-2">
+                {([['BUY', 'Buy'], ['SELL', 'Sell'], ['HOLD', 'Hold'], ['NO_TRADE', 'No trade']] as const).map(([d, name]) => (
+                  <div key={d} className="flex flex-col-reverse whitespace-nowrap">
+                    <dt className="text-[11.5px] text-text-faint">{name}</dt>
+                    <dd className={`num text-2xl font-semibold leading-8 ${counts[d] ? '' : 'text-text-faint'}`}>{counts[d] ?? 0}</dd>
+                  </div>
                 ))}
-              </div>
+              </dl>
             ) : <p className="text-sm text-text-faint">Not available</p>}
           </Kpi>
           <Kpi label="Alerts, last 30 days" nature="model_estimate" foot="Episodes at moderate or above (score 40+). Not proof of manipulation.">
             {scan.data ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="num text-xl">{scan.data.alerts.length}</span>
+                <span className="num mr-1 text-2xl font-semibold leading-8">{scan.data.alerts.length}</span>
                 {(['CRITICAL', 'HIGH', 'MODERATE'] as const).map((c) => byCategory[c] ? <span key={c} className="inline-flex items-center gap-1"><CategoryBadge category={c} /><span className="num text-xs">{byCategory[c]}</span></span> : null)}
               </div>
             ) : <Skeleton className="h-6" />}
@@ -113,31 +114,62 @@ export function Overview() {
           <Kpi label="Active model" nature="model_estimate" foot={model ? <span className="num">{model.version}</span> : undefined}>
             {model ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm">{model.model_type === 'xgb' ? 'XGBoost' : 'Logistic regression'}</span>
+                <span className="text-[15px] font-medium">{model.model_type === 'xgb' ? 'XGBoost' : 'Logistic regression'}</span>
                 <ReliabilityBadge reliable={model.is_reliable} />
               </div>
             ) : <p className="text-sm text-text-faint">No active model</p>}
           </Kpi>
           <Kpi label="Latest backtest" nature="simulated" foot={latest ? <><span className="num">{latest.start} → {latest.end}</span>{latest.includes_test_period && ' · includes the test period'}</> : undefined}>
             {latest ? (
-              <p className="num text-xl">
+              <p className="num text-2xl font-semibold leading-8">
                 {pct(latest.total_return, 1, true)}
-                <span className="ml-2 text-xs text-text-faint">vs {pct(latest.benchmark_total_return, 1, true)} benchmark</span>
+                <span className="ml-2 text-xs font-normal text-text-faint">vs {pct(latest.benchmark_total_return, 1, true)} benchmark</span>
               </p>
             ) : <p className="text-sm text-text-faint">No completed run yet</p>}
           </Kpi>
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
         <Card title="Market breadth" nature="historical" description="Each asset's return over the last five trading days, from stored daily closes.">
           {signals.isError ? <ErrorState error={signals.error} />
-            : !signals.data ? <Skeleton className="h-56" />
+            : !signals.data ? <Skeleton className="h-60" />
             : breadth.length === 0 ? <Empty>No recent returns available.</Empty>
             : <Breadth rows={breadth} />}
         </Card>
+        <Card title="Recent anomaly alerts" nature="model_estimate" info={TERMS.sas} description={`Highest-scoring episodes peaking in the last ${o?.alert_days ?? 30} days.`}
+          actions={<Link to={`${APP}/surveillance`} className="text-xs text-accent hover:underline">All alerts</Link>} flush>
+          {!o ? <div className="p-4"><Skeleton className="h-40" /></div>
+            : o.top_alerts.length === 0 ? <Empty>No alerts at MODERATE or above in this period.</Empty>
+            : (
+              <div className="overflow-x-auto">
+              <table className="w-full whitespace-nowrap text-[13px]">
+                <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
+                  <tr className="border-b border-border">
+                    <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Asset</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Peak day</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Anomaly score</th>
+                    <th scope="col" className="px-3 py-2.5 font-medium">Pattern</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {o.top_alerts.map((a) => (
+                    <tr key={`${a.symbol}${a.detection_date}`} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
+                      <td className="py-2 pl-5 pr-3 font-medium"><Link to={`${APP}/surveillance/${a.symbol}`} className="hover:text-accent">{a.symbol}</Link></td>
+                      <td className="num px-3 py-2 text-text-muted">{a.detection_date}</td>
+                      <td className="px-3 py-2"><SASBadge score={a.score} category={a.category} /></td>
+                      <td className="px-3 py-2 pr-5 text-xs text-text-muted">{PATTERN_SHORT[a.pattern_label] ?? a.pattern_label}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              </div>
+            )}
+        </Card>
+        </div>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
         <Card title="Data health" nature="historical" description="Latest ingest report of every asset, added up.">
           {!o ? <Skeleton className="h-32" /> : !o.data_quality ? <Empty>No ingest reports yet.</Empty> : (
             <dl className="space-y-2 text-[13px]">
@@ -188,49 +220,19 @@ export function Overview() {
         </div>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
-        <Card title="Recent anomaly alerts" nature="model_estimate" info={TERMS.sas} description={`Highest-scoring episodes peaking in the last ${o?.alert_days ?? 30} days.`}
-          actions={<Link to={`${APP}/surveillance`} className="text-xs text-accent hover:underline">All alerts</Link>} flush>
-          {!o ? <div className="p-4"><Skeleton className="h-40" /></div>
-            : o.top_alerts.length === 0 ? <Empty>No alerts at MODERATE or above in this period.</Empty>
-            : (
-              <div className="overflow-x-auto">
-              <table className="w-full whitespace-nowrap text-[13px]">
-                <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
-                  <tr className="border-b border-border">
-                    <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Asset</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">Peak day</th>
-                    <th scope="col" className="px-3 py-2.5 font-medium">Anomaly score</th>
-                    <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Pattern</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {o.top_alerts.map((a) => (
-                    <tr key={`${a.symbol}${a.detection_date}`} className="border-b border-border/60 last:border-0 hover:bg-surface-2/70">
-                      <td className="py-2 pl-5 pr-3 font-medium"><Link to={`${APP}/surveillance/${a.symbol}`} className="hover:text-accent">{a.symbol}</Link></td>
-                      <td className="num px-3 py-2 text-text-muted">{a.detection_date}</td>
-                      <td className="px-3 py-2"><SASBadge score={a.score} category={a.category} /></td>
-                      <td className="px-3 py-2 pr-5 text-xs text-text-muted">{PATTERN_SHORT[a.pattern_label] ?? a.pattern_label}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              </div>
-            )}
-        </Card>
-
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-2">
         <Card title="Signals" nature="model_estimate" info={TERMS.probability} description="Latest estimate and decision for each asset, highest probability of up first."
           actions={<Link to={`${APP}/decisions`} className="text-xs text-accent hover:underline">Decision details</Link>} flush>
           {signals.isError ? <div className="p-4"><ErrorState error={signals.error} /></div>
             : !signals.data ? <div className="p-4"><Skeleton className="h-40" /></div>
             : (
-              <div className="max-h-[360px] overflow-auto">
+              <div className="max-h-[344px] overflow-auto">
                 <table className="w-full whitespace-nowrap text-[13px]">
-                  <thead className="sticky top-0 bg-surface text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                  <thead className="sticky top-0 bg-surface-2 text-left text-xs font-medium text-text-faint">
                     <tr className="border-b border-border">
                       <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Asset</th>
                       <th scope="col" className="px-3 py-2.5 font-medium">Direction probabilities, next 5 days</th>
-                      <th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Decision</th>
+                      <th scope="col" className="px-3 py-2.5 font-medium">Decision</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -246,8 +248,6 @@ export function Overview() {
               </div>
             )}
         </Card>
-      </div>
-
       <Card title="Latest backtest" nature="simulated"
         description={latest ? <>{latest.name} · <span className="num">{latest.start} → {latest.end}</span> · {latest.n_trades ?? 0} trades</> : 'Simulated strategy equity against its benchmark.'}
         actions={<Link to={latest ? `${APP}/backtesting/${latest.run_id}` : `${APP}/backtesting`} className="text-xs text-accent hover:underline">{latest ? 'Open run' : 'Run a backtest'}</Link>}>
@@ -263,7 +263,7 @@ export function Overview() {
             <>
               {latest.includes_test_period && <div className="mb-2"><StatusBadge status="TEST PERIOD" title={`This run reaches past ${DEVELOPMENT_END}, into the locked test period.`} /></div>}
               <SeriesChart
-                height={180}
+                height={232}
                 log
                 data={run.data.equity_curve.map((p) => ({ date: p.date, equity: p.equity, benchmark: p.benchmark_equity ?? null }))}
                 series={[{ key: 'equity', label: 'Strategy (simulated)', color: colors.info }, { key: 'benchmark', label: 'Buy-and-hold benchmark', color: colors.neutral, dashed: true }]}
@@ -275,6 +275,8 @@ export function Overview() {
           )}
         <p className="mt-2 text-[11px] text-text-faint">Simulated results on historical data; they do not predict future performance.</p>
       </Card>
+      </div>
+
     </Page>
   )
 }

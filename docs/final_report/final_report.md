@@ -55,7 +55,7 @@ Main findings:
 | O4 | Explainable decisions | Every decision has probabilities, net return, stop, target, R:R, manipulation risk, explanation | **Met** (API schema and tests; Decision Intelligence workspace) |
 | O5 | Model-independent risk management | Sizing, stops, exposure limits without the model | **Met** (`app/risk`, tested; Risk & Exposure workspace) |
 | O6 | Realistic backtests | Next-bar execution, costs, slippage, 8 metrics + buy-and-hold | **Met**: plus bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, results by period |
-| O7 | Professional dashboard | 8 pages, dark, responsive, data labelling | **Met**: the 8 planned pages plus Market Indices, checked in a real browser at 1280 and 768 px (`scripts/e2e.sh`) |
+| O7 | Professional dashboard | 8 pages, responsive, data labelling | **Met**: the 8 planned pages plus Market Indices, checked in a real browser at 1280 and 768 px (`scripts/e2e.sh`) |
 | O8 | Reproducibility | One command reproduces a training run with identical metrics | **Met**: `scripts/reproduce.py` rebuilds both models bit for bit |
 
 ## 3. Data (Module A)
@@ -153,8 +153,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 419 backend and 47 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 29 real-browser checks, covering every workspace at 1280 and 768 px |
+| Tests | 419 backend and 48 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 30 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |

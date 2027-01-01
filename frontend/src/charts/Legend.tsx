@@ -1,3 +1,5 @@
+import { tint } from '../theme/tokens'
+
 /**
  * A chart legend in HTML, so every line, area, band and marker on a chart is named, in the same
  * style for Recharts and Lightweight Charts alike.
@@ -16,11 +18,11 @@ function Swatch({ color, kind = 'line' }: { color: string; kind?: LegendKind }) 
     case 'dashed':
       return <span className="w-4 border-t-2 border-dashed" style={{ borderColor: color }} />
     case 'area':
-      return <span className="h-2.5 w-4 rounded-sm border" style={{ background: `${color}33`, borderColor: color }} />
+      return <span className="h-2.5 w-4 rounded-sm border" style={{ background: tint(color, 20), borderColor: color }} />
     case 'bar':
       return <span className="h-2.5 w-2.5 rounded-[2px]" style={{ background: color }} />
     case 'band':
-      return <span className="h-2.5 w-4 rounded-[2px]" style={{ background: `${color}26`, boxShadow: `inset 0 1px 0 ${color}` }} />
+      return <span className="h-2.5 w-4 rounded-[2px]" style={{ background: tint(color, 15), boxShadow: `inset 0 1px 0 ${color}` }} />
     case 'marker-up':
       return <span className="text-[10px] leading-none" style={{ color }}>▲</span>
     case 'marker-down':

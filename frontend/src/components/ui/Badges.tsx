@@ -10,20 +10,20 @@ import { Icon, type IconName } from './Icon'
 type Tone = 'positive' | 'negative' | 'warning' | 'high' | 'info' | 'neutral' | 'accent'
 
 const TONES: Record<Tone, string> = {
-  positive: 'border-positive/50 text-positive',
-  negative: 'border-negative/50 text-negative',
-  warning: 'border-warning/50 text-warning',
-  high: 'border-high/50 text-high',
-  info: 'border-info/50 text-info',
-  neutral: 'border-border-strong text-text-muted',
-  accent: 'border-accent/50 text-accent',
+  positive: 'bg-positive/10 text-positive',
+  negative: 'bg-negative/10 text-negative',
+  warning: 'bg-warning-mark/15 text-warning',
+  high: 'bg-high-mark/12 text-high',
+  info: 'bg-info/10 text-info',
+  neutral: 'bg-neutral/15 text-text-muted',
+  accent: 'bg-accent/10 text-accent',
 }
 
 export function Badge({ tone, icon, title, children }: { tone: Tone; icon?: IconName; title?: string; children: ReactNode }) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-px text-[10.5px] font-semibold tracking-wide ${TONES[tone]}`}
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-[3px] px-1.5 py-0.5 text-[10.5px] font-semibold leading-[1.3] tracking-[0.02em] ${TONES[tone]}`}
     >
       {icon && <Icon name={icon} className="size-3" />}
       {children}
@@ -99,8 +99,8 @@ export function SASBadge({ score, category }: { score: number | null | undefined
   return (
     <span className="inline-flex items-center gap-2" title={`Anomaly score ${score.toFixed(0)} of 100 (${category.toLowerCase()})`}>
       <span className="num w-7 text-right text-xs">{score.toFixed(0)}</span>
-      <span className="h-1.5 w-14 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-        <span className={`block h-full animate-grow-x rounded-full ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
+      <span className="h-1.5 w-14 overflow-hidden bg-surface-2" aria-hidden="true">
+        <span className={`block h-full ${CATEGORY_BAR[category]}`} style={{ width: `${score}%` }} />
       </span>
       <CategoryBadge category={category} />
     </span>

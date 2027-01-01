@@ -4,7 +4,7 @@
 >
 > **Product:** QUANTX — AI-Powered Market Intelligence & Probabilistic Trading System  
 > **Positioning:** Institutional-style quantitative research and market intelligence workstation  
-> **Primary experience:** Desktop-first, dark, precise, analytical, information-dense  
+> **Primary experience:** Desktop-first, light with a dark option, precise, analytical, information-dense  
 > **Project status:** Research MVP; historical data and simulated trading only
 
 ---
@@ -51,10 +51,10 @@ The result should feel measured, technical, trustworthy and purpose-built.
 
 ### Visual characteristics
 
-- Near-black graphite canvas.
-- Slightly lighter charcoal panels.
-- Restrained emerald brand accent.
-- Cool white primary text and muted grey secondary text.
+- Light by default (white panels on a cool grey page), with a dark theme the user can switch to.
+- A navy navigation frame in both themes.
+- One accent, cobalt, for links, selection and the primary button.
+- Green and red only for up and down, or good and bad. Never as decoration.
 - Thin, low-contrast structural borders.
 - Compact, consistent spacing.
 - Dense but legible data tables.
@@ -70,32 +70,29 @@ Use these tokens centrally. Do not define unrelated colours or spacing values in
 
 ### Colour palette
 
-| Token | Hex | Usage |
-|---|---|---|
-| `--bg-app` | `#090B0D` | Main application canvas |
-| `--bg-panel` | `#101417` | Cards, panels, sidebar |
-| `--bg-elevated` | `#171D21` | Hover, selected and elevated surfaces |
-| `--bg-input` | `#0D1114` | Inputs and compact controls |
-| `--border-subtle` | `#283137` | Panel and table separators |
-| `--border-strong` | `#39454B` | Emphasized boundaries |
-| `--text-primary` | `#E7ECEF` | Main text |
-| `--text-secondary` | `#A0ABB2` | Secondary labels |
-| `--text-muted` | `#718087` | Tertiary metadata |
-| `--accent` | `#10B981` | Brand accent and selected navigation |
-| `--accent-soft` | `#12372B` | Subtle selected/active backgrounds |
-| `--positive` | `#34D399` | Positive movement / BUY |
-| `--negative` | `#F87171` | Negative movement / SELL |
-| `--warning` | `#F59E0B` | Warning / elevated anomaly |
-| `--info` | `#60A5FA` | Model and analytical information |
-| `--neutral` | `#94A3A8` | Neutral / HOLD / unavailable |
+Values live only in `frontend/src/index.css`.
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| `bg` | `#EEF1F5` | `#0C121C` | Page |
+| `surface` | `#FFFFFF` | `#121A27` | Panels |
+| `surface-2` | `#F4F6F9` | `#192333` | Table heads, hover |
+| `chrome` | `#0F1C30` | `#0A101A` | Navigation and landing page bands |
+| `border` / `border-strong` | `#DDE2EA` / `#B9C2CF` | `#243044` / `#3B4A62` | Separators / control outlines |
+| `text` / `text-muted` / `text-faint` | `#101C2E` / `#43516A` / `#5F6D84` | `#E6EBF2` / `#A6B2C4` / `#8492A7` | Text levels |
+| `accent` | `#1F4FA3` | `#7BA7F2` | Links, selection, primary button |
+| `positive` / `negative` | `#0B7F5B` / `#C5362F` | `#3FB68B` / `#EA6B64` | Up / down, good / bad |
+| `warning` / `high` | `#8F5600` / `#B8440C` | `#DBA544` / `#EA8A50` | Text of the anomaly steps |
+| `warning-mark` / `high-mark` | `#E3A008` / `#E8631C` | `#D9A032` / `#E5732F` | Their bars and chart marks |
+| `info` / `neutral` | `#1F5FBF` / `#7D899B` | `#6BA6F0` / `#8492A7` | Model information / neutral |
+| `chart-1` to `chart-8` | see CSS | see CSS | Line colours, a colour-blind-checked set in fixed order |
 
 Use semantic colours consistently. Do not use green as a general decorative colour. Pair colour with labels, icons or text so meaning is not conveyed by colour alone.
 
 ### Typography
 
 Use:
-- **Inter** for interface text, headings, labels and navigation.
-- **JetBrains Mono** for prices, percentages, scores, timestamps, IDs and other numeric/technical values.
+- **IBM Plex Sans** for everything, with tabular figures (the `num` class) for numbers.
 
 Typography rules:
 - Use tabular numerals for all changing numeric values.
@@ -108,9 +105,7 @@ Typography rules:
 
 - Base spacing unit: 4px.
 - Common spacing: 4, 8, 12, 16, 20, 24, 32px.
-- Panel radius: 6–8px.
-- Input radius: 5–6px.
-- Buttons: 5–6px radius.
+- Panel radius: 5px. Inputs and buttons: 4px. Badges: 3px.
 - Borders: 1px, low contrast.
 - Avoid pill-shaped controls except compact status badges where appropriate.
 
@@ -204,13 +199,13 @@ Do not imply institutional adoption, regulatory approval, audited performance, l
 
 ### Landing page visual direction
 
-- Use the same graphite/charcoal/emerald design system as the application.
+- Use the same design system as the application, with navy bands for the opening and closing sections.
 - Use a restrained editorial layout with strong typography.
-- Keep the page dark, but introduce generous spacing compared with the dense research application.
+- Introduce generous spacing compared with the dense research application.
 - Use a real product-interface preview or a carefully constructed static mockup based on actual supported modules.
 - Avoid stock photos of traders, skyscrapers, bulls/bears, coins, rockets or AI brains.
 - Avoid fabricated performance charts and unsupported performance claims.
-- Use subtle grid lines, fine borders and restrained chart-like visual motifs as background texture only.
+- No background texture, gradients, glow or floating effects.
 - Motion should be subtle and respect `prefers-reduced-motion`.
 
 ### Landing page structure

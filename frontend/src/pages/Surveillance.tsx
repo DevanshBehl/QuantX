@@ -43,7 +43,7 @@ function LayerBars({ layers, weights }: { layers: LayerScores | null | undefined
   if (!layers) return <p className="text-xs text-text-faint">Layer scores are not available for this alert.</p>
   return (
     <ul className="space-y-4">
-      {rows.map((r, i) => {
+      {rows.map((r) => {
         const v = layers[r.k]
         const w = weights?.[r.k]
         const points = v !== null && v !== undefined && w !== null && w !== undefined ? v * w * 100 : null
@@ -61,8 +61,8 @@ function LayerBars({ layers, weights }: { layers: LayerScores | null | undefined
                 )}
               </span>
             </div>
-            <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-              <div className="h-full animate-grow-x rounded-full bg-info/80" style={{ width: `${(v ?? 0) * 100}%`, animationDelay: `${i * 80}ms` }} />
+            <div className="mt-1.5 h-1.5 overflow-hidden bg-surface-2" aria-hidden="true">
+              <div className="h-full bg-info/80" style={{ width: `${(v ?? 0) * 100}%` }} />
             </div>
           </li>
         )
@@ -88,7 +88,7 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
     [timeline.data],
   )
   return (
-    <div className="space-y-5 animate-slide-left">
+    <div className="space-y-4 animate-slide-left">
       <Card
         title={`${alert.symbol} · ${alert.detection_date}`}
         nature="model_estimate"
@@ -96,7 +96,7 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
         actions={<Link to={assetPath(alert.symbol)} className="text-xs text-accent hover:underline">Open in Asset Research →</Link>}
       >
         <div className="flex items-baseline gap-3">
-          <span className="num text-3xl font-semibold tracking-tight">{alert.score.toFixed(1)}</span>
+          <span className="num text-3xl font-semibold">{alert.score.toFixed(1)}</span>
           <span className="text-xs text-text-faint">anomaly score out of 100</span>
           <CategoryBadge category={alert.category} />
         </div>
@@ -125,7 +125,7 @@ function Evidence({ alert, weights, cuts }: { alert: Alert; weights?: LayerScore
         <ul className="space-y-2.5">
           {RULES.map((r) => (
             <li key={r.id} className="flex gap-2.5 text-xs">
-              <span className={`mt-0.5 flex size-4 items-center justify-center rounded-full ${fired.has(r.id) ? 'bg-warning/15 text-warning' : 'bg-surface-2 text-text-faint'}`}>
+              <span className={`mt-0.5 flex size-4 items-center justify-center rounded-full ${fired.has(r.id) ? 'bg-warning-mark/15 text-warning' : 'bg-surface-2 text-text-faint'}`}>
                 <Icon name={fired.has(r.id) ? 'check' : 'cross'} className="size-3" />
               </span>
               <span>
@@ -216,13 +216,14 @@ export function Surveillance() {
         )}
       </PageHeader>
 
-      <div role="note" className="flex gap-3 rounded-lg border border-warning/30 bg-warning/5 px-4 py-3 text-[13px] text-text-muted">
+      <div role="note" className="flex gap-3 rounded-lg border border-warning-mark/40 bg-notice px-4 py-3 text-[13px] text-text-muted">
         <Icon name="info" className="mt-0.5 size-4 text-warning" />
         {ANOMALY_LIMITATION}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Card
+          className="xl:sticky xl:top-4" // stays beside the longer evidence column
           title={sym ? `Alerts for ${sym} (all history)` : 'Alerts across the universe'}
           nature="model_estimate"
           description={<>One alert per episode, shown on its peak day. Click a row to see its evidence. Data as of <span className="num">{asOf ?? '–'}</span>.</>}
@@ -249,10 +250,10 @@ export function Surveillance() {
                     <Th numeric className="pr-5" title="Days in the episode at moderate or above">Days</Th>
                   </THead>
                   <tbody>
-                    {alerts.map((a, i) => {
+                    {alerts.map((a) => {
                       const on = !!current && key(a) === key(current)
                       return (
-                        <Tr key={key(a)} index={i} selected={on} onClick={() => setSelected(key(a))}>
+                        <Tr key={key(a)} selected={on} onClick={() => setSelected(key(a))}>
                           <Td first>
                             <button type="button" className="font-medium hover:text-accent" onClick={() => setSelected(key(a))}>{a.symbol}</button>
                           </Td>
@@ -260,8 +261,8 @@ export function Surveillance() {
                           <Td numeric>
                             <span className="inline-flex items-center gap-2">
                               {a.score.toFixed(0)}
-                              <span className="h-1.5 w-10 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-                                <span className={`block h-full animate-grow-x rounded-full ${CATEGORY_BAR[a.category]}`} style={{ width: `${a.score}%` }} />
+                              <span className="h-1.5 w-10 overflow-hidden bg-surface-2" aria-hidden="true">
+                                <span className={`block h-full ${CATEGORY_BAR[a.category]}`} style={{ width: `${a.score}%` }} />
                               </span>
                             </span>
                           </Td>

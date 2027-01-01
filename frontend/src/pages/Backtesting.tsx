@@ -79,7 +79,7 @@ function RunForm() {
           <div className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-5 xl:grid-cols-7">
             {(assets.data ?? []).map((a) => (
               <label key={a.symbol} className={`flex cursor-pointer items-center gap-1.5 rounded-[5px] border px-2 py-1 text-xs ${symbols.includes(a.symbol) ? 'border-accent/60 bg-accent-soft/50' : 'border-border'}`}>
-                <input type="checkbox" checked={symbols.includes(a.symbol)} onChange={() => toggle(a.symbol)} className="accent-[#10B981]" />
+                <input type="checkbox" checked={symbols.includes(a.symbol)} onChange={() => toggle(a.symbol)} className="accent-accent" />
                 {a.symbol}
               </label>
             ))}
@@ -89,8 +89,8 @@ function RunForm() {
           <label className="text-xs text-text-muted">Start<input type="date" value={f.start} onChange={(e) => setF({ ...f, start: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">End<input type="date" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Capital ($)<input type="number" min={1} value={f.capital} onChange={(e) => setF({ ...f, capital: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Commission (basis points each way)<input type="number" min={0} max={100} value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className={input} /></label>
-          <label className="text-xs text-text-muted">Slippage (basis points each way)<input type="number" min={0} max={100} value={f.slippage} onChange={(e) => setF({ ...f, slippage: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Commission (bps each way)<input type="number" min={0} max={100} value={f.commission} onChange={(e) => setF({ ...f, commission: e.target.value })} className={input} /></label>
+          <label className="text-xs text-text-muted">Slippage (bps each way)<input type="number" min={0} max={100} value={f.slippage} onChange={(e) => setF({ ...f, slippage: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Risk per trade (%)<input type="number" min={0.1} max={5} step="any" value={f.risk} onChange={(e) => setF({ ...f, risk: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Stop (× ATR)<input type="number" min={0.1} max={10} step="any" value={f.k_sl} onChange={(e) => setF({ ...f, k_sl: e.target.value })} className={input} /></label>
           <label className="text-xs text-text-muted">Target (× ATR)<input type="number" min={0.1} max={20} step="any" value={f.k_tp} onChange={(e) => setF({ ...f, k_tp: e.target.value })} className={input} /></label>
@@ -103,14 +103,14 @@ function RunForm() {
           <label className="col-span-2 text-xs text-text-muted md:col-span-3">Name (optional)<input value={f.name} maxLength={200} onChange={(e) => setF({ ...f, name: e.target.value })} className="mt-1 w-full" /></label>
         </div>
         <label className="flex items-start gap-2 text-xs">
-          <input type="checkbox" checked={f.gate} onChange={(e) => setF({ ...f, gate: e.target.checked })} className="mt-0.5 accent-[#10B981]" />
+          <input type="checkbox" checked={f.gate} onChange={(e) => setF({ ...f, gate: e.target.checked })} className="mt-0.5 accent-accent" />
           <span>
             <span className="font-medium">Reliability gate</span>
             <span className="block text-text-faint">On: the system as designed (no trades while the model is unreliable). Off: a research variant that ignores only this gate.</span>
           </span>
         </label>
         {intoTest && (
-          <p className="flex gap-1.5 rounded-md border border-warning/40 bg-warning/5 p-2 text-xs text-text-muted">
+          <p className="flex gap-1.5 rounded-md border border-warning-mark/40 bg-warning-mark/5 p-2 text-xs text-text-muted">
             <Icon name="alert" className="mt-px size-3.5 text-warning" />
             This period reaches past {DEVELOPMENT_END}, into the locked test period reserved for the final evaluation. The run will be marked TEST PERIOD.
           </p>
@@ -199,7 +199,7 @@ function TradeLog({ id }: { id: number }) {
         : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] whitespace-nowrap text-[13px]">
-              <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+              <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
                 <tr className="border-b border-border">
                   {['Asset', 'Bought', 'Buy price', 'Sold', 'Sell price', 'Quantity', 'Costs', 'Profit / loss', 'Return', 'Exit reason'].map((h, i) => (
                     <th key={h} scope="col" className={`py-2.5 font-medium ${i === 0 ? 'pl-5 pr-3' : 'px-3'} ${[2, 4, 5, 6, 7, 8].includes(i) ? 'text-right' : ''}`}>{h}</th>
@@ -326,7 +326,7 @@ function Detail({ id }: { id: number }) {
             </Card>
             <Card title="Metrics" nature="simulated" flush>
               <table className="w-full text-[13px]">
-                <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
                   <tr className="border-b border-border"><th scope="col" className="py-2.5 pl-5 pr-3 font-medium">Metric</th><th scope="col" className="px-3 py-2.5 text-right font-medium">Strategy</th><th scope="col" className="py-2.5 pl-3 pr-5 text-right font-medium">Benchmark</th></tr>
                 </thead>
                 <tbody>
@@ -364,7 +364,7 @@ function Detail({ id }: { id: number }) {
             <Card title="Cost sensitivity" nature="simulated" info={TERMS.costSensitivity} description="The same signals re-run at other commission levels (no extra slippage).">
               {costs.length === 0 ? <Empty>Not computed for this run.</Empty> : (
                 <table className="w-full text-[13px]">
-                  <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                  <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
                     <tr className="border-b border-border">{['Cost each way (basis points)', 'Total return', 'Sharpe ratio', 'Deepest drawdown', 'Costs paid'].map((h, i) => <th key={h} scope="col" className={`py-1.5 font-medium ${i ? 'text-right' : ''}`}>{h}</th>)}</tr>
                   </thead>
                   <tbody>
@@ -392,7 +392,7 @@ function Detail({ id }: { id: number }) {
               description="The run split at the project's data splits. Every forecast is out of sample for its model; the thresholds were chosen on the validation years, so those results are in sample for the thresholds. Returns chain: each period starts where the previous ended.">
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[640px] whitespace-nowrap text-[13px]">
-                  <thead className="text-left text-[11px] font-medium uppercase tracking-wide text-text-faint">
+                  <thead className="bg-surface-2 text-left text-xs font-medium text-text-faint">
                     <tr className="border-b border-border">
                       {['Period', 'Dates', 'Return', 'Benchmark', 'Sharpe', 'Max drawdown', 'Trades'].map((h, i) => (
                         <th key={h} scope="col" className={`py-2.5 font-medium ${i === 0 ? 'pl-5 pr-3' : 'px-3'} ${i >= 2 ? 'text-right' : ''}`}>{h}</th>
@@ -450,7 +450,7 @@ export function Backtesting() {
                 {runs.data.map((r) => (
                   <li key={r.run_id}>
                     <Link to={`${APP}/backtesting/${r.run_id}`} aria-current={r.run_id === runId ? 'page' : undefined}
-                      className={`block px-4 py-2 text-xs ${r.run_id === runId ? 'bg-accent-soft/60' : 'hover:bg-surface-2'}`}>
+                      className={`block px-5 py-2 text-xs ${r.run_id === runId ? 'bg-accent-soft/60' : 'hover:bg-surface-2'}`}>
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-[13px] font-medium">{r.name}</span>
                         <StatusBadge status={RUN_STATUS[r.status] ?? 'QUEUED'} />

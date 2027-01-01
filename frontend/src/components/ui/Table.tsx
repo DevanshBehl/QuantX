@@ -4,9 +4,14 @@ import type { ReactNode, ThHTMLAttributes, TdHTMLAttributes } from 'react'
  * Table parts with one padding scale (first column px-5 to line up with panel titles, others
  * px-3), right-aligned numbers and a sticky header.
  */
-export function Table({ children, minWidth, label }: { children: ReactNode; minWidth?: number; label?: string }) {
+export function Table({ children, minWidth, label, scroll = true }: {
+  children: ReactNode
+  minWidth?: number
+  label?: string
+  scroll?: boolean // false inside a container that scrolls itself, so the sticky header sticks to it
+}) {
   return (
-    <div className="overflow-x-auto">
+    <div className={scroll ? 'overflow-x-auto' : undefined}>
       <table aria-label={label} className="w-full whitespace-nowrap text-[13px]" style={minWidth ? { minWidth } : undefined}>
         {children}
       </table>
@@ -16,7 +21,7 @@ export function Table({ children, minWidth, label }: { children: ReactNode; minW
 
 export function THead({ children, sticky = false }: { children: ReactNode; sticky?: boolean }) {
   return (
-    <thead className={`text-left text-[11px] font-medium uppercase tracking-wide text-text-faint ${sticky ? 'sticky top-0 z-10 bg-surface' : ''}`}>
+    <thead className={`text-left bg-surface-2 text-xs font-medium text-text-faint ${sticky ? 'sticky top-0 z-10' : ''}`}>
       <tr className="border-b border-border">{children}</tr>
     </thead>
   )
@@ -27,7 +32,7 @@ export function Th({ children, numeric = false, first = false, className = '', .
   first?: boolean
 } & ThHTMLAttributes<HTMLTableCellElement>) {
   return (
-    <th scope="col" {...rest} className={`py-2.5 font-medium ${first ? 'pl-5 pr-3' : 'px-3'} ${numeric ? 'text-right' : ''} ${className}`}>
+    <th scope="col" {...rest} className={`py-2 font-medium ${first ? 'pl-5 pr-3' : 'px-3'} ${numeric ? 'text-right' : ''} ${className}`}>
       {children}
     </th>
   )
@@ -45,19 +50,17 @@ export function Td({ children, numeric = false, first = false, className = '', .
 }
 
 /** A body row with the shared hover and selection states. */
-export function Tr({ children, selected = false, onClick, className = '', index }: {
+export function Tr({ children, selected = false, onClick, className = '' }: {
   children: ReactNode
   selected?: boolean
   onClick?: () => void
   className?: string
-  index?: number // rows fade in one after another when given their position
 }) {
   return (
     <tr
       onClick={onClick}
-      style={index === undefined ? undefined : { animationDelay: `${Math.min(index, 24) * 18}ms` }}
       aria-selected={onClick ? selected : undefined}
-      className={`border-b border-border/60 last:border-0 ${index === undefined ? '' : 'animate-enter'} ${onClick ? 'cursor-pointer' : ''} ${selected ? 'bg-accent-soft/50' : 'hover:bg-surface-2/70'} ${className}`}
+      className={`border-b border-border/60 last:border-0 ${onClick ? 'cursor-pointer' : ''} ${selected ? 'bg-accent-soft/70' : 'hover:bg-surface-2'} ${className}`}
     >
       {children}
     </tr>
@@ -76,7 +79,7 @@ export function SortTh({ label, active, desc, onClick, numeric = false, first = 
 }) {
   return (
     <Th numeric={numeric} first={first} aria-sort={active ? (desc ? 'descending' : 'ascending') : 'none'}>
-      <button type="button" onClick={onClick} title={title ?? `Sort by ${label}`} className={`group inline-flex items-center gap-1 uppercase tracking-wide hover:text-text ${active ? 'text-text' : ''}`}>
+      <button type="button" onClick={onClick} title={title ?? `Sort by ${label}`} className={`group inline-flex items-center gap-1 ${numeric ? 'flex-row-reverse' : ''} hover:text-text ${active ? 'text-text' : ''}`}>
         {label}
         <span aria-hidden="true" className={`transition-transform duration-150 ${active ? 'opacity-100' : 'opacity-0 group-hover:opacity-50'} ${active && !desc ? 'rotate-180' : ''}`}>↓</span>
       </button>

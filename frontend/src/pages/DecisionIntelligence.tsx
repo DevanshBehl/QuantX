@@ -61,7 +61,7 @@ function Rationale({ s }: { s: Signal }) {
       )}
       <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[11px] before:top-2 before:w-px before:bg-border">
         {s.reasons.map((r, i) => (
-          <li key={r} className="relative flex gap-3 text-[13px] animate-enter" style={{ animationDelay: `${i * 70}ms` }}>
+          <li key={r} className="relative flex gap-3 text-[13px]">
             <span className="num relative z-10 flex size-6 shrink-0 items-center justify-center rounded-full border border-border-strong bg-surface text-[11px] text-text-muted">{i + 1}</span>
             <span className="pt-0.5">
               <span className="font-medium" title={`Reason code ${r}`}>{codeTitle(r)}</span>
@@ -103,11 +103,11 @@ function Detail({ symbol, overrides, setOverrides }: {
     ? 'Reference levels for a simulated position; no order is placed.'
     : 'Shown for reference only: no position is taken on this decision.'
   return (
-    <div className="space-y-5 animate-fade">
+    <div className="space-y-4 animate-fade">
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xl font-semibold tracking-tight">{s.symbol}</span>
+            <span className="text-xl font-semibold">{s.symbol}</span>
             <DecisionBadge decision={s.decision as Decision} />
             <ReliabilityBadge reliable={s.is_model_reliable} />
             {s.in_sample && <StatusBadge status="IN-SAMPLE" title="The model was fitted on this period; not a forecast." />}
@@ -125,7 +125,7 @@ function Detail({ symbol, overrides, setOverrides }: {
           Decision after the close of <span className="num text-text-muted">{s.as_of}</span>, for the next {HORIZON_DAYS} trading days, using model <span className="num">{s.model_version}</span>.
         </p>
         {exploring && (
-          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/40 bg-info/5 px-4 py-3 text-xs animate-enter">
+          <div role="status" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-info/40 bg-info/5 px-4 py-3 text-xs">
             <span className="text-text-muted">
               <span className="font-medium text-info">Exploring thresholds.</span> This decision uses{' '}
               {Object.entries(overrides).map(([k, v]) => `${THRESHOLD_LABELS[k as keyof typeof THRESHOLD_LABELS]?.toLowerCase() ?? k} = ${v}`).join(', ')} instead of the frozen values. The
@@ -137,7 +137,7 @@ function Detail({ symbol, overrides, setOverrides }: {
       </Card>
       {drawer && <ThresholdDrawer frozen={frozen.data.thresholds_used} value={overrides} onApply={setOverrides} onClose={close} />}
 
-      <div className="grid gap-5 2xl:grid-cols-2">
+      <div className="grid gap-4 2xl:grid-cols-2">
         <Rationale s={s} />
         <Card title="Buy conditions" nature="model_estimate" info={TERMS.thresholds} description="Every condition with the threshold the engine used. All must hold for a buy." flush>
           <Table label="Buy conditions">
@@ -145,14 +145,14 @@ function Detail({ symbol, overrides, setOverrides }: {
               <Th first>Condition</Th><Th numeric>Value</Th><Th>Needs</Th><Th numeric className="pr-5">Result</Th>
             </THead>
             <tbody>
-              {conds.map((c, i) => (
-                <Tr key={c.label} index={i}>
+              {conds.map((c) => (
+                <Tr key={c.label}>
                   <Td first className="text-text-muted"><Term tip={c.tip}>{c.label}</Term></Td>
                   <Td numeric>{c.value}</Td>
                   <Td className="text-xs text-text-faint">{c.rule}</Td>
                   <Td numeric className="pr-5">
                     {c.ok === null ? <span className="text-xs text-text-faint">n/a</span>
-                      : <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${c.ok ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative'}`}>
+                      : <span className={`inline-flex items-center gap-1 rounded-[3px] px-1.5 py-0.5 text-[11px] font-medium ${c.ok ? 'bg-positive/15 text-positive' : 'bg-negative/15 text-negative'}`}>
                         <Icon name={c.ok ? 'check' : 'cross'} className="size-3" />{c.ok ? 'pass' : 'fail'}
                       </span>}
                   </Td>
@@ -166,7 +166,7 @@ function Detail({ symbol, overrides, setOverrides }: {
         </Card>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 md:grid-cols-2 2xl:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2 2xl:grid-cols-3">
         <Card title="Probabilities" nature="model_estimate" info={TERMS.probability}>
           <ProbabilityBar p={s.probabilities} />
           <div className="mt-5 border-t border-border pt-4">
@@ -227,15 +227,15 @@ export function DecisionIntelligence() {
         </InlineField>
       </PageHeader>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
         <Card title="Assets" description={signals.data ? <>Decisions as of <span className="num">{signals.data.meta.data_as_of}</span></> : undefined} flush>
           {signals.isError ? <div className="p-5"><ErrorState error={signals.error} /></div>
             : !signals.data ? <div className="p-5"><Skeleton className="h-96" /></div>
             : list.length === 0 ? <Empty>No assets with this decision.</Empty>
             : (
               <ul className="max-h-56 overflow-auto py-1.5 lg:max-h-[760px]" aria-label="Signals by asset">
-                {list.map((s, i) => (
-                  <li key={s.symbol} className="animate-enter" style={{ animationDelay: `${Math.min(i, 24) * 15}ms` }}>
+                {list.map((s) => (
+                  <li key={s.symbol}>
                     <button
                       type="button"
                       aria-current={s.symbol === sym ? 'true' : undefined}

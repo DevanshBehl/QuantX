@@ -18,7 +18,7 @@ const RANGES = [
 ] as const
 type Range = (typeof RANGES)[number]['value']
 type Rule = FundBacktest['rules'][number]
-const COLORS: Record<Rule['rule'], string> = { hold: palette.benchmark, sma200: palette.strategy, cross: palette.ema12 }
+const COLORS: Record<Rule['rule'], string> = { hold: palette.benchmark, sma200: palette.strategy, cross: palette.sma50 }
 
 /** The gap in growth in words, decided by its interval and not by its sign alone. */
 function verdict(r: Rule): { text: string; range?: string } {

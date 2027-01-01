@@ -10,7 +10,7 @@ export function MetricValue({ label, value, hint, tone = '' }: { label: string; 
         {label}
         {hint && <InfoTip text={hint} label={`About ${label}`} />}
       </dt>
-      <dd className={`num mt-1 truncate text-sm ${tone}`}>{value}</dd>
+      <dd className={`num mt-0.5 truncate text-[15px] font-medium ${tone}`}>{value}</dd>
     </div>
   )
 }

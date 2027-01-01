@@ -235,7 +235,7 @@ export function RiskExposure() {
         <Segmented label="History range" options={RANGES} value={range} onChange={setRange} />
       </PageHeader>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Sizing key={sym} symbol={sym} currency={asset?.currency ?? 'USD'} />
         <Card title="How these numbers are computed">
           <ul className="space-y-3 text-xs leading-relaxed text-text-muted">
@@ -257,7 +257,7 @@ export function RiskExposure() {
       </div>
 
       {ind.isError ? <ErrorState error={ind.error} /> : !ind.data ? <Skeleton className="h-64" /> : rows.length === 0 ? <Card><Empty>No history in this range.</Empty></Card> : (
-        <div className="grid gap-5 xl:grid-cols-3">
+        <div className="grid gap-4 xl:grid-cols-3">
           <Card title="Volatility (annualised)" nature="historical" info={TERMS.volatility} description="Over the last 20 and 60 trading days.">
             <SeriesChart data={rows} format={(v) => pct(v, 0)} domain={[0, 'auto']} yLabel="Annualised volatility"
               series={[{ key: 'hv_20', label: '20-day volatility', color: palette.vol20 }, { key: 'hv_60', label: '60-day volatility', color: palette.vol60 }]}

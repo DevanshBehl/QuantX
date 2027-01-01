@@ -1,58 +1,68 @@
 /**
- * Design tokens (design.md §3) as JS values, for chart libraries that cannot read CSS variables
- * (Lightweight Charts, Recharts). Keep in sync with the @theme block in src/index.css.
+ * Design tokens as CSS variables. Every value lives once, in src/index.css, for both themes; this
+ * file only names them for the chart code. SVG charts (Recharts) use the variables directly; a
+ * canvas chart (Lightweight Charts) needs real values, so it calls `resolve`.
  */
 export const colors = {
-  bg: '#090B0D',
-  surface: '#101417',
-  surface2: '#171D21',
-  input: '#0D1114',
-  border: '#283137',
-  borderStrong: '#39454B',
-  text: '#E7ECEF',
-  textMuted: '#A0ABB2',
-  textFaint: '#718087',
-  accent: '#10B981',
-  accentSoft: '#12372B',
-  positive: '#34D399',
-  negative: '#F87171',
-  warning: '#F59E0B',
-  high: '#FB923C',
-  info: '#60A5FA',
-  neutral: '#94A3A8',
+  bg: 'var(--color-bg)',
+  surface: 'var(--color-surface)',
+  surface2: 'var(--color-surface-2)',
+  border: 'var(--color-border)',
+  borderStrong: 'var(--color-border-strong)',
+  text: 'var(--color-text)',
+  textMuted: 'var(--color-text-muted)',
+  textFaint: 'var(--color-text-faint)',
+  accent: 'var(--color-accent)',
+  positive: 'var(--color-positive)',
+  negative: 'var(--color-negative)',
+  warning: 'var(--color-warning-mark)', // chart marks; text uses the text-warning class
+  high: 'var(--color-high-mark)',
+  info: 'var(--color-info)',
+  neutral: 'var(--color-neutral)',
 } as const
 
-export const fonts = {
-  sans: "'Inter Variable', ui-sans-serif, system-ui, sans-serif",
-  mono: "'JetBrains Mono Variable', ui-monospace, monospace",
-} as const
+export const fonts = { sans: "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif" } as const
 
 export type DataNature = 'historical' | 'model_estimate' | 'simulated'
 
+const slot = (n: number) => `var(--chart-${n})`
+
 /**
  * One colour per meaning, used by every chart and its legend (so "Up", "Strategy" or "SMA 20" is
- * the same colour everywhere).
+ * the same colour everywhere). Green and red only ever mean up and down.
  */
 export const series = {
   up: colors.positive,
   down: colors.negative,
   sideways: colors.neutral,
-  strategy: colors.info,
+  strategy: slot(1),
   benchmark: colors.neutral,
-  sma20: '#60A5FA',
-  sma50: '#A78BFA',
-  ema12: '#FBBF24',
-  ema26: '#F472B6',
-  bollinger: '#94A3A8',
-  rsi: colors.warning,
-  macd: '#60A5FA',
-  macdSignal: '#FBBF24',
-  vol20: colors.warning,
-  vol60: colors.info,
-  atr: colors.neutral,
+  sma20: slot(1),
+  sma50: slot(2),
+  ema12: slot(5),
+  ema26: slot(7),
+  bollinger: colors.neutral,
+  rsi: slot(7),
+  macd: slot(1),
+  macdSignal: slot(2),
+  vol20: slot(2),
+  vol60: slot(1),
+  atr: slot(1),
   drawdown: colors.negative,
   anomaly: colors.warning,
 } as const
 
 /** Distinct line colours for the index comparison, in the order the indices are listed. */
-export const indexPalette = ['#FBBF24', '#F472B6', '#FB923C', '#60A5FA', '#34D399', '#A78BFA', '#22D3EE', '#F87171'] as const
+export const indexPalette = [slot(1), slot(4), slot(5), slot(2), slot(3), slot(7), slot(6), slot(8)] as const
+
+/** The #rrggbb value of a token under the current theme, with an optional two-digit alpha. */
+export function resolve(token: string, alpha = ''): string {
+  const name = /^var\((.+)\)$/.exec(token)?.[1]
+  const raw = name ? getComputedStyle(document.documentElement).getPropertyValue(name).trim() : token
+  // the CSS minifier shortens #ffffff to #fff
+  const hex = /^#[0-9a-f]{3}$/i.test(raw) ? raw.replace(/[0-9a-f]/gi, '$&$&') : raw
+  return /^#[0-9a-f]{6}$/i.test(hex) ? hex + alpha : '#808080' + alpha
+}
+
+/** A token mixed with transparency, for tints in HTML and SVG. */
+export const tint = (token: string, percent: number) => `color-mix(in srgb, ${token} ${percent}%, transparent)`

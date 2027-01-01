@@ -53,6 +53,16 @@ describe('App shell', () => {
     expect(screen.getAllByText(/Page not found/)[0]).toBeInTheDocument()
   })
 
+  it('switches the theme and remembers it', () => {
+    renderAt('/app/risk')
+    expect(document.documentElement.dataset.theme ?? 'light').toBe('light')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the dark theme' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('quantx.theme')).toBe('dark')
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to the light theme' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
   it('shows offline status when the backend is unreachable', async () => {
     renderAt('/app')
     expect(await screen.findByText('Backend offline')).toBeInTheDocument()
