@@ -126,6 +126,9 @@ describe('Market Indices', () => {
   const routes = {
     '/indices': { meta, missing: ['^FTSE'], indices: [index('^NSEI', 'NIFTY 50', null), index('^GSPC', 'S&P 500', 0.1), index('^NDX', 'NASDAQ 100', 0.2)] },
     '/indices/compare': { meta, base_date: '2021-12-24', dates: ['2021-12-24', '2026-12-18'], series: { '^NSEI': [100, 150], '^GSPC': [100, 160], '^NDX': [100, null] } },
+    '/indices/alerts': { meta, lookback_days: 365, alerts: [{ symbol: '^NSEI', name: 'NIFTY 50', date: '2024-06-04', level: 'EXTREME', kind: 'DAY_FALL', percentile: 1,
+      change_1d: -0.059, change_5d: -0.044, range_pct: 0.08, z_ret: -12, z_ret5: -3, z_range: 6, vol_expansion: 1.9,
+      episode: { start: '2024-06-03', end: '2024-06-05', days: 3 }, explanation: '-5.9% in one day.' }] },
     '/ohlcv': { meta, symbol: '^NSEI', bars: [] },
   }
 
@@ -147,6 +150,18 @@ describe('Market Indices', () => {
     const group = screen.getByRole('group', { name: 'Indices to compare' })
     fireEvent.click(within(group).getByRole('button', { name: 'NIFTY 50' }))
     expect(within(group).getByRole('button', { name: 'NIFTY 50' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('lists unusual moves and asks the API for the chosen level', async () => {
+    renderAt('/app/indices', routes)
+    const table = await screen.findByRole('table', { name: 'Unusual index moves' })
+    expect(within(table).getByText('EXTREME')).toBeInTheDocument()
+    expect(within(table).getByText('One-day fall')).toBeInTheDocument()
+    expect(within(table).getByText('-5.9% in one day.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Level'), { target: { value: 'extreme' } })
+    await screen.findByRole('table', { name: 'Unusual index moves' })
+    const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]))
+    expect(urls.some((u) => u.includes('/indices/alerts?min_level=extreme&lookback_days=365'))).toBe(true)
   })
 
   it('keeps indices out of the asset pickers', async () => {

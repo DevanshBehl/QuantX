@@ -43,13 +43,14 @@ function line(dates: string[], values: (number | null)[] | undefined) {
  * and markers (TradingView Lightweight Charts v5; its attribution logo stays on, as its licence
  * requires). A legend names everything drawn.
  */
-export function PriceChart({ bars, dates, series, overlays, panes, markers = [], height: base = 420 }: {
+export function PriceChart({ bars, dates, series, overlays, panes, markers = [], alertLabel = 'Anomaly alert (score)', height: base = 420 }: {
   bars: Bar[]
   dates: string[]
   series: Series
   overlays: Overlay[]
   panes: { rsi: boolean; macd: boolean }
   markers?: Marker[]
+  alertLabel?: string // what the alert arrows mean, for the legend
   height?: number
 }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -142,11 +143,11 @@ export function PriceChart({ bars, dates, series, overlays, panes, markers = [],
     for (const o of overlays) {
       for (const s of OVERLAYS[o]) if (s.label) items.push({ label: s.label, color: s.color, kind: s.dashed ? 'dashed' : 'line' })
     }
-    if (markers.some((m) => (m.kind ?? 'alert') === 'alert')) items.push({ label: 'Anomaly alert (score)', color: colors.warning, kind: 'marker-down' })
+    if (markers.some((m) => (m.kind ?? 'alert') === 'alert')) items.push({ label: alertLabel, color: colors.warning, kind: 'marker-down' })
     if (markers.some((m) => m.kind === 'entry')) items.push({ label: 'Simulated buy (next open)', color: palette.strategy, kind: 'marker-up' })
     if (markers.some((m) => m.kind === 'exit')) items.push({ label: 'Simulated exit (reason)', color: colors.neutral, kind: 'marker-down' })
     return items
-  }, [overlays, markers])
+  }, [overlays, markers, alertLabel])
 
   // the indicator panes sit at fixed heights above the time axis, so their titles can be placed
   const paneTitles: { top: number; title: string; items: LegendItem[] }[] = []

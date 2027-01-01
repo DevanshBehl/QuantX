@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { PriceChart } from '../charts/PriceChart'
+import { PriceChart, type Marker } from '../charts/PriceChart'
 import { SeriesChart, type Row } from '../charts/SeriesChart'
 import { Page } from '../components/layout/Page'
 import { PageHeader } from '../components/layout/PageHeader'
+import { Badge } from '../components/ui/Badges'
 import { Card } from '../components/ui/Card'
-import { Segmented, Toggle } from '../components/ui/Controls'
+import { InlineField, Segmented, Toggle } from '../components/ui/Controls'
 import { MetricGrid, MetricValue } from '../components/ui/Metric'
 import { Empty, ErrorState, Skeleton } from '../components/ui/States'
-import { SortTh, Table, Td, Th, Tr } from '../components/ui/Table'
-import { useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
+import { SortTh, Table, Td, Th, THead, Tr } from '../components/ui/Table'
+import { useIndexAlerts, useIndexComparison, useIndices, useOhlcv } from '../hooks/useApi'
 import { num, pct, price, signClass, yearsBefore } from '../lib/format'
+import { INDEX_MOVES, TERMS } from '../lib/glossary'
 import type { IndexSummary } from '../services/endpoints'
 import { indexPalette } from '../theme/tokens'
 import { indexPath } from './registry'
@@ -43,7 +45,7 @@ const DEFAULT_COMPARED = ['^NSEI', '^NDX', '^GSPC']
 
 const label = (i: IndexSummary) => i.name ?? i.symbol
 
-/** Market indices for tracking: no model, anomaly score or decision is ever computed for them. */
+/** Market indices for tracking: levels, growth and unusual moves. Never modelled or traded. */
 export function Indices() {
   const { symbol } = useParams()
   const navigate = useNavigate()
@@ -64,7 +66,7 @@ export function Indices() {
   return (
     <Page>
       <PageHeader title="Market Indices" nature="historical"
-        subtitle="How the major markets are doing. Indices are tracked for information only: an index cannot be bought, so there are no predictions, anomaly scores, decisions or backtests for them." />
+        subtitle="How the major markets are doing. Indices are tracked for information only: an index cannot be bought, so there are no predictions, decisions or backtests for them." />
 
       {missing.length > 0 && !indices.isPending && (
         <p role="note" className="rounded-lg border border-border bg-surface px-4 py-3 text-[13px] text-text-muted">
@@ -113,10 +115,79 @@ export function Indices() {
           )}
       </Card>
 
+      {all.length > 0 && <UnusualMoves />}
       {all.length > 0 && <Comparison all={all} />}
       {selected ? <Detail key={selected.symbol} index={selected} />
         : symbol && indices.data && <Card title={symbol.toUpperCase()}><Empty>This index is not stored. Pick one from the table.</Empty></Card>}
     </Page>
+  )
+}
+
+const PERIODS = [
+  { value: '90', label: '90 days' },
+  { value: '365', label: '1 year' },
+  { value: '1825', label: '5 years' },
+  { value: '36500', label: 'All' },
+] as const
+
+function LevelBadge({ level }: { level: 'UNUSUAL' | 'EXTREME' }) {
+  return level === 'EXTREME'
+    ? <Badge tone="negative" icon="alert" title="Rarer than 1 day in 1,000 in the reference period">EXTREME</Badge>
+    : <Badge tone="warning" title="Rarer than 1 day in 100 in the reference period">UNUSUAL</Badge>
+}
+
+/** Price-only alerts, newest first. Neighbouring days are one alert, dated at the most extreme. */
+function UnusualMoves() {
+  const navigate = useNavigate()
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]['value']>('365')
+  const [level, setLevel] = useState<'unusual' | 'extreme'>('unusual')
+  const moves = useIndexAlerts({ min_level: level, lookback_days: Number(period) })
+  const rows = moves.data?.alerts ?? []
+  return (
+    <Card flush title="Unusual moves" info={TERMS.indexMoves} nature="model_estimate"
+      description="Moves that were rare compared with the index's own recent sessions, from prices only. They show that something happened, not why, and they do not predict what comes next."
+      actions={
+        <>
+          <InlineField label="Level">
+            <select aria-label="Level" value={level} onChange={(e) => setLevel(e.target.value as 'unusual' | 'extreme')} className="h-8">
+              <option value="unusual">Unusual and extreme</option>
+              <option value="extreme">Extreme only</option>
+            </select>
+          </InlineField>
+          <Segmented label="Alert period" options={PERIODS} value={period} onChange={setPeriod} />
+        </>
+      }>
+      {moves.isError ? <div className="p-5"><ErrorState error={moves.error} /></div>
+        : !moves.data ? <div className="p-5"><Skeleton className="h-40" /></div>
+        : rows.length === 0 ? <Empty>No unusual moves in this period.</Empty>
+        : (
+          <div className="max-h-[420px] overflow-auto">
+            <Table minWidth={760} label="Unusual index moves">
+              <THead sticky>
+                <Th first>Date</Th>
+                <Th>Index</Th>
+                <Th>Level</Th>
+                <Th className="pr-5">What happened</Th>
+              </THead>
+              <tbody>
+                {rows.map((a) => (
+                  <Tr key={`${a.symbol}|${a.date}`} onClick={() => navigate(indexPath(a.symbol))}>
+                    <Td first className="num align-top">{a.date}</Td>
+                    <Td className="align-top">
+                      <Link to={indexPath(a.symbol)} className="font-medium hover:text-accent" onClick={(e) => e.stopPropagation()}>{a.name ?? a.symbol}</Link>
+                    </Td>
+                    <Td className="align-top"><LevelBadge level={a.level} /></Td>
+                    <Td className="whitespace-normal pr-5">
+                      <span className="font-medium">{INDEX_MOVES[a.kind]}</span>
+                      <span className="block text-xs text-text-muted">{a.explanation}</span>
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        )}
+    </Card>
   )
 }
 
@@ -159,6 +230,13 @@ function Detail({ index: i }: { index: IndexSummary }) {
   const [range, setRange] = useState<Range>('1Y')
   const years = yearsOf(range)
   const bars = useOhlcv(i.symbol, years ? yearsBefore(i.last_date, years) : undefined)
+  const alerts = useIndexAlerts({ symbol: i.symbol, lookback_days: 36_500 })
+  const markers = useMemo<Marker[]>(() => {
+    const first = bars.data?.bars[0]?.date
+    if (!first) return []
+    return (alerts.data?.alerts ?? []).filter((a) => a.date >= first) // none before the first bar shown
+      .map((a) => ({ date: a.date, label: INDEX_MOVES[a.kind], severe: a.level === 'EXTREME' }))
+  }, [alerts.data, bars.data])
   return (
     <Card title={`${label(i)} (${i.symbol})`} nature="historical"
       description={<>Daily bars from <span className="num">{i.first_date}</span> to <span className="num">{i.last_date}</span>{i.currency ? `, in ${i.currency}` : ''}. Index volume can be missing on older days.</>}
@@ -174,7 +252,7 @@ function Detail({ index: i }: { index: IndexSummary }) {
       {bars.isError ? <ErrorState error={bars.error} />
         : !bars.data ? <Skeleton className="h-96" />
         : bars.data.bars.length === 0 ? <Empty>No bars in this range.</Empty>
-        : <PriceChart bars={bars.data.bars} dates={NO_DATES} series={NO_SERIES} overlays={NO_OVERLAYS} panes={NO_PANES} height={380} />}
+        : <PriceChart bars={bars.data.bars} dates={NO_DATES} series={NO_SERIES} overlays={NO_OVERLAYS} panes={NO_PANES} markers={markers} alertLabel="Unusual move (red: extreme)" height={380} />}
     </Card>
   )
 }

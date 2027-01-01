@@ -36,7 +36,7 @@ const FACTS: { value: number; suffix?: string; label: string; thousands?: boolea
   { value: 108126, label: 'validated daily price bars', thousands: true },
   { value: 17, suffix: ' years', label: 'of daily history, 2010–2026' },
   { value: 32, label: 'model inputs built without look-ahead' },
-  { value: 26, label: 'API endpoints behind 9 workspaces' },
+  { value: 27, label: 'API endpoints behind 9 workspaces' },
   { value: 394, label: 'automated tests, plus real-browser checks' },
 ]
 

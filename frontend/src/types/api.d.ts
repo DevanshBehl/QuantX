@@ -220,6 +220,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/indices/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unusual Moves
+         * @description Unusually large index moves, from prices only, in the last `lookback_days` calendar days
+         *     (counted back from the newest index bar), newest first. Not the Suspicious Activity Score.
+         */
+        get: operations["unusual_moves_api_v1_indices_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/indices/compare": {
         parameters: {
             query?: never;
@@ -964,6 +985,58 @@ export interface components {
             n: number;
             /** Roc Auc Ovr */
             roc_auc_ovr?: number | null;
+        };
+        /**
+         * IndexAlert
+         * @description One unusual move (neighbouring days merged), dated at its most extreme day.
+         */
+        IndexAlert: {
+            /** Change 1D */
+            change_1d: number | null;
+            /** Change 5D */
+            change_5d: number | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            episode: components["schemas"]["Episode"];
+            /** Explanation */
+            explanation: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "DAY_FALL" | "DAY_RISE" | "FIVE_DAY_FALL" | "FIVE_DAY_RISE" | "WIDE_RANGE";
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "UNUSUAL" | "EXTREME";
+            /** Name */
+            name: string | null;
+            /** Percentile */
+            percentile: number;
+            /** Range Pct */
+            range_pct: number | null;
+            /** Symbol */
+            symbol: string;
+            /** Vol Expansion */
+            vol_expansion: number | null;
+            /** Z Range */
+            z_range: number | null;
+            /** Z Ret */
+            z_ret: number | null;
+            /** Z Ret5 */
+            z_ret5: number | null;
+        };
+        /** IndexAlertsOut */
+        IndexAlertsOut: {
+            /** Alerts */
+            alerts: components["schemas"]["IndexAlert"][];
+            /** Lookback Days */
+            lookback_days: number;
+            meta: components["schemas"]["Meta"];
         };
         /** IndexComparisonOut */
         IndexComparisonOut: {
@@ -2125,6 +2198,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IndicesOut"];
+                };
+            };
+        };
+    };
+    unusual_moves_api_v1_indices_alerts_get: {
+        parameters: {
+            query?: {
+                symbol?: string | null;
+                min_level?: "unusual" | "extreme";
+                lookback_days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndexAlertsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

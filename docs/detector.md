@@ -285,3 +285,30 @@ choosing it from this table would tune on the evaluation events, so the defaults
 GME in May 2024, and DOGE in January 2021 (the documented meme events). The rest are GOOGL's
 July 2015 earnings jump, BAC in August 2011 and BTC in January 2017: genuine news, which is
 exactly why every alert carries the limitations note.
+
+## Unusual moves in market indices
+
+Code: `app/manipulation/index_moves.py`, `app/services/index_alerts.py`; tests: `test_indices.py`.
+
+Indices do not get a Suspicious Activity Score. Its rules look for pump-and-dump shapes (R1 needs a
+15% rise within five days) and volume spikes, while Yahoo's index volume is often missing. They get
+a simpler, separate measure from prices only. It reuses Layer 1 without volume: z* is the most
+extreme of |z_ret|, |z_ret5| and the upward side of z_range. The cut-offs are percentiles of z* over
+all stored indices up to the end of the training split (17,517 index-days):
+
+| Level | Percentile | z* |
+|---|---|---|
+| UNUSUAL | 99th | 4.65 |
+| EXTREME | 99.9th | 7.86 |
+
+Neighbouring days are merged into episodes as above, and the alert is dated at the most extreme day.
+
+**Check on real data** (8 indices, 2010 to 2026). Ten well-known shocks were listed before looking at
+the output, including the 2011 US downgrade, August 2015, Brexit, COVID, the June 2024 Indian
+election result and the April 2025 tariffs. All 33 index-event pairs fall inside an alert, 22 of them
+EXTREME. There are about 1.2 to 1.6 alerts per index per year.
+
+**Limits.** These shocks are the largest moves of the period, so finding them is a sanity check, not a
+measured recall. Days up to 2018 are compared with a reference that contains them. Since 2019 moves
+have been more extreme than the reference: 1.6% of days pass the 99% level and 0.43% the 99.9% level.
+Adding an index to the config shifts the cut-offs slightly.

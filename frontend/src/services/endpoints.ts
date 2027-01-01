@@ -35,6 +35,8 @@ export type ModelEvaluation = S['ModelEvaluationOut']
 export type Overview = S['OverviewOut']
 export type Indices = S['IndicesOut']
 export type IndexSummary = S['IndexSummary']
+export type IndexAlert = S['IndexAlert']
+export type IndexAlerts = S['IndexAlertsOut']
 export type IndexComparison = S['IndexComparisonOut']
 export type LayerScores = S['LayerScores']
 
@@ -61,6 +63,8 @@ export const api = {
   ohlcv: (symbol: string, q?: { start?: string; end?: string; limit?: number }) =>
     apiFetch<Ohlcv>(`/market/${sym(symbol)}/ohlcv${qs(q)}`),
   indices: () => apiFetch<Indices>('/indices'),
+  indexAlerts: (q?: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
+    apiFetch<IndexAlerts>(`/indices/alerts${qs(q)}`),
   compareIndices: (symbols: string[], years?: number) =>
     apiFetch<IndexComparison>(`/indices/compare${qs({ symbols: symbols.join(','), years })}`),
   indicators: (symbol: string, q?: { start?: string; end?: string; indicators?: string }) =>

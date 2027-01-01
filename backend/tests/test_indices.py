@@ -5,14 +5,16 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from app.core.config import get_config
+from app.core.config import IndexAlertsConfig, get_config
 from app.data.csv_provider import CsvProvider
 from app.data.snapshot import verify_snapshot
 from app.database.session import get_sessionmaker
+from app.manipulation.index_moves import IndexMoves, index_moves, rarity
 from app.services import index_service
 from app.services.ingest_service import ingest
 from app.services.market_data import all_bars, fingerprint
@@ -148,3 +150,86 @@ def test_indices_never_enter_a_snapshot(tmp_db_path: Path, folder: Path, tmp_pat
     mixed = _ingest(folder, ["SPY", "^NSEI"], root)
     assert mixed.snapshot_dir is not None and len(mixed.ok) == 2
     assert list(verify_snapshot(mixed.snapshot_dir)["files"]) == ["SPY"]
+
+
+# ---------------------------------------------------------------- unusual moves
+
+
+def _shock(bars: pd.DataFrame, at: int, size: float) -> pd.DataFrame:
+    """Every price from bar `at` on is scaled: one jump of `size`, then the series goes on."""
+    out = bars.copy()
+    out.loc[at:, ["open", "high", "low", "close"]] *= 1 + size
+    return out
+
+
+CFG = IndexAlertsConfig()
+
+
+def test_a_crash_is_one_alert_on_its_day() -> None:
+    bars = _shock(make_bars(900, start="2015-01-01", seed=3), 800, -0.12)
+    m = IndexMoves.fit({"^X": bars}, CFG, "2017-12-31")
+    day = bars["date"].iloc[800].date()
+    hit = [a for a in m.alerts() if a["episode"]["start"] <= day <= a["episode"]["end"]]
+    assert len(hit) == 1, "the 1-day and 5-day signals of one crash are merged"
+    a = hit[0]
+    assert (a["date"], a["level"], a["kind"]) == (day, "EXTREME", "DAY_FALL")
+    assert a["change_1d"] == pytest.approx(bars["close"].pct_change().iloc[800])
+    assert a["percentile"] == 1 and "in one day" in a["explanation"]
+    assert a in m.alerts("EXTREME")
+    assert all(x["level"] == "EXTREME" for x in m.alerts("EXTREME"))
+
+
+def test_volume_plays_no_part() -> None:
+    bars = make_bars(300, seed=4)
+    other = bars.assign(volume=0.0)
+    other.loc[200, "volume"] = 1e12
+    pd.testing.assert_frame_equal(index_moves(bars), index_moves(other))
+
+
+def test_moves_use_no_future_data() -> None:
+    bars = make_bars(300, seed=5)
+    full = index_moves(bars)
+    for cut in (80, 150, 299):
+        pd.testing.assert_frame_equal(index_moves(bars.iloc[:cut]), full.iloc[:cut])
+
+
+def test_moves_do_not_bridge_a_data_gap() -> None:
+    from app.data.types import QualityFlag
+
+    bars = _shock(make_bars(300, seed=6), 150, 0.5)
+    bars["quality_flags"] = np.where(bars.index == 150, int(QualityFlag.AFTER_GAP), 0)
+    row = index_moves(bars).iloc[150]
+    assert pd.isna(row["change_1d"]) and pd.isna(row["z_star"])
+
+
+def test_rarity_text() -> None:
+    assert rarity(0.99) == "about 1 day in 100"
+    assert rarity(1.0) == "fewer than 1 day in 2,000"
+
+
+def test_alerts_endpoint(client: TestClient, tmp_path: Path) -> None:
+    calm = make_bars(900, start="2017-01-02", seed=7, price=10_000)
+    shocked = _shock(calm, 890, -0.15)
+    write_csv_dir(tmp_path / "c", {"SPY": calm, "^NSEI": shocked, "^NDX": calm})
+    r = client.get("/api/v1/indices/alerts")
+    assert r.json()["error"]["code"] == "INSUFFICIENT_DATA"  # nothing stored yet
+    ingest(
+        get_sessionmaker(),
+        CsvProvider(tmp_path / "c"),
+        ["SPY", "^NSEI", "^NDX"],
+        date(2017, 1, 1),
+        now=NOW,
+    )
+
+    def alerts(**params: object) -> list[dict[str, object]]:
+        return client.get("/api/v1/indices/alerts", params=params).json()["alerts"]  # type: ignore[no-any-return]
+
+    day = str(shocked["date"].iloc[890].date())
+    recent = alerts(min_level="extreme", lookback_days=30)
+    assert [(a["symbol"], a["date"], a["level"]) for a in recent] == [("^NSEI", day, "EXTREME")]
+    every = alerts(lookback_days=36_500)
+    assert {a["symbol"] for a in every} <= {"^NSEI", "^NDX"}  # never SPY
+    assert [a["date"] for a in every] == sorted((a["date"] for a in every), reverse=True)
+    assert {a["symbol"] for a in alerts(symbol="^nsei", lookback_days=36_500)} == {"^NSEI"}
+    bad = client.get("/api/v1/indices/alerts", params={"symbol": "SPY"}).json()
+    assert bad["error"]["code"] == "INVALID_PARAMETER"

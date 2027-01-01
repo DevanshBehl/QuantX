@@ -38,8 +38,11 @@ Nifty 50, Bank Nifty, Sensex, Nasdaq 100, S&P 500, Dow Jones, FTSE 100 and Nikke
 side: last close, returns over 1 day to 5 years, volatility and distance below the one-year high.
 "Growth compared" sets the chosen indices to 100 on the same week; click a row for an index's own
 chart. Returns are in each index's own currency and mostly exclude dividends, so they are not
-directly comparable with the dividend-adjusted funds (SPY, QQQ) elsewhere. Indices are **tracking
-only**: no predictions, anomaly scores, decisions, risk sizing or backtests. Refresh them with
+directly comparable with the dividend-adjusted funds (SPY, QQQ) elsewhere. "Unusual moves" lists
+days that were rare against the index's own recent sessions: *unusual* is rarer than 1 day in 100 of
+the reference period, *extreme* rarer than 1 in 1,000. The same days are marked on each index's
+chart. An alert says a move was large, not why it happened or what comes next. Indices are **tracking
+only**: no predictions, Suspicious Activity Scores, decisions, risk sizing or backtests. Refresh them with
 `backend/.venv/bin/python scripts/ingest.py --indices`; change the list under `indices` in
 `config/default.yaml`.
 

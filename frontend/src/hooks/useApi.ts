@@ -13,6 +13,9 @@ export const useAssets = () =>
 
 export const useIndices = () => useQuery({ queryKey: ['indices'], queryFn: () => api.indices(), staleTime: 5 * MINUTE })
 
+export const useIndexAlerts = (q: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
+  useQuery({ queryKey: ['indexAlerts', q], queryFn: () => api.indexAlerts(q), staleTime: 5 * MINUTE })
+
 export const useIndexComparison = (symbols: string[], years?: number) =>
   useQuery({
     queryKey: ['indexComparison', symbols, years],

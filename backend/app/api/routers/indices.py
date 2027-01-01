@@ -1,19 +1,29 @@
-"""GET /indices and GET /indices/compare: market indices, tracked for information only."""
+"""GET /indices, /indices/compare and /indices/alerts: market indices, for
+information only."""
 
 from __future__ import annotations
 
 import math
+from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import config
 from app.api.schemas.common import Meta
-from app.api.schemas.indices import IndexComparisonOut, IndexSummary, IndicesOut
+from app.api.schemas.indices import (
+    IndexAlert,
+    IndexAlertsOut,
+    IndexComparisonOut,
+    IndexSummary,
+    IndicesOut,
+)
 from app.core.config import AppConfig
 from app.core.exceptions import InsufficientData, InvalidParameter
 from app.database.session import get_session
-from app.services import index_service
+from app.manipulation import index_moves
+from app.services import index_alerts, index_service
 
 router = APIRouter(tags=["indices"])
 
@@ -71,4 +81,34 @@ def compare_indices(
         base_date=frame.index[0].date(),
         dates=[d.date() for d in frame.index],
         series={s: [None if math.isnan(v) else float(v) for v in frame[s]] for s in wanted},
+    )
+
+
+@router.get("/indices/alerts", response_model=IndexAlertsOut)
+def unusual_moves(
+    symbol: str | None = None,
+    min_level: Literal["unusual", "extreme"] = "unusual",
+    lookback_days: int = Query(365, ge=1, le=36_500),  # noqa: B008
+    session: Session = Depends(get_session),  # noqa: B008
+    cfg: AppConfig = Depends(config),  # noqa: B008
+) -> IndexAlertsOut:
+    """Unusually large index moves, from prices only, in the last `lookback_days` calendar days
+    (counted back from the newest index bar), newest first. Not the Suspicious Activity Score."""
+    wanted = index_service.index_symbols(session, [symbol])[0] if symbol else None
+    moves = index_alerts.moves(session, cfg)
+    newest = moves.table["date"].max().date()
+    since = newest - timedelta(days=lookback_days)
+    names = {a.symbol: a.name for a in index_service.stored_indices(session, cfg.indices)}
+    return IndexAlertsOut(
+        meta=Meta(
+            data_as_of=newest,
+            detector_version=index_moves.VERSION,
+            data_nature="model_estimate",
+        ),
+        lookback_days=lookback_days,
+        alerts=[
+            IndexAlert(**a, name=names.get(a["symbol"]))
+            for a in moves.alerts(min_level.upper())
+            if a["date"] > since and wanted in (None, a["symbol"])
+        ],
     )

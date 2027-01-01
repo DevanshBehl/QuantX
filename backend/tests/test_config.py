@@ -44,6 +44,7 @@ def test_config_file_path_override(tmp_path: Path, raw: dict[str, Any]) -> None:
         (("universe",), ["SPY", "^NSEI"]),  # an index would reach the models
         (("indices",), ["QQQ"]),  # a fund is not an index
         (("indices",), ["^NSEI", "^NSEI"]),  # duplicates
+        (("index_alerts", "unusual"), 0.9995),  # above the extreme level
     ],
 )
 def test_invalid_config_rejected(raw: dict[str, Any], path: tuple[str, ...], value: Any) -> None:

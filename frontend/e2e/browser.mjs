@@ -122,6 +122,17 @@ for (const width of [1280, 768]) {
 }
 await viewport(1280)
 
+await check('indices: unusual moves load and the level filter narrows them', async () => {
+  await go('/app/indices')
+  const rows = `document.querySelectorAll('table[aria-label="Unusual index moves"] tbody tr').length`
+  await waitFor(`${rows} > 0`, 'alert rows')
+  await click('button', '5 years')
+  await sleep(600)
+  const before = await js(rows)
+  await setValue('select[aria-label="Level"]', 'extreme')
+  await waitFor(`${rows} > 0 && ${rows} < ${before}`, 'fewer rows')
+})
+
 await check('scanner: sorting by a column reorders rows', async () => {
   await go('/app/scanner')
   await waitFor(`document.querySelectorAll('tbody tr').length > 1`, 'scanner rows')
@@ -184,7 +195,7 @@ if (SHOTS) {
     ['07-decision-intelligence', '/app/decisions/AMC', 'Buy conditions', 1400],
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
     ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
-    ['10-indices', '/app/indices', 'Growth compared', 1700],
+    ['10-indices', '/app/indices', 'Growth compared', 2300],
   ]
   for (const [name, path, marker, height] of pages) {
     await check(`screenshot ${name}`, async () => {

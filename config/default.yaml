@@ -4,8 +4,11 @@
 universe: [SPY, QQQ, IWM, DIA, AAPL, MSFT, AMZN, GOOGL, NVDA, JPM, XOM, JNJ, PG, KO, WMT, BAC, CVX, PFE, INTC, DIS, TSLA, GME, AMC, BTC-USD, ETH-USD, DOGE-USD]
 benchmark: SPY
 # Market indices, shown on the Market Indices page for tracking only. They cannot be traded and
-# never enter the models, the anomaly detector, decisions, backtests or data snapshots.
+# never enter the models, the Suspicious Activity Score, decisions, backtests or data snapshots.
 indices: ["^NSEI", "^NSEBANK", "^BSESN", "^NDX", "^GSPC", "^DJI", "^FTSE", "^N225"]
+# Unusual index moves, from prices only: a day is flagged when its move is rarer than this share of
+# the reference days (all indices, up to splits.train_end), each judged against its own last 60 days.
+index_alerts: {lookback: 60, unusual: 0.99, extreme: 0.999}
 
 data:
   provider: yfinance

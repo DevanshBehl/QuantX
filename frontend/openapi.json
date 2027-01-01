@@ -1384,6 +1384,182 @@
         "title": "HoldoutMetrics",
         "type": "object"
       },
+      "IndexAlert": {
+        "description": "One unusual move (neighbouring days merged), dated at its most extreme day.",
+        "properties": {
+          "change_1d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 1D"
+          },
+          "change_5d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change 5D"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "episode": {
+            "$ref": "#/components/schemas/Episode"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "DAY_FALL",
+              "DAY_RISE",
+              "FIVE_DAY_FALL",
+              "FIVE_DAY_RISE",
+              "WIDE_RANGE"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "UNUSUAL",
+              "EXTREME"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "percentile": {
+            "title": "Percentile",
+            "type": "number"
+          },
+          "range_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range Pct"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          },
+          "vol_expansion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vol Expansion"
+          },
+          "z_range": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Range"
+          },
+          "z_ret": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Ret"
+          },
+          "z_ret5": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Z Ret5"
+          }
+        },
+        "required": [
+          "symbol",
+          "name",
+          "date",
+          "level",
+          "kind",
+          "percentile",
+          "change_1d",
+          "change_5d",
+          "range_pct",
+          "z_ret",
+          "z_ret5",
+          "z_range",
+          "vol_expansion",
+          "episode",
+          "explanation"
+        ],
+        "title": "IndexAlert",
+        "type": "object"
+      },
+      "IndexAlertsOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/IndexAlert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "lookback_days": {
+            "title": "Lookback Days",
+            "type": "integer"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          }
+        },
+        "required": [
+          "meta",
+          "lookback_days",
+          "alerts"
+        ],
+        "title": "IndexAlertsOut",
+        "type": "object"
+      },
       "IndexComparisonOut": {
         "properties": {
           "base_date": {
@@ -4512,6 +4688,82 @@
           }
         },
         "summary": "List Indices",
+        "tags": [
+          "indices"
+        ]
+      }
+    },
+    "/api/v1/indices/alerts": {
+      "get": {
+        "description": "Unusually large index moves, from prices only, in the last `lookback_days` calendar days\n(counted back from the newest index bar), newest first. Not the Suspicious Activity Score.",
+        "operationId": "unusual_moves_api_v1_indices_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "symbol",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Symbol"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_level",
+            "required": false,
+            "schema": {
+              "default": "unusual",
+              "enum": [
+                "unusual",
+                "extreme"
+              ],
+              "title": "Min Level",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lookback_days",
+            "required": false,
+            "schema": {
+              "default": 365,
+              "maximum": 36500,
+              "minimum": 1,
+              "title": "Lookback Days",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IndexAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unusual Moves",
         "tags": [
           "indices"
         ]

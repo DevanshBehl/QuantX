@@ -28,6 +28,12 @@ Market indices shown on the Market Indices page, as Yahoo symbols starting with 
 Nifty 50). They are for tracking only and are downloaded with `scripts/ingest.py --indices`. A
 `^` symbol in `universe`, or any other symbol here, is rejected at startup.
 
+### `index_alerts`
+
+Unusual index moves ([detector.md](detector.md#unusual-moves-in-market-indices)). `lookback` (60) is
+how many past sessions a day is compared with; `unusual` (0.99) and `extreme` (0.999) are the
+shares of reference days a move must exceed.
+
 ### `data`: Module A
 
 | Key | Default | Meaning |

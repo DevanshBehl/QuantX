@@ -539,3 +539,12 @@ New York, so joining SPY by the same date (`attach_market_context`) would leak t
 Yahoo reports zero volume for the Nifty 50 on about 19% of days since 2010.
 **Checked:** signals and anomaly scores for the 26 assets were identical before and after loading the
 indices.
+
+### D62. Index alerts use their own price-only measure, not the Suspicious Activity Score
+
+**Choice:** unusual index moves come from Layer 1's z-scores without volume, with cut-offs at the 99th
+and 99.9th percentile of an index-only reference. They are called UNUSUAL and EXTREME, not LOW to
+CRITICAL, and have their own endpoint (`/indices/alerts`).
+**Why:** five of the six pattern rules depend on volume or on a 15% five-day rise, so an index would score
+near zero on 35% of the weight and the 40 / 65 / 85 categories would mean something else. A
+"suspicion" score is also the wrong idea for a whole market. The evaluated detector is unchanged.

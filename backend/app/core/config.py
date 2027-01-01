@@ -147,10 +147,25 @@ class BacktestConfig(_Section):
     adv_participation: float = Field(gt=0, le=1)
 
 
+class IndexAlertsConfig(_Section):
+    """Unusual moves in market indices: prices only, separate from the detector."""
+
+    lookback: int = Field(60, ge=20)
+    unusual: float = Field(0.99, gt=0.5, lt=1)  # percentile of the reference days
+    extreme: float = Field(0.999, gt=0.5, lt=1)
+
+    @model_validator(mode="after")
+    def _order(self) -> IndexAlertsConfig:
+        if self.unusual >= self.extreme:
+            raise ValueError("index_alerts.unusual must be below index_alerts.extreme")
+        return self
+
+
 class AppConfig(_Section):
     universe: list[str] = Field(min_length=1)
     benchmark: str
     indices: list[str] = Field(default_factory=list)  # tracking only, never modelled
+    index_alerts: IndexAlertsConfig = Field(default_factory=IndexAlertsConfig)
     data: DataConfig
     labels: LabelsConfig
     splits: SplitsConfig

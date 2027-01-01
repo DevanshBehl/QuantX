@@ -138,9 +138,19 @@ export const exitReason = (r: string | null | undefined) => EXIT_REASONS[r ?? 'e
 
 export const RULE_NAMES: Record<string, string> = Object.fromEntries(RULES.map((r) => [r.id, r.name]))
 
+/** Kinds of unusual index move (backend app/manipulation/index_moves.py). */
+export const INDEX_MOVES = {
+  DAY_FALL: 'One-day fall',
+  DAY_RISE: 'One-day rise',
+  FIVE_DAY_FALL: 'Five-day fall',
+  FIVE_DAY_RISE: 'Five-day rise',
+  WIDE_RANGE: 'Wide swing within a day',
+} as const
+
 /** One-sentence explanations for the technical terms that appear in the interface. */
 export const TERMS = {
   sas: 'Suspicious Activity Score: 0–100, how statistically unusual a day’s price and volume were for this asset. 40+ moderate, 65+ high, 85+ critical. Not proof of manipulation.',
+  indexMoves: 'How large a one-day move, a five-day move or a day’s range was compared with the index’s own recent sessions. Unusual: rarer than 1 day in 100 in the reference period (all indices, up to 2018). Extreme: rarer than 1 in 1,000. Prices only; volume is not used.',
   probability: 'The model’s estimated chance that the price is up, sideways or down five trading days later. Sideways means the move stays within a volatility-scaled band.',
   ece: 'Expected calibration error: the average gap between forecast probabilities and how often things actually happened. 0 is perfect; the reliability rule allows at most 0.05.',
   logLoss: 'Log loss: how surprised the model was by what happened, on average. Lower is better.',
