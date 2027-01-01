@@ -202,7 +202,7 @@ if (SHOTS) {
     ['07-decision-intelligence', '/app/decisions/AMC', 'Buy conditions', 1400],
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
     ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
-    ['10-indices', '/app/indices', 'Growth compared', 2300],
+    ['10-indices', '/app/indices', 'Growth compared', 3050],
   ]
   for (const [name, path, marker, height] of pages) {
     await check(`screenshot ${name}`, async () => {

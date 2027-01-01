@@ -18,6 +18,8 @@ card with intended use, data, metrics and limitations (plan §22); the format fo
 - **For:** pointing a researcher at days whose price and volume behaved unusually *for that
   asset*, with the evidence needed to judge them, and as a veto in the decision engine
   (SAS ≥ 65 blocks a simulated trade, ≥ 40 halves its size).
+- **Not for market indices or funds listed outside the US.** Indices have a separate price-only alert
+  ([detector.md](detector.md#unusual-moves-in-market-indices)); the funds have none.
 - **Not for:** accusing anyone of manipulation. A high score means "statistically unusual",
   never "manipulated". Every alert, page and API response carries that statement.
 

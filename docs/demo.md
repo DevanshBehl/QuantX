@@ -1,4 +1,4 @@
-# Demo script (about 15 minutes + questions)
+# Demo script (about 16 minutes + questions)
 
 The plan's demonstration (plan §26), mapped to the built workspaces. Run it from a machine
 that already has the data and models (`scripts/bootstrap.sh`, about 6 minutes), so the demo does
@@ -13,7 +13,7 @@ not depend on the network. Backup screenshots of every step are in
    after that every page answers in well under a second.
 3. Rehearsal check: `scripts/e2e.sh` (about a minute, against a copy of the database) must
    report all checks passed.
-4. Have a terminal ready in the repository root for step 8.
+4. Have a terminal ready in the repository root for step 9.
 
 ## The run
 
@@ -27,7 +27,8 @@ not depend on the network. Backup screenshots of every step are in
 | 5 | 2:00 | `/app/decisions/AMC` Decision Intelligence | NO TRADE with its rationale and every BUY condition; then "Thresholds", lower θ buy to 0.30 and recompute | The engine does not force trades; changing thresholds only explores, and the system's own decision is shown beside it |
 | 6 | 1:00 | `/app/risk/AAPL` Risk & Exposure | Sizing with the entry / stop / target ladder; add two simulated positions and evaluate | Risk is computed without the model; limits are checked |
 | 7 | 2:00 | `/app/backtesting` | Start a 2016–2022 run for SPY, QQQ, AAPL, MSFT and BTC-USD with the gate off; while it runs, explain next-open fills and costs; then the equity curve vs buy-and-hold (log scale), results by period, deflated Sharpe and random baseline | A realistic, honest comparison: the signals lose to buy-and-hold, and the statistics say the result is indistinguishable from chance |
-| 8 | 1:00 | Terminal | `cd backend && .venv/bin/python -m pytest -q tests/test_market_features.py tests/test_labels.py` (look-ahead tests), then `backend/.venv/bin/python scripts/reproduce.py` | No look-ahead, enforced by tests; the model rebuilds bit for bit from its snapshot |
+| 8 | 1:00 | `/app/indices` Market Indices | Nifty 50 against Nasdaq 100 and S&P 500; an unusual move; then the fund table with its NOT RELIABLE note | Indices are tracked only. The fund model is a separate experiment: a small edge up to 2020 that failed on 2022, so the page says not to act on it |
+| 9 | 1:00 | Terminal | `cd backend && .venv/bin/python -m pytest -q tests/test_market_features.py tests/test_labels.py` (look-ahead tests), then `backend/.venv/bin/python scripts/reproduce.py` | No look-ahead, enforced by tests; the model rebuilds bit for bit from its snapshot |
 
 ## If something fails
 
@@ -38,6 +39,12 @@ not depend on the network. Backup screenshots of every step are in
 
 ## Likely questions
 
+- *Can it predict the Nifty 50?* Not reliably. An index cannot be bought, so the experiment used funds
+  such as NIFTYBEES. It beat base rates by 0.8% up to 2020 and was 0.5% worse in the 2022 holdout.
+- *Why not use the same day's S&P 500 for India?* New York closes hours after Mumbai, so that would be
+  using the future. Fund rows use the previous US session.
+- *Did adding indices change your reported results?* No. They are kept out of the main models, and the
+  26 assets' signals and scores were identical before and after.
 - *Why does it never trade?* The reliability rule (ECE ≤ 0.05, beats climatology, curves within
   bootstrap bands) fails; trading anyway loses money (step 7).
 - *Is GME manipulation?* The detector says the days were extremely unusual; the SEC staff report

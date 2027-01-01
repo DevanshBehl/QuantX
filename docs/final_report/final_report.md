@@ -8,7 +8,8 @@ throughout; numbers come from the generated reports in `ml/evaluation/`.
 > **The locked test split was evaluated once**, on 23 December 2026, after its choices were
 > pre-registered ([`final_evaluation.md`](../../ml/evaluation/final/final_evaluation.md),
 > `preregistration.json`, `LOCK.json`). Section 5 reports the development data (2010 – June 2022);
-> section 6 reports the test period (July 2022 – December 2026).
+> section 6 reports the test period (July 2022 – December 2026). Section 7 describes index tracking and a
+> fund experiment added afterwards; they change none of the results in sections 5 and 6.
 
 ## 1. Summary
 
@@ -16,8 +17,9 @@ QUANTX is a local research environment for daily market data. It ingests and val
 history for 26 assets, scores every asset-day for unusual price-volume activity, estimates
 calibrated probabilities that the price ends UP, SIDEWAYS or DOWN after five trading days, turns
 those into simulated BUY / SELL / HOLD / NO TRADE decisions with stops, targets and position
-sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 23
-endpoints, and a React dashboard presents them in eight workspaces.
+sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 27
+endpoints, and a React dashboard presents them in nine workspaces. A later extension tracks eight
+market indices and seven index funds listed outside the US.
 
 Main findings:
 
@@ -38,6 +40,9 @@ Main findings:
 4. **The engineering targets are met:** next-bar execution, costs, no look-ahead (tested), every
    performance target with a wide margin, bit-for-bit reproducible models, and a clean clone ready
    in about six minutes.
+5. **The approach did not carry over reliably to index funds outside the US** (section 7). A separate
+   experimental model beat the funds' base rates by 0.8% of log loss in cross-validation, but was 0.5%
+   worse than them on the 2022 holdout, so it is marked unreliable and feeds no decision.
 
 ## 2. Objectives and outcomes
 
@@ -49,7 +54,7 @@ Main findings:
 | O4 | Explainable decisions | Every decision has probabilities, net return, stop, target, R:R, manipulation risk, explanation | **Met** (API schema and tests; Decision Intelligence workspace) |
 | O5 | Model-independent risk management | Sizing, stops, exposure limits without the model | **Met** (`app/risk`, tested; Risk & Exposure workspace) |
 | O6 | Realistic backtests | Next-bar execution, costs, slippage, 8 metrics + buy-and-hold | **Met**: plus bootstrap Sharpe CI, deflated Sharpe, cost sensitivity, random baseline, results by period |
-| O7 | Professional dashboard | 8 pages, dark, responsive, data labelling | **Met**: checked in a real browser at 1280 and 768 px (`scripts/e2e.sh`) |
+| O7 | Professional dashboard | 8 pages, dark, responsive, data labelling | **Met**: the 8 planned pages plus Market Indices, checked in a real browser at 1280 and 768 px (`scripts/e2e.sh`) |
 | O8 | Reproducibility | One command reproduces a training run with identical metrics | **Met**: `scripts/reproduce.py` rebuilds both models bit for bit |
 
 ## 3. Data (Module A)
@@ -58,7 +63,7 @@ Daily bars come from Yahoo Finance through a provider-independent interface (a C
 replays snapshots offline). Every ingest is cleaned and validated (OHLC consistency, gaps,
 duplicates, zero volume, unfinished sessions), stored in SQLite and written as a hashed snapshot.
 Every model and backtest records the snapshot hash it used. The 26 assets are 4 index ETFs,
-16 US stocks (including GME and AMC), and BTC, ETH and DOGE
+19 US stocks (including GME and AMC), and BTC, ETH and DOGE
 ([data_pipeline.md](../data_pipeline.md), [data_analysis.md](../data_analysis.md)).
 
 ## 4. Method
@@ -147,8 +152,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 357 backend and 37 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 21 real-browser checks of every workspace at 1280 and 768 px |
+| Tests | 390 backend and 43 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 25 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |
@@ -210,7 +215,68 @@ CRITICAL it is 0.01% in both. The alert rate is stable (slightly lower), with th
 in the test period (GameStop, May 2024). There are no manipulation labels, so this checks
 stability, not accuracy.
 
-## 7. Discussion
+## 7. Extension: market indices and funds outside the US
+
+This work was added after the final evaluation. It is kept apart from the main system: indices and
+funds listed outside the US never enter the main models, detector, signals or backtests. The 26
+assets' modelling dataset, signals and anomaly scores were identical before and after it was added.
+The locked test split was not read again.
+
+### 7.1 Tracking indices
+
+The Market Indices workspace follows eight indices: Nifty 50, Nifty Bank, Sensex, Nasdaq 100, S&P 500,
+Dow Jones, FTSE 100 and Nikkei 225. It shows returns, volatility and growth compared. An index cannot be
+bought, so indices get no predictions, decisions or backtests (D61).
+
+They do get alerts for unusual moves, from prices only. The Suspicious Activity Score does not fit
+them: its rules look for pump-and-dump shapes, and Yahoo's index volume is often missing (D62). Ten
+well-known shocks were listed before looking at the output; all 33 index-event pairs fall inside an
+alert. These are the largest moves of the period, so this is a sanity check, not a measured recall
+([detector.md](../detector.md#unusual-moves-in-market-indices)).
+
+### 7.2 Experiment: does the direction model extend to funds outside the US?
+
+**Data.** Seven funds can be bought and follow an index: NIFTYBEES, BANKBEES, JUNIORBEES and MON100
+(India), ISF (London), EXS1 (Germany) and 2800 (Hong Kong). Two problems had to be solved first:
+
+- *Look-ahead.* These markets close before New York, so SPY's close on the same date is still in the
+  future. Fund rows use the last earlier SPY session (D63).
+- *Wrong prices.* Yahoo quotes some funds at a tenth or a hundredth of their price for a few days around
+  a split. Such bars are rejected (D64); the rule affects none of the 26 main assets.
+
+**Method.** Four candidates were compared on fund rows only, with the main model's 4 walk-forward folds
+(to 2020) and its tuned settings; nothing was tuned again. The one with the lowest log loss was
+judged on the calibration holdout by the same reliability rule as the main model.
+
+| Candidate | CV log loss | Skill vs the funds' base rates | Gain per row, 95% interval |
+|---|---|---|---|
+| Logistic regression, main assets only | 1.0783 | 0.0070 | 0.0012 to 0.0137 |
+| **Logistic regression, main assets + funds** | **1.0775** | **0.0077** | 0.0023 to 0.0145 |
+| Logistic regression, funds only | 1.0776 | 0.0076 | 0.0038 to 0.0144 |
+| XGBoost, main assets + funds | 1.0802 | 0.0052 | −0.0001 to 0.0117 |
+
+| Chosen model on the holdout (17 February – 23 June 2022, 604 rows) | Result | Rule |
+|---|---|---|
+| ECE | 0.086 | **fail** (≤ 0.05) |
+| Skill vs base rates | −0.0047 | **fail** (> 0) |
+| Reliability bins outside their bootstrap bands | 7 of 10 | **fail** (none) |
+
+**Result.** Up to 2020 there is a small edge, about the size of the main model's. It did not hold on
+the 2022 holdout, and neither sigmoid nor isotonic calibration helped. The experimental model is
+therefore marked NOT RELIABLE in the dashboard and never produces a decision
+([global_funds.md](../../ml/evaluation/global_funds.md)).
+
+**How far this goes.** The three logistic candidates are too close to rank, and the chosen one's interval
+slightly flatters it because it was picked as the best of four. The holdout is four months of a falling
+market and the funds move together, so it cannot show how the model does in other periods. The
+funds were also chosen today, which brings survivorship bias.
+
+### 7.3 Currencies
+
+Risk amounts are shown in each asset's own currency. QUANTX stores no exchange rates, so a simulated
+portfolio that mixes currencies is refused rather than added up wrongly (D65).
+
+## 8. Discussion
 
 **Why the model fails.** A five-day direction forecast from daily technical features has very
 little signal left: the features summarise information the market has already priced. Strong
@@ -225,13 +291,17 @@ trust, and it does. Its reliability rule, abstention and backtests agree, and th
 the gate removed confirms that the refusal avoided losses. A neutral or negative result,
 reported with its uncertainty, is the outcome the methodology is designed to make visible.
 
+**The fund experiment points the same way.** The same features give a similarly small edge on seven
+funds from other markets, and it fails on the same 2022 holdout. That fits the explanation above: the
+limit is the information in daily prices, not the choice of US assets. One short holdout cannot prove it.
+
 **Sensitivity to data.** A clean clone retrained on data downloaded on another day activated
 XGBoost instead of logistic regression. Yahoo revises adjusted prices, so new downloads differ
 slightly, and the two calibrated models are close enough for that to change which one wins.
 Exact reproduction therefore depends on the pinned snapshot, which is why every model records
 its snapshot hash.
 
-## 8. Limitations
+## 9. Limitations
 
 - **Data:** daily OHLCV only (no fundamentals, news, order book or intraday data); 26 assets
   chosen today (survivorship bias); Yahoo's unofficial, revisable data.
@@ -241,9 +311,11 @@ its snapshot hash.
   survive costs.
 - **Backtests:** long only; whole shares; daily bars (intraday stop order is unknown, so a stop
   is assumed to hit first); the decision thresholds are in sample for 2019–2020.
+- **Indices and funds:** no exchange rates; fund estimates are experimental and unreliable; the fund model
+  was never evaluated on the locked test period; funds have no anomaly scores or backtests.
 - **Scope:** local, single-user, simulated only, by design (plan §2).
 
-## 9. Ethics and safety
+## 10. Ethics and safety
 
 There is no order routing, broker integration or trading key anywhere in the code. Every view
 labels historical, estimated and simulated numbers, shows the data date and carries the
@@ -251,7 +323,7 @@ disclaimer. Anomaly alerts never call anything manipulation, and synthetic event
 evaluation code. Market data is used for academic research; snapshots are not redistributed in
 the repository.
 
-## 10. How to run and demonstrate it
+## 11. How to run and demonstrate it
 
 [README](../../README.md) (setup, `scripts/bootstrap.sh`, `scripts/dev.sh`),
 [user guide](../user_guide.md), [demo script](../demo.md) (backup screenshots in

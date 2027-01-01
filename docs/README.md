@@ -6,7 +6,7 @@ step with the code: when a module changes, its document changes in the same pull
 | Document | Read it for |
 |---|---|
 | [final_report/final_report.md](final_report/final_report.md) | The final report: objectives and outcomes, method, results, limitations, ethics |
-| [user_guide.md](user_guide.md) | Using the eight workspaces |
+| [user_guide.md](user_guide.md) | Using the nine workspaces |
 | [model_card.md](model_card.md) | The direction model: intended use, data, metrics, the reliability verdict, limitations |
 | [detector_card.md](detector_card.md) | The anomaly detector: intended use, evaluation, limitations |
 | [case_studies.md](case_studies.md) | The seven CRITICAL episodes, against public sources |
@@ -42,4 +42,5 @@ documents and the plan disagree, these documents describe what the code actually
 | E | Trading decision engine | **Built**: rules, reason codes, explanations, expected return, thresholds chosen on validation |
 | F | Risk management | **Built**: volatility, ATR stops and targets, sizing, portfolio exposure / risk / limits |
 | G | Backtesting | **Built**: engine, walk-forward predictions, statistics (bootstrap CI, deflated Sharpe, costs, random baseline), backtest API; development-period results |
-| H | Dashboard | **Built**: design system from design.md, public landing page and all 8 workspaces against the live API; lazy-loaded pages; checked at 1440, 1280 and 768 px |
+| — | Indices and global funds | **Built**: index tracking and price-only alerts; a separate experimental fund model (not reliable) |
+| H | Dashboard | **Built**: design system from design.md, public landing page and all 9 workspaces against the live API; lazy-loaded pages; checked at 1440, 1280 and 768 px |
