@@ -177,6 +177,14 @@ await check('risk: sizing and a simulated portfolio through the real buttons', a
   await waitFor(text('Open positions') + ' && ' + text('Gross exposure'), 'portfolio result')
 })
 
+await check('backtesting: simple fund strategies recompute for another fund', async () => {
+  await go('/app/backtesting')
+  const rows = `document.querySelectorAll('table[aria-label="Fund strategy results"] tbody tr').length === 3`
+  await waitFor(`${rows} && ${text('₹')}`, 'rupee results')
+  await setValue('select[aria-label="Fund"]', 'ISF.L')
+  await waitFor(`${rows} && ${text('£')} && ${text('leave out nearly all dividends')}`, 'pound results')
+})
+
 await check('backtesting: submit the form, follow the job, read the results', async () => {
   await go('/app/backtesting')
   await waitFor(`!!document.querySelector('form[aria-label="New backtest"] input[type=checkbox]')`, 'form')
@@ -201,7 +209,7 @@ if (SHOTS) {
     ['06-predictive-research', '/app/predictions/SPY', 'Reliability rule', 3200],
     ['07-decision-intelligence', '/app/decisions/AMC', 'Buy conditions', 1400],
     ['08-risk-exposure', '/app/risk/AAPL', 'Position sizing', 1500],
-    ['09-backtesting', '/app/backtesting', 'New backtest', 1000],
+    ['09-backtesting', '/app/backtesting', 'Each rule is fully in the fund', 1750],
     ['10-indices', '/app/indices', 'Growth compared', 3050],
   ]
   for (const [name, path, marker, height] of pages) {

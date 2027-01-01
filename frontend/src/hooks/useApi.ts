@@ -20,6 +20,15 @@ export const useFunds = () => useQuery({ queryKey: ['funds'], queryFn: () => api
 
 export const useIndices = () => useQuery({ queryKey: ['indices'], queryFn: () => api.indices(), staleTime: 5 * MINUTE })
 
+export const useFundBacktest = (symbol: string, years?: number) =>
+  useQuery({
+    queryKey: ['fundBacktest', symbol, years],
+    queryFn: () => api.fundBacktest(symbol, years),
+    enabled: !!symbol,
+    staleTime: 5 * MINUTE,
+    placeholderData: keepPreviousData,
+  })
+
 export const useIndexAlerts = (q: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
   useQuery({ queryKey: ['indexAlerts', q], queryFn: () => api.indexAlerts(q), staleTime: 5 * MINUTE })
 

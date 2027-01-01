@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -122,7 +122,7 @@ const NIFTYBEES = { symbol: 'NIFTYBEES.NS', name: 'Nippon Nifty 50 BeES', asset_
 const FUNDS = {
   meta, missing: [], note: null,
   model: { version: 'global_funds-test', horizon: 5, is_reliable: false, cv_skill: 0.0077, holdout_skill: -0.0047, holdout_ece: 0.086, holdout_start: '2022-02-17', holdout_end: '2022-06-23', holdout_rows: 604 },
-  funds: [{ symbol: 'NIFTYBEES.NS', name: 'Nippon Nifty 50 BeES', follows: 'Nifty 50', currency: 'INR', last_date: '2026-12-31', last_close: 290.5, change_1d: 0.01, change_1m: -0.02, change_1y: 0.1,
+  funds: [{ symbol: 'NIFTYBEES.NS', name: 'Nippon Nifty 50 BeES', follows: 'Nifty 50', currency: 'INR', includes_dividends: true, last_date: '2026-12-31', last_close: 290.5, change_1d: 0.01, change_1m: -0.02, change_1y: 0.1,
     estimate: { as_of: '2026-12-24', probabilities: { up: 0.4, down: 0.3, sideways: 0.3 }, status: 'ABSTAIN', abstain_reasons: ['MODEL_UNRELIABLE'] } }],
 }
 
@@ -391,6 +391,22 @@ const RUN = {
 }
 
 describe('Backtesting', () => {
+  it('compares simple fund rules in the fund currency and judges them by the interval', async () => {
+    const rule = { final_value: 451_400, total_return: 3.514, cagr: 0.123, volatility: 0.15, sharpe: 0.88, max_drawdown: -0.363, trades: 1, invested: 1, costs: 150, gap: null, gap_low: null, gap_high: null }
+    renderAt('/app/backtesting', { '/assets': ASSETS, '/backtests': [], '/funds': FUNDS, '/funds/NIFTYBEES.NS/backtest': {
+      meta, symbol: 'NIFTYBEES.NS', follows: 'Nifty 50', currency: 'INR', includes_dividends: false, start: '2013-12-31', end: '2026-12-31', initial_capital: 100_000, cost_bps: 15,
+      rules: [{ ...rule, rule: 'hold', label: 'Buy and hold' }, { ...rule, rule: 'sma200', label: 'Above 200-day average', gap: -0.047, gap_low: -0.103, gap_high: 0.017 },
+        { ...rule, rule: 'cross', label: '50-day above 200-day average', gap: -0.069, gap_low: -0.12, gap_high: -0.02 }],
+      dates: ['2013-12-31', '2026-12-31'], equity: { hold: [100_000, 451_400], sma200: [100_000, 246_200], cross: [100_000, 183_200] } } })
+    const table = await screen.findByRole('table', { name: 'Fund strategy results' })
+    expect(within(table).getAllByText('₹451,400')).toHaveLength(3)
+    expect(within(table).getByText('No clear difference')).toBeInTheDocument()
+    expect(within(table).getByText('Worse than holding')).toBeInTheDocument()
+    expect(screen.getByText(/leave out nearly all dividends/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '5 years' }))
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.some((c) => String(c[0]).includes('/funds/NIFTYBEES.NS/backtest?years=5'))).toBe(true))
+  })
+
   it('validates the form and starts a run', async () => {
     renderAt('/app/backtesting', { '/assets': ASSETS, '/backtests': [], 'POST /backtests': { run_id: 7, job_id: 3 }, '/backtests/7': RUN })
     const form = await screen.findByRole('form', { name: 'New backtest' })

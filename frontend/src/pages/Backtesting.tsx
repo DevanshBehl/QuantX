@@ -16,6 +16,7 @@ import { num, pct, price } from '../lib/format'
 import { DEVELOPMENT_END, exitReason, TERMS } from '../lib/glossary'
 import type { BacktestResult } from '../services/endpoints'
 import { series as palette } from '../theme/tokens'
+import { FundStrategies } from './FundStrategies'
 import { APP } from './registry'
 
 const EXIT_SHORT: Record<string, string> = { sl: 'Stop-loss', tp: 'Target', time: 'Time exit', signal: 'Sell signal', end: 'End' }
@@ -466,6 +467,7 @@ export function Backtesting() {
         </Card>
         <div className="min-w-0">{runId === undefined || Number.isNaN(runId) ? <RunForm /> : <Detail key={runId} id={runId} />}</div>
       </div>
+      {(runId === undefined || Number.isNaN(runId)) && <FundStrategies />}
     </Page>
   )
 }

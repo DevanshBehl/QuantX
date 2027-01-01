@@ -132,7 +132,7 @@ function GlobalFunds() {
   const m = d?.model
   return (
     <Card flush title="Index funds outside the US" nature="model_estimate"
-      description="Funds you can buy that follow an index, with an experimental estimate of the next 5 sessions. Prices are in each fund's own currency and include dividends.">
+      description="Funds you can buy that follow an index, with an experimental estimate of the next 5 sessions. Prices are in each fund's own currency and include dividends unless marked.">
       {funds.isError ? <div className="p-5"><ErrorState error={funds.error} /></div>
         : !d ? <div className="p-5"><Skeleton className="h-48" /></div>
         : d.funds.length === 0 ? <Empty>No fund data is stored yet. Run scripts/ingest.py --funds to download it.</Empty>
@@ -166,6 +166,7 @@ function GlobalFunds() {
                     <Td first>
                       <Link to={`${APP}/risk/${encodeURIComponent(f.symbol)}`} title="Risk and position sizing" className="font-medium hover:text-accent">{f.symbol}</Link>
                       <span className="block max-w-56 truncate text-[11px] text-text-faint">{f.name}</span>
+                      {!f.includes_dividends && <span className="block text-[10.5px] text-warning">Dividends not included</span>}
                     </Td>
                     <Td>{f.follows}</Td>
                     <Td numeric>

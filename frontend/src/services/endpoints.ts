@@ -39,6 +39,7 @@ export type IndexAlert = S['IndexAlert']
 export type IndexAlerts = S['IndexAlertsOut']
 export type IndexComparison = S['IndexComparisonOut']
 export type Funds = S['FundsOut']
+export type FundBacktest = S['FundBacktestOut']
 export type LayerScores = S['LayerScores']
 
 type Query = Record<string, string | number | boolean | null | undefined>
@@ -64,6 +65,7 @@ export const api = {
   ohlcv: (symbol: string, q?: { start?: string; end?: string; limit?: number }) =>
     apiFetch<Ohlcv>(`/market/${sym(symbol)}/ohlcv${qs(q)}`),
   funds: () => apiFetch<Funds>('/funds'),
+  fundBacktest: (symbol: string, years?: number) => apiFetch<FundBacktest>(`/funds/${sym(symbol)}/backtest${qs({ years })}`),
   indices: () => apiFetch<Indices>('/indices'),
   indexAlerts: (q?: { symbol?: string; min_level?: 'unusual' | 'extreme'; lookback_days?: number }) =>
     apiFetch<IndexAlerts>(`/indices/alerts${qs(q)}`),

@@ -17,7 +17,7 @@ QUANTX is a local research environment for daily market data. It ingests and val
 history for 26 assets, scores every asset-day for unusual price-volume activity, estimates
 calibrated probabilities that the price ends UP, SIDEWAYS or DOWN after five trading days, turns
 those into simulated BUY / SELL / HOLD / NO TRADE decisions with stops, targets and position
-sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 27
+sizes, and evaluates the whole chain with a realistic backtester. A FastAPI backend serves 28
 endpoints, and a React dashboard presents them in nine workspaces. A later extension tracks eight
 market indices and seven index funds listed outside the US.
 
@@ -42,7 +42,8 @@ Main findings:
    in about six minutes.
 5. **The approach did not carry over reliably to index funds outside the US** (section 7). A separate
    experimental model beat the funds' base rates by 0.8% of log loss in cross-validation, but was 0.5%
-   worse than them on the 2022 holdout, so it is marked unreliable and feeds no decision.
+   worse than them on the 2022 holdout, so it is marked unreliable and feeds no decision. Two simple
+   moving-average rules did not beat buy and hold on any of the seven funds either.
 
 ## 2. Objectives and outcomes
 
@@ -152,8 +153,8 @@ waits in cash: +632%. The strategy's own numbers and the test-period results are
 
 | Check | Result |
 |---|---|
-| Tests | 390 backend and 43 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
-| End to end | A pipeline test through the API, and 25 real-browser checks, covering every workspace at 1280 and 768 px |
+| Tests | 398 backend and 44 frontend tests; coverage 96% overall and on core modules (gate: 80%) |
+| End to end | A pipeline test through the API, and 26 real-browser checks, covering every workspace at 1280 and 768 px |
 | Performance (plan §6) | Cached API reads p95 ≤ 57 ms (< 300 ms); prediction 21 ms (< 1 s); 10-year backtest 24 ms (< 10 s); cold universe scan 12 s (< 60 s) ([performance.md](../performance.md)) |
 | Reproducibility | Both models rebuilt bit for bit from their snapshot (`scripts/reproduce.py`) |
 | Clean clone | Setup plus `scripts/bootstrap.sh` (download, tuning, calibration, walk-forward) ready in 6.3 min with cached packages |
@@ -271,7 +272,31 @@ slightly flatters it because it was picked as the best of four. The holdout is f
 market and the funds move together, so it cannot show how the model does in other periods. The
 funds were also chosen today, which brings survivorship bias.
 
-### 7.3 Currencies
+### 7.3 Would simple strategies have done better than holding the funds?
+
+Two textbook rules, fixed before seeing any result, were compared with buy and hold on each fund from
+January 2014 to December 2026, after 0.15% costs each way. No prediction model is involved. Trades use
+closing prices, because Yahoo's opening prices for the Indian funds are often wrong (D66).
+
+| Fund (own currency, per year) | Buy and hold | Above 200-day average | 50-day above 200-day |
+|---|---|---|---|
+| NIFTYBEES (Nifty 50) | **+12.3%** | +7.2% | +4.8% |
+| BANKBEES (Nifty Bank) | **+14.2%** | +8.3% | +5.4% |
+| JUNIORBEES (Nifty Next 50) | **+14.7%** | +7.9% | +6.8% |
+| MON100 (Nasdaq 100) | **+21.2%** | +13.9% | +18.2% |
+| ISF (FTSE 100)* | **+3.7%** | −4.4% | +0.8% |
+| EXS1 (DAX) | **+7.6%** | +3.0% | +3.7% |
+| 2800 (Hang Seng) | **+3.2%** | +1.5% | +0.1% |
+
+\* Yahoo's prices for ISF leave out nearly all dividends, which understates every figure in its row.
+
+Buy and hold grew fastest on all seven funds. Of the 14 comparisons, 5 are clearly worse than buy and
+hold and the other 9 cannot be told apart from it. Costs are not the reason: neither rule wins on any
+fund even with free trading. The 200-day rule did have a smaller deepest fall on 5 of 7 funds. These
+markets mostly rose and the funds move together, so this is closer to one piece of evidence than
+seven ([fund_backtests.md](../../ml/evaluation/fund_backtests.md)).
+
+### 7.4 Currencies
 
 Risk amounts are shown in each asset's own currency. QUANTX stores no exchange rates, so a simulated
 portfolio that mixes currencies is refused rather than added up wrongly (D65).
@@ -312,7 +337,8 @@ its snapshot hash.
 - **Backtests:** long only; whole shares; daily bars (intraday stop order is unknown, so a stop
   is assumed to hit first); the decision thresholds are in sample for 2019–2020.
 - **Indices and funds:** no exchange rates; fund estimates are experimental and unreliable; the fund model
-  was never evaluated on the locked test period; funds have no anomaly scores or backtests.
+  was never evaluated on the locked test period; funds have no anomaly scores, and their strategy results leave out
+  taxes.
 - **Scope:** local, single-user, simulated only, by design (plan §2).
 
 ## 10. Ethics and safety

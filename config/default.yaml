@@ -10,7 +10,7 @@ indices: ["^NSEI", "^NSEBANK", "^BSESN", "^NDX", "^GSPC", "^DJI", "^FTSE", "^N22
 # the reference days (all indices, up to splits.train_end), each judged against its own last 60 days.
 index_alerts: {lookback: 60, unusual: 0.99, extreme: 0.999}
 # Index funds listed outside the US, and the index each one follows. They have their own experimental
-# model (ml/experiments/global_funds.py) and never enter the main models, detector or backtests.
+# model (ml/experiments/global_funds.py) and never enter the main models, detector or system backtests.
 funds:
   NIFTYBEES.NS: Nifty 50
   BANKBEES.NS: Nifty Bank

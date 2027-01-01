@@ -97,6 +97,10 @@ random signals), cost sensitivity, results by period, trades on the price chart 
 A run that reaches past 30 June 2022 is marked TEST PERIOD: that data is reserved for the final
 evaluation.
 
+Below the form, **simple strategies** compares buying and keeping an index fund outside the US with two
+moving-average rules, in the fund's own currency. Pick a fund and a period. No prediction model is used.
+"No clear difference" means the gap to buy and hold could be chance. Taxes are not included.
+
 ## Common questions
 
 **Why is every decision NO TRADE?** The active model fails the reliability rule (its probabilities

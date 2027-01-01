@@ -192,10 +192,30 @@ export interface paths {
         };
         /**
          * List Funds
-         * @description Price changes (own currency, dividends included) and the experimental model's probabilities
+         * @description Price changes (own currency) and the experimental model's probabilities
          *     for the next five sessions. Separate from the main model; never a trading decision.
          */
         get: operations["list_funds_api_v1_funds_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/funds/{symbol}/backtest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Backtest Fund
+         * @description Buy and hold against two moving-average rules, after costs. No model is involved.
+         */
+        get: operations["backtest_fund_api_v1_funds__symbol__backtest_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -933,6 +953,43 @@ export interface components {
             /** Share */
             share: number;
         };
+        /**
+         * FundBacktestOut
+         * @description Model-free rules on one fund. Amounts are in the fund's currency; taxes are not included.
+         */
+        FundBacktestOut: {
+            /** Cost Bps */
+            cost_bps: number;
+            /** Currency */
+            currency: string | null;
+            /** Dates */
+            dates: string[];
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Equity */
+            equity: {
+                [key: string]: number[];
+            };
+            /** Follows */
+            follows: string;
+            /** Includes Dividends */
+            includes_dividends: boolean;
+            /** Initial Capital */
+            initial_capital: number;
+            meta: components["schemas"]["Meta"];
+            /** Rules */
+            rules: components["schemas"]["FundRuleResult"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Symbol */
+            symbol: string;
+        };
         /** FundEstimate */
         FundEstimate: {
             /** Abstain Reasons */
@@ -992,6 +1049,8 @@ export interface components {
             estimate: components["schemas"]["FundEstimate"] | null;
             /** Follows */
             follows: string;
+            /** Includes Dividends */
+            includes_dividends: boolean;
             /** Last Close */
             last_close: number;
             /**
@@ -1003,6 +1062,40 @@ export interface components {
             name: string | null;
             /** Symbol */
             symbol: string;
+        };
+        /** FundRuleResult */
+        FundRuleResult: {
+            /** Cagr */
+            cagr: number;
+            /** Costs */
+            costs: number;
+            /** Final Value */
+            final_value: number;
+            /** Gap */
+            gap: number | null;
+            /** Gap High */
+            gap_high: number | null;
+            /** Gap Low */
+            gap_low: number | null;
+            /** Invested */
+            invested: number;
+            /** Label */
+            label: string;
+            /** Max Drawdown */
+            max_drawdown: number;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "hold" | "sma200" | "cross";
+            /** Sharpe */
+            sharpe: number | null;
+            /** Total Return */
+            total_return: number;
+            /** Trades */
+            trades: number;
+            /** Volatility */
+            volatility: number;
         };
         /** FundsOut */
         FundsOut: {
@@ -2290,6 +2383,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FundsOut"];
+                };
+            };
+        };
+    };
+    backtest_fund_api_v1_funds__symbol__backtest_get: {
+        parameters: {
+            query?: {
+                /** @description default: since 2014 */
+                years?: number | null;
+            };
+            header?: never;
+            path: {
+                symbol: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundBacktestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

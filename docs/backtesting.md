@@ -137,3 +137,23 @@ D52.)
 
 The conclusion matches the calibration results: the direction model has no exploitable edge at
 a five-day horizon, and the reliability gate correctly keeps it from trading.
+
+## Simple strategies on funds outside the US
+
+Code: `app/backtesting/fund_strategies.py`, `GET /funds/{symbol}/backtest`; tests:
+`test_fund_strategies.py`; results: [fund_backtests.md](../ml/evaluation/fund_backtests.md).
+
+This is a separate, model-free simulator for the seven global index funds. Each rule is fully in the fund
+or fully in cash, buys whole shares, and pays the same 10 + 5 bps each way as the main engine. It
+decides on one day's close and trades at the next day's close, because the opening prices of the
+Indian funds are unreliable (D66).
+
+| Rule | Holds the fund when |
+|---|---|
+| Buy and hold | always |
+| Above 200-day average | the close is above its 200-day average |
+| 50-day above 200-day average | the 50-day average is above the 200-day average |
+
+The gap to buy and hold is the difference in yearly log growth, with a 95% interval from resampling
+20-day blocks of both curves together. The dashboard says "better" or "worse" only when the whole
+interval is on one side of zero.

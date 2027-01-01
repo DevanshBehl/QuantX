@@ -8,6 +8,7 @@ estimate can be older than the fund's last price when the US data is behind.
 from __future__ import annotations
 
 import threading
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -16,12 +17,14 @@ import pandas as pd
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.backtesting import fund_strategies
 from app.core.config import AppConfig, get_settings
-from app.core.exceptions import InsufficientData, ModelUnavailable
+from app.core.exceptions import InsufficientData, InvalidParameter, ModelUnavailable
 from app.data.loader import SnapshotData
+from app.data.provider import normalize_symbol
 from app.data.sessions import is_global
 from app.database.models import Asset, OhlcvBar
-from app.database.repositories.market import load_bars
+from app.database.repositories.market import get_asset, load_bars
 from app.decision.batch import data_ok
 from app.features.feature_pipeline import build_dataset
 from app.prediction import global_funds
@@ -39,6 +42,23 @@ def stored_funds(session: Session, cfg: AppConfig) -> list[Asset]:
         if is_global(a.timezone)
     }
     return [rows[s] for s in cfg.funds if s in rows]
+
+
+def backtest(
+    session: Session, cfg: AppConfig, symbol: str, years: int | None
+) -> tuple[Asset, dict[str, dict[str, Any]]]:
+    """The model-free rules on one configured fund, over its last `years` (default: since 2014)."""
+    asset = get_asset(session, normalize_symbol(symbol))
+    if asset.symbol not in cfg.funds or not is_global(asset.timezone):
+        raise InvalidParameter(
+            f"{asset.symbol} is not one of the global index funds.", {"symbol": asset.symbol}
+        )
+    bars = load_bars(session, asset.symbol)
+    start: date = fund_strategies.EARLIEST
+    if years is not None and len(bars):
+        start = (bars["date"].max() - pd.DateOffset(years=years)).date()
+    costs = fund_strategies.Costs(cfg.costs.commission_bps / 1e4, cfg.costs.slippage_bps / 1e4)
+    return asset, fund_strategies.compare(bars, cfg.backtest.initial_capital, costs, start)
 
 
 def estimates(session: Session, cfg: AppConfig) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:

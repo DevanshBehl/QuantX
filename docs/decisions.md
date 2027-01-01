@@ -574,3 +574,17 @@ bars are a −90% and a +897% day. The rule changes none of the 26 main assets' 
 **Choice:** risk amounts are shown in the asset's own currency, prices in pence are stored in pounds, and
 a simulated portfolio that mixes currencies is refused.
 **Why:** adding rupees to dollars gives a wrong total, and QUANTX stores no exchange rates.
+
+### D66. Fund strategies have their own small simulator and trade at closing prices
+
+**Choice:** buy and hold is compared with two fixed rules (price above its 200-day average; 50-day
+average above the 200-day) by `app/backtesting/fund_strategies.py`, not by the main engine. A rule
+decides on one day's close and trades at the next day's close. Results start in 2014.
+**Why:** the main engine's stops, 5-day exits and 20% cap belong to the prediction system and would make
+"buy and keep" impossible. Yahoo's *opening* prices for the Indian funds are often wrong (NIFTYBEES.NS
+opens 10-15% away from both closes on many days in 2020), while the closes follow the index. For much of
+2012 and 2013 Yahoo has no volume for these funds. The experimental fund model is not used, because it
+is unreliable. The rules were fixed before any result was seen.
+**Result:** no rule beat buy and hold on any fund ([report](../ml/evaluation/fund_backtests.md)).
+**Known data error:** Yahoo's adjusted prices for ISF.L leave out nearly all its dividends. The fund is
+labelled rather than corrected, so the data behind the fund experiment (D63) stays as it was.

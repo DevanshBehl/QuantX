@@ -1102,6 +1102,96 @@
         "title": "FeatureShare",
         "type": "object"
       },
+      "FundBacktestOut": {
+        "description": "Model-free rules on one fund. Amounts are in the fund's currency; taxes are not included.",
+        "properties": {
+          "cost_bps": {
+            "title": "Cost Bps",
+            "type": "number"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "dates": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Dates",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "equity": {
+            "additionalProperties": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Equity",
+            "type": "object"
+          },
+          "follows": {
+            "title": "Follows",
+            "type": "string"
+          },
+          "includes_dividends": {
+            "title": "Includes Dividends",
+            "type": "boolean"
+          },
+          "initial_capital": {
+            "title": "Initial Capital",
+            "type": "number"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/Meta"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/FundRuleResult"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "meta",
+          "symbol",
+          "follows",
+          "currency",
+          "includes_dividends",
+          "start",
+          "end",
+          "initial_capital",
+          "cost_bps",
+          "rules",
+          "dates",
+          "equity"
+        ],
+        "title": "FundBacktestOut",
+        "type": "object"
+      },
       "FundEstimate": {
         "properties": {
           "abstain_reasons": {
@@ -1253,6 +1343,10 @@
             "title": "Follows",
             "type": "string"
           },
+          "includes_dividends": {
+            "title": "Includes Dividends",
+            "type": "boolean"
+          },
           "last_close": {
             "title": "Last Close",
             "type": "number"
@@ -1283,6 +1377,7 @@
           "name",
           "follows",
           "currency",
+          "includes_dividends",
           "last_date",
           "last_close",
           "change_1d",
@@ -1291,6 +1386,117 @@
           "estimate"
         ],
         "title": "FundOut",
+        "type": "object"
+      },
+      "FundRuleResult": {
+        "properties": {
+          "cagr": {
+            "title": "Cagr",
+            "type": "number"
+          },
+          "costs": {
+            "title": "Costs",
+            "type": "number"
+          },
+          "final_value": {
+            "title": "Final Value",
+            "type": "number"
+          },
+          "gap": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap"
+          },
+          "gap_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap High"
+          },
+          "gap_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gap Low"
+          },
+          "invested": {
+            "title": "Invested",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "max_drawdown": {
+            "title": "Max Drawdown",
+            "type": "number"
+          },
+          "rule": {
+            "enum": [
+              "hold",
+              "sma200",
+              "cross"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "sharpe": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sharpe"
+          },
+          "total_return": {
+            "title": "Total Return",
+            "type": "number"
+          },
+          "trades": {
+            "title": "Trades",
+            "type": "integer"
+          },
+          "volatility": {
+            "title": "Volatility",
+            "type": "number"
+          }
+        },
+        "required": [
+          "rule",
+          "label",
+          "final_value",
+          "total_return",
+          "cagr",
+          "volatility",
+          "sharpe",
+          "max_drawdown",
+          "trades",
+          "invested",
+          "costs",
+          "gap",
+          "gap_low",
+          "gap_high"
+        ],
+        "title": "FundRuleResult",
         "type": "object"
       },
       "FundsOut": {
@@ -4914,7 +5120,7 @@
     },
     "/api/v1/funds": {
       "get": {
-        "description": "Price changes (own currency, dividends included) and the experimental model's probabilities\nfor the next five sessions. Separate from the main model; never a trading decision.",
+        "description": "Price changes (own currency) and the experimental model's probabilities\nfor the next five sessions. Separate from the main model; never a trading decision.",
         "operationId": "list_funds_api_v1_funds_get",
         "responses": {
           "200": {
@@ -4929,6 +5135,69 @@
           }
         },
         "summary": "List Funds",
+        "tags": [
+          "funds"
+        ]
+      }
+    },
+    "/api/v1/funds/{symbol}/backtest": {
+      "get": {
+        "description": "Buy and hold against two moving-average rules, after costs. No model is involved.",
+        "operationId": "backtest_fund_api_v1_funds__symbol__backtest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "symbol",
+            "required": true,
+            "schema": {
+              "title": "Symbol",
+              "type": "string"
+            }
+          },
+          {
+            "description": "default: since 2014",
+            "in": "query",
+            "name": "years",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 2,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "default: since 2014",
+              "title": "Years"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FundBacktestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Backtest Fund",
         "tags": [
           "funds"
         ]
